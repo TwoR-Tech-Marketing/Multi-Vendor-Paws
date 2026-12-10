@@ -55,16 +55,17 @@ describe("payments rules and index repo copies", () => {
     );
   });
 
-  it("keeps the other payment collections and order holds admin read only", () => {
+  it("keeps the other payment collections, order holds and payment method copies admin read only", () => {
     for (const line of [
       "match /paymentInvoices/{id}      { allow read: if isAdmin(); allow write: if false; }",
       "match /paymentWebhookEvents/{id} { allow read: if isAdmin(); allow write: if false; }",
       "match /paymentsConfig/{id}       { allow read: if isAdmin(); allow write: if false; }",
       "match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }",
+      "match /orderPaymentMethods/{id}  { allow read: if isAdmin(); allow write: if false; }",
     ]) {
       expect(rules).toContain(line);
     }
-    expect(rules.match(/match \/(payments|paymentInvoices|paymentWebhookEvents|paymentsConfig|orderHolds)\//g)).toHaveLength(5);
+    expect(rules.match(/match \/(payments|paymentInvoices|paymentWebhookEvents|paymentsConfig|orderHolds|orderPaymentMethods)\//g)).toHaveLength(6);
   });
 
   it("has every payment and hold sweep index", () => {
@@ -88,5 +89,100 @@ describe("payments rules and index repo copies", () => {
     ]) {
       expect(keys.has(key), key).toBe(true);
     }
+  });
+});
+
+describe("account deletion, payment check and maps rules and index repo copies", () => {
+  const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
+
+  it("lets only an admin or the owner read a deletion request and denies writes", () => {
+    expect(rules).toContain(
+      [
+        "    match /accountDeletionRequests/{id} {",
+        "      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);",
+        "      allow write: if false;",
+        "    }",
+      ].join("\n"),
+    );
+  });
+
+  it("keeps the deletion switch, payment checks and maps collections admin read only", () => {
+    for (const line of [
+      "match /accountDeletionConfig/{id} { allow read: if isAdmin(); allow write: if false; }",
+      "match /legacyPaymentChecks/{id}  { allow read: if isAdmin(); allow write: if false; }",
+      "match /mapsConfig/{id}           { allow read: if isAdmin(); allow write: if false; }",
+      "match /mapsRateLimits/{id}       { allow read: if isAdmin(); allow write: if false; }",
+    ]) {
+      expect(rules).toContain(line);
+    }
+    expect(
+      rules.match(/match \/(accountDeletionRequests|accountDeletionConfig|legacyPaymentChecks|mapsConfig|mapsRateLimits)\//g),
+    ).toHaveLength(5);
+  });
+
+  it("has the deletion queue, ended consultations and open vendor orders indexes", () => {
+    const indexes = JSON.parse(readFileSync(path.join(root, "firestore.indexes.json"), "utf8")) as {
+      indexes: { collectionGroup: string; queryScope: string; fields: { fieldPath: string; order?: string }[] }[];
+    };
+    const keys = new Set(
+      indexes.indexes.map(
+        (i) =>
+          `${i.collectionGroup}|${i.queryScope}|${i.fields.map((f) => `${f.fieldPath}:${f.order}`).join(",")}`,
+      ),
+    );
+    const A = "ASCENDING";
+    const D = "DESCENDING";
+    for (const key of [
+      `accountDeletionRequests|COLLECTION|status:${A},createdAt:${D}`,
+      `accountDeletionRequests|COLLECTION|uid:${A},createdAt:${D}`,
+      `telehealthSessions|COLLECTION|status:${A},endedAt:${D}`,
+      `vendorOrders|COLLECTION|vendorId:${A},status:${A}`,
+    ]) {
+      expect(keys.has(key), key).toBe(true);
+    }
+  });
+});
+
+describe("storage rules: per-account buyer upload folders", () => {
+  const rules = readFileSync(path.join(root, "storage.rules"), "utf8");
+  const folders = ["pet_profiles", "pet_verification", "pet_vaccines", "pet_media", "id_images"];
+
+  it("lets only the account write its own folder, under the 50 MB ceiling", () => {
+    expect(rules).toContain("return request.auth != null && request.auth.uid == uid;");
+    expect(rules).toContain("return isAccount(uid) && request.resource.size < 50 * 1024 * 1024;");
+    for (const folder of folders) {
+      const block = rules.slice(rules.indexOf(`match /${folder}/{uid}/{rest=**} {`));
+      expect(block.length, folder).toBeLessThan(rules.length);
+      expect(block.split("\n    }")[0]).toContain("allow write: if accountWrite(uid);");
+    }
+  });
+
+  it("keeps pet photos and media public to get, the other folders to the account and admins", () => {
+    for (const folder of ["pet_profiles", "pet_media"]) {
+      expect(rules).toContain(
+        [
+          `    match /${folder}/{uid}/{rest=**} {`,
+          "      allow get: if true;",
+          "      allow list: if isAccount(uid) || isStorageAdmin();",
+          "      allow write: if accountWrite(uid);",
+          "    }",
+        ].join("\n"),
+      );
+    }
+    for (const folder of ["pet_verification", "pet_vaccines", "id_images"]) {
+      expect(rules).toContain(
+        [
+          `    match /${folder}/{uid}/{rest=**} {`,
+          "      allow read: if isAccount(uid) || isStorageAdmin();",
+          "      allow write: if accountWrite(uid);",
+          "    }",
+        ].join("\n"),
+      );
+    }
+  });
+
+  it("leaves the flat id_images rule and the deny-all catch-all unchanged", () => {
+    expect(rules).toContain("match /id_images/{file}           { allow read, write: if true; }");
+    expect(rules).toMatch(/match \/\{allPaths=\*\*\} \{\s+allow read, write: if false;/);
   });
 });

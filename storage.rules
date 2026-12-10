@@ -49,6 +49,46 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp|heic)');
     }
 
+    // Buyer pet and ID uploads, one folder per account:
+    // <folder>/<uid>/<file>. Only the account writes its own folder, under
+    // the same 50 MB ceiling as the shared folders. Pet photos and pet media
+    // are shown to other users, so anyone may get them, as in the shared
+    // folders. Verification photos, vaccine proofs and ID images are read by
+    // the account and admins only. Listing a folder: the account and admins.
+    // Download URLs (with token) keep working for whoever holds them.
+    function isAccount(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function isStorageAdmin() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+    function accountWrite(uid) {
+      return isAccount(uid) && request.resource.size < 50 * 1024 * 1024;
+    }
+    match /pet_profiles/{uid}/{rest=**} {
+      allow get: if true;
+      allow list: if isAccount(uid) || isStorageAdmin();
+      allow write: if accountWrite(uid);
+    }
+    match /pet_media/{uid}/{rest=**} {
+      allow get: if true;
+      allow list: if isAccount(uid) || isStorageAdmin();
+      allow write: if accountWrite(uid);
+    }
+    match /pet_verification/{uid}/{rest=**} {
+      allow read: if isAccount(uid) || isStorageAdmin();
+      allow write: if accountWrite(uid);
+    }
+    match /pet_vaccines/{uid}/{rest=**} {
+      allow read: if isAccount(uid) || isStorageAdmin();
+      allow write: if accountWrite(uid);
+    }
+    match /id_images/{uid}/{rest=**} {
+      allow read: if isAccount(uid) || isStorageAdmin();
+      allow write: if accountWrite(uid);
+    }
+
     // ---------------------------------------------------------------
     // Legacy paths used by the live mobile app + admin panel.
     // Keeping these permissive so production keeps working.
