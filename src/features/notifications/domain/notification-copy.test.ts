@@ -165,11 +165,11 @@ describe("resolveNotificationCopy support cancellations", () => {
   it("renders a cancelled order in English and Arabic", () => {
     expect(resolveNotificationCopy(orderCancelled, en, "en")).toEqual({
       title: "Order cancelled",
-      body: "Order #ORD12345 was cancelled by Tender Paws support.",
+      body: "Order #ORD12345 was cancelled by TenderPaws support.",
     });
     expect(resolveNotificationCopy(orderCancelled, ar, "ar")).toEqual({
       title: "تم إلغاء الطلب",
-      body: "ألغى فريق دعم تندر باوز الطلب #ORD12345.",
+      body: "ألغى فريق دعم TenderPaws الطلب #ORD12345.",
     });
   });
 
@@ -181,11 +181,11 @@ describe("resolveNotificationCopy support cancellations", () => {
     };
     expect(resolveNotificationCopy(appt, en, "en")).toEqual({
       title: "Appointment cancelled",
-      body: "Appointment #ABCD1234 was cancelled by Tender Paws support.",
+      body: "Appointment #ABCD1234 was cancelled by TenderPaws support.",
     });
     expect(resolveNotificationCopy(appt, ar, "ar")).toEqual({
       title: "تم إلغاء الموعد",
-      body: "ألغى فريق دعم تندر باوز الموعد #ABCD1234.",
+      body: "ألغى فريق دعم TenderPaws الموعد #ABCD1234.",
     });
   });
 
@@ -259,5 +259,30 @@ describe("resolveNotificationCopy refund_recorded", () => {
       title: "Fallback title",
       body: "Fallback body",
     });
+  });
+});
+
+describe("resolveNotificationCopy account deletion", () => {
+  const cases = [
+    ["account_deletion_received", "accountDeletionReceived"],
+    ["account_deletion_deferred", "accountDeletionDeferred"],
+    ["account_deletion_rejected", "accountDeletionRejected"],
+  ] as const;
+
+  it.each(cases)("renders %s in English and Arabic", (type, key) => {
+    const n: VendorNotification = {
+      notificationId: `${type}_v1`,
+      type,
+      params: {},
+      titleFallback: "Fallback title",
+      bodyFallback: "Fallback body",
+      link: null,
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(0),
+    };
+    expect(resolveNotificationCopy(n, en, "en")).toEqual(en.notifications.types[key]);
+    expect(resolveNotificationCopy(n, ar, "ar")).toEqual(ar.notifications.types[key]);
+    expect(ar.notifications.types[key].title).not.toBe(en.notifications.types[key].title);
   });
 });
