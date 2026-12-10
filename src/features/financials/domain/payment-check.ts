@@ -1,7 +1,6 @@
 /**
- * Payment check rule for the sale ledger. Mirrors the shared functions rule
- * (`functions/lib/order_payment.js` `requiresPaymentCheck`) with the same
- * table of cases. Pure: no reads, no writes.
+ * Payment check rule for the sale ledger. Mirrors the shared server rule with the
+ * same decisions. Pure: no reads, no writes.
  *
  * When the server switch is on and the rule says a check is required, a
  * delivered vendor order is credited only after the server-only payment
@@ -92,13 +91,6 @@ export function paymentCheckDecision(
     return { required: true, reason: "online_method" };
   }
   return { required: false, reason: "unknown_method" };
-}
-
-export function requiresPaymentCheck(
-  vendorOrder: PaymentCheckVendorOrder | null | undefined,
-  parent: PaymentCheckParent,
-): boolean {
-  return paymentCheckDecision(vendorOrder, parent).required;
 }
 
 /** The switch is on only when the field is exactly `true`. */

@@ -94,7 +94,7 @@ describe("vendor order status with the ledger gate on", () => {
     store.docs.clear();
   });
 
-  it("case 30: the delivered status change succeeds while the sale is held", async () => {
+  it("the delivered status change succeeds while the sale is held", async () => {
     seed({ paymentMethod: "fawaterak" });
     const result = await updateVendorOrderStatus("vendor_a", "vo_1", "vendor_a", {
       status: "delivered",
@@ -108,7 +108,7 @@ describe("vendor order status with the ledger gate on", () => {
     expect(store.docs.has(ENTRY)).toBe(false);
   });
 
-  it("case 18: a stored method only in paymentType is mapped and held", async () => {
+  it("a stored method only in paymentType is mapped and held", async () => {
     seed({ paymentType: "card" });
     const result = await updateVendorOrderStatus("vendor_a", "vo_1", "vendor_a", {
       status: "delivered",

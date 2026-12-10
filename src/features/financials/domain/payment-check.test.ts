@@ -6,13 +6,12 @@ import {
   isOnlinePaymentMethod,
   isPaymentVerified,
   paymentCheckDecision,
-  requiresPaymentCheck,
 } from "@/features/financials/domain/payment-check";
 
 const LEGACY_PARENT = { paymentMethod: "fawaterak", paymentStatus: "completed" };
 const SERVER_PARENT = { checkoutPath: "server_v1" };
 
-describe("requiresPaymentCheck", () => {
+describe("paymentCheckDecision", () => {
   const cases: Array<{
     name: string;
     vendorOrder: { paymentMethod?: string | null; paymentType?: string | null } | null;
@@ -38,7 +37,6 @@ describe("requiresPaymentCheck", () => {
   ];
 
   it.each(cases)("$name", ({ vendorOrder, parent, expected, reason }) => {
-    expect(requiresPaymentCheck(vendorOrder, parent)).toBe(expected);
     expect(paymentCheckDecision(vendorOrder, parent)).toEqual({ required: expected, reason });
   });
 });
@@ -56,10 +54,10 @@ describe("payment check helpers", () => {
     expect(isOnlinePaymentMethod(null)).toBe(false);
   });
 
-  it("case 19b: PaymentMethod.fawaterak is held", () => {
+  it("PaymentMethod.fawaterak is held", () => {
     expect(isOnlinePaymentMethod("PaymentMethod.fawaterak")).toBe(true);
     expect(isOnlinePaymentMethod("PAYMENTMETHOD.FAWATERAK")).toBe(true);
-    expect(requiresPaymentCheck({ paymentType: "PaymentMethod.fawaterak" }, null)).toBe(true);
+    expect(paymentCheckDecision({ paymentType: "PaymentMethod.fawaterak" }, null).required).toBe(true);
     expect(isOnlinePaymentMethod("PaymentMethod.fawaterakPay")).toBe(false);
     expect(isOnlinePaymentMethod("fawaterakPay")).toBe(false);
   });

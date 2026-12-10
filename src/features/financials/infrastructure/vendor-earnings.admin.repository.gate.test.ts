@@ -232,7 +232,7 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
     });
 
-    it("case 10: credits a server checkout order with no method", async () => {
+    it("credits a server checkout order with no method", async () => {
       seedLegacyOrder();
       store.docs.set(PARENT, { checkoutPath: "server_v1" });
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -243,7 +243,7 @@ describe("sale ledger payment gate", () => {
       warn.mockRestore();
     });
 
-    it("case 15: credits a non-string method as unknown", async () => {
+    it("credits a non-string method as unknown", async () => {
       seedLegacyOrder();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const odd = order({ paymentMethod: 5 as unknown as string });
@@ -253,7 +253,7 @@ describe("sale ledger payment gate", () => {
       warn.mockRestore();
     });
 
-    it("case 18: holds an online method found only in paymentType", async () => {
+    it("holds an online method found only in paymentType", async () => {
       seedLegacyOrder();
       await expect(
         recordSaleEarning(order({ paymentMethod: null, paymentType: "card" }), "u1"),
@@ -262,14 +262,14 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
     });
 
-    it("case 18: paymentMethod wins over paymentType", async () => {
+    it("paymentMethod wins over paymentType", async () => {
       seedLegacyOrder();
       await expect(
         recordSaleEarning(order({ paymentMethod: "cashOnDelivery", paymentType: "card" }), "u1"),
       ).resolves.toEqual({ written: true });
     });
 
-    it("case 19: credits a method that only contains fawaterak as unknown", async () => {
+    it("credits a method that only contains fawaterak as unknown", async () => {
       seedLegacyOrder();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await expect(
@@ -279,7 +279,7 @@ describe("sale ledger payment gate", () => {
       warn.mockRestore();
     });
 
-    it("case 19b: PaymentMethod.fawaterak is held", async () => {
+    it("PaymentMethod.fawaterak is held", async () => {
       for (const method of [
         { paymentMethod: "PaymentMethod.fawaterak" },
         { paymentMethod: "paymentmethod.FAWATERAK" },
@@ -297,7 +297,7 @@ describe("sale ledger payment gate", () => {
       }
     });
 
-    it("case 19b: PaymentMethod.fawaterak credits once verified", async () => {
+    it("PaymentMethod.fawaterak credits once verified", async () => {
       seedLegacyOrder();
       store.docs.set(CHECK, { orderId: "order_1", state: "verified" });
       await expect(
@@ -305,7 +305,7 @@ describe("sale ledger payment gate", () => {
       ).resolves.toEqual({ written: true });
     });
 
-    it("case 22: holds an online order whose parent id is malformed", async () => {
+    it("holds an online order whose parent id is malformed", async () => {
       seedLegacyOrder();
       await expect(recordSaleEarning(order({ orderId: "order/1" }), "u1")).resolves.toEqual({
         written: false,
@@ -316,14 +316,14 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
     });
 
-    it("case 22: credits cash on delivery with a malformed parent id", async () => {
+    it("credits cash on delivery with a malformed parent id", async () => {
       seedLegacyOrder();
       await expect(
         recordSaleEarning(order({ orderId: "order/1", paymentMethod: "cashOnDelivery" }), "u1"),
       ).resolves.toEqual({ written: true });
     });
 
-    it("case 26: holds when the record has no state or another value", async () => {
+    it("holds when the record has no state or another value", async () => {
       for (const check of [{ orderId: "order_1" }, { orderId: "order_1", state: "pending" }]) {
         store.docs.clear();
         store.docs.set(CONFIG, { legacyCardLedgerGate: true });
@@ -338,7 +338,7 @@ describe("sale ledger payment gate", () => {
       }
     });
 
-    it("case 31: does not hold an order that is already credited", async () => {
+    it("does not hold an order that is already credited", async () => {
       seedLegacyOrder();
       store.docs.set(ENTRY, { type: "sale", vendorOrderId: "vo_1" });
       await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({
@@ -349,7 +349,7 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).not.toHaveProperty("ledgerHoldAt");
     });
 
-    it("case 31: does not hold when a sale row exists under another id", async () => {
+    it("does not hold when a sale row exists under another id", async () => {
       seedLegacyOrder();
       store.docs.set("vendorEarnings/vendor_a/entries/legacy_row", {
         type: "sale",
@@ -362,7 +362,7 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).not.toHaveProperty("ledgerHold");
     });
 
-    it("case 32: keeps the first hold time when delivered again", async () => {
+    it("keeps the first hold time when delivered again", async () => {
       seedLegacyOrder();
       store.docs.set(VENDOR_ORDER, {
         status: "delivered",
@@ -391,7 +391,7 @@ describe("sale ledger payment gate", () => {
     });
   });
 
-  it("case 4: treats an unreadable switch as off, credits and logs", async () => {
+  it("treats an unreadable switch as off, credits and logs", async () => {
     seedLegacyOrder();
     store.failConfigRead = true;
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
