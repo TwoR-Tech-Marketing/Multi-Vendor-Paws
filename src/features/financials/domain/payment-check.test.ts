@@ -56,6 +56,14 @@ describe("payment check helpers", () => {
     expect(isOnlinePaymentMethod(null)).toBe(false);
   });
 
+  it("case 19b: PaymentMethod.fawaterak is held", () => {
+    expect(isOnlinePaymentMethod("PaymentMethod.fawaterak")).toBe(true);
+    expect(isOnlinePaymentMethod("PAYMENTMETHOD.FAWATERAK")).toBe(true);
+    expect(requiresPaymentCheck({ paymentType: "PaymentMethod.fawaterak" }, null)).toBe(true);
+    expect(isOnlinePaymentMethod("PaymentMethod.fawaterakPay")).toBe(false);
+    expect(isOnlinePaymentMethod("fawaterakPay")).toBe(false);
+  });
+
   it("treats the switch as on only when exactly true", () => {
     expect(isLedgerGateOn(null)).toBe(false);
     expect(isLedgerGateOn({})).toBe(false);

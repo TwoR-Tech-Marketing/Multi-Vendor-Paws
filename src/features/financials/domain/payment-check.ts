@@ -59,11 +59,17 @@ export function isCashOnDelivery(order: PaymentCheckVendorOrder | null | undefin
   return method !== null && method.includes("cashOnDelivery");
 }
 
-/** `fawaterak`, or a method naming card, meeza, fawry or wallet (any case). */
+/** Exact names of the old online card method (older builds wrote the enum name). */
+const FAWATERAK_METHODS = ["fawaterak", "paymentmethod.fawaterak"] as const;
+
+/**
+ * `fawaterak` or `PaymentMethod.fawaterak` (exact, any case), or a method
+ * naming card, meeza, fawry or wallet (any case).
+ */
 export function isOnlinePaymentMethod(method: string | null | undefined): boolean {
   if (typeof method !== "string" || method.length === 0) return false;
   const lower = method.toLowerCase();
-  if (lower === "fawaterak") return true;
+  if ((FAWATERAK_METHODS as readonly string[]).includes(lower)) return true;
   return ONLINE_METHOD_PARTS.some((part) => lower.includes(part));
 }
 

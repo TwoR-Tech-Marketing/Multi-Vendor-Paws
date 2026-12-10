@@ -279,6 +279,32 @@ describe("sale ledger payment gate", () => {
       warn.mockRestore();
     });
 
+    it("case 19b: PaymentMethod.fawaterak is held", async () => {
+      for (const method of [
+        { paymentMethod: "PaymentMethod.fawaterak" },
+        { paymentMethod: "paymentmethod.FAWATERAK" },
+        { paymentMethod: null, paymentType: "PaymentMethod.fawaterak" },
+      ]) {
+        store.docs.clear();
+        store.docs.set(CONFIG, { legacyCardLedgerGate: true });
+        seedLegacyOrder();
+        await expect(recordSaleEarning(order(method), "u1")).resolves.toEqual({
+          written: false,
+          reason: "payment_unverified",
+        });
+        expect(store.docs.has(ENTRY)).toBe(false);
+        expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
+      }
+    });
+
+    it("case 19b: PaymentMethod.fawaterak credits once verified", async () => {
+      seedLegacyOrder();
+      store.docs.set(CHECK, { orderId: "order_1", state: "verified" });
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "PaymentMethod.fawaterak" }), "u1"),
+      ).resolves.toEqual({ written: true });
+    });
+
     it("case 22: holds an online order whose parent id is malformed", async () => {
       seedLegacyOrder();
       await expect(recordSaleEarning(order({ orderId: "order/1" }), "u1")).resolves.toEqual({
