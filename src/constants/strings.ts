@@ -1768,7 +1768,7 @@ export const Strings = {
     bulletProfile:
       "Your sign in and contact details are deleted. Your store, products and photos are hidden from customers.",
     bulletRecords:
-      "Orders, payments and payouts are kept as required by law, with the details recorded on them at the time.",
+      "Orders, payments and payouts are kept as required by law, including the delivery name, phone number and address recorded on them at the time.",
     bulletStore: "Your store is closed and hidden from customers.",
     bulletBalance:
       "If you have a balance, it must be paid out first. We will contact you, then complete the deletion.",
