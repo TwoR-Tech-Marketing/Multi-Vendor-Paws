@@ -62,6 +62,8 @@ export function AccountDeletionPublicPage() {
           <ul className={styles.list}>
             <li>{t.deletedProfile}</li>
             <li>{t.deletedContent}</li>
+            <li>{t.deletedDevices}</li>
+            <li>{t.deletedPoints}</li>
             <li>{t.deletedStore}</li>
           </ul>
         </section>
@@ -73,6 +75,8 @@ export function AccountDeletionPublicPage() {
           <ul className={styles.list}>
             <li>{t.keptRecords}</li>
             <li>{t.keptMessages}</li>
+            <li>{t.keptPartner}</li>
+            <li>{t.keptOldUploads}</li>
           </ul>
         </section>
 
@@ -81,7 +85,8 @@ export function AccountDeletionPublicPage() {
             {t.timingTitle}
           </h2>
           <ul className={styles.list}>
-            <li>{t.timingReview}</li>
+            <li>{t.timingCustomer}</li>
+            <li>{t.timingPartner}</li>
             <li>{t.timingBalance}</li>
           </ul>
           <p className={styles.note}>{t.subscriptionNote}</p>
