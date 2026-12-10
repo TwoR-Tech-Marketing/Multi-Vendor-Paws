@@ -1,13 +1,27 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
+    function isAccount(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function isStorageAdmin() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+    function accountWrite(uid) {
+      return isAccount(uid) && request.resource.size < 50 * 1024 * 1024;
+    }
+    function sharedWrite() {
+      return request.auth != null && request.resource.size < 50 * 1024 * 1024;
+    }
 
-    // ---------------------------------------------------------------
-    // Phase 3 — Vendor-owned assets (logos, covers, product images, payouts)
-    // Anyone can read (storefront browsing); only the owning vendor can
-    // write under their own uid path.
-    // ---------------------------------------------------------------
+    // -----------------------------------------------------------------
+    // Vendor owned files. No live app uses these paths; they are listed so
+    // the catch-all at the end does not open them (rules are OR'ed).
+    // -----------------------------------------------------------------
+
+    // Logos, covers, product images, payout attachments: anyone reads
+    // (storefront), only the owning vendor writes, images under 5 MB.
     match /vendors/{vendorId}/{rest=**} {
       allow read: if true;
       allow write: if request.auth != null
@@ -16,24 +30,22 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
     }
 
-    // Vendor signup logo uploads (pre-auth allowed via app)
+    // Signup logo, uploaded before an account exists: images under 5 MB.
     match /vendor_signup_requests/{requestId}/{file} {
       allow read: if true;
       allow write: if request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }
 
-    // Vendor compliance documents (own uid only)
+    // Vendor compliance documents. Read by the owning vendor and
+    // admins; written by the owning vendor only.
     match /vendor_documents/{vendorId}/{requirementId}/{file} {
-      allow read: if request.auth != null &&
-        (request.auth.uid == vendorId ||
-          firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid)));
-      allow write: if request.auth != null
-        && request.auth.uid == vendorId
+      allow read: if isAccount(vendorId) || isStorageAdmin();
+      allow write: if isAccount(vendorId)
         && request.resource.size < 10 * 1024 * 1024;
     }
 
-    // Telehealth chat photos. Session participants and admins read;
+    // TH-1: telehealth chat photos. Session participants and admins read;
     // the sender uploads to its own folder while the session is active.
     // No delete rule (records stay).
     match /telehealth/{sessionId}/{uid}/{file} {
@@ -49,23 +61,15 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp|heic)');
     }
 
+    // -----------------------------------------------------------------
     // Buyer pet and ID uploads, one folder per account:
     // <folder>/<uid>/<file>. Only the account writes its own folder, under
     // the same 50 MB ceiling as the shared folders. Pet photos and pet media
-    // are shown to other users, so anyone may get them, as in the shared
-    // folders. Verification photos, vaccine proofs and ID images are read by
-    // the account and admins only. Listing a folder: the account and admins.
-    // Download URLs (with token) keep working for whoever holds them.
-    function isAccount(uid) {
-      return request.auth != null && request.auth.uid == uid;
-    }
-    function isStorageAdmin() {
-      return request.auth != null &&
-        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
-    }
-    function accountWrite(uid) {
-      return isAccount(uid) && request.resource.size < 50 * 1024 * 1024;
-    }
+    // are shown to other users, so anyone may get them. Verification photos,
+    // vaccine proofs and ID images are read by the account and admins only.
+    // Listing a folder: the account and admins. Download URLs (with token)
+    // keep working for whoever holds them.
+    // -----------------------------------------------------------------
     match /pet_profiles/{uid}/{rest=**} {
       allow get: if true;
       allow list: if isAccount(uid) || isStorageAdmin();
@@ -89,30 +93,79 @@ service firebase.storage {
       allow write: if accountWrite(uid);
     }
 
-    // ---------------------------------------------------------------
-    // Legacy paths used by the live mobile app + admin panel.
-    // Keeping these permissive so production keeps working.
-    // Tighten in Phase 4 once apps are updated.
-    // ---------------------------------------------------------------
-    match /store/{rest=**}            { allow read, write: if true; }
-    match /id_images/{file}           { allow read, write: if true; }
-    match /pet_type_images/{file}     { allow read, write: if true; }
-    match /communities/{rest=**}      { allow read, write: if true; }
-    match /community_posts/{rest=**}  { allow read, write: if true; }
-    match /services/{rest=**}         { allow read, write: if true; }
-    match /Services_Categories/{rest=**} { allow read, write: if true; }
-    match /service_places/{rest=**}   { allow read, write: if true; }
-    match /service_requests/{rest=**} { allow read, write: if true; }
-    match /friendly_pet_places/{rest=**} { allow read, write: if true; }
-    match /sponsored_campaigns/{rest=**} { allow read, write: if true; }
-    match /banners/{rest=**}          { allow read, write: if true; }
-    match /News/{rest=**}             { allow read, write: if true; }
-    match /feature_locks/{file}       { allow read, write: if true; }
+    // Old buyer builds (1.0.15 and 1.0.16) write flat files into the shared
+    // folders: <folder>/<timestamp>_<name>.jpg, any signed-in user, under
+    // 50 MB. Same behavior as before for writes. Pet photos and pet media
+    // stay public to read. The three private folders (ID images, pet
+    // verification photos, vaccine proofs) are no longer readable by signed
+    // out users: the old app only reads them with the download URL it gets
+    // back after its own upload.
+    match /pet_profiles/{file} {
+      allow read: if true;
+      allow write: if sharedWrite();
+    }
+    match /pet_media/{file} {
+      allow read: if true;
+      allow write: if sharedWrite();
+    }
+    match /pet_verification/{file} {
+      allow read: if request.auth != null;
+      allow write: if sharedWrite();
+    }
+    match /pet_vaccines/{file} {
+      allow read: if request.auth != null;
+      allow write: if sharedWrite();
+    }
+    match /id_images/{file} {
+      allow read: if request.auth != null;
+      allow write: if sharedWrite();
+    }
+    // Old builds put the user's name into the ID image file name
+    // (<13 digit timestamp>_<name>.jpg) and a name with a "/" becomes a
+    // sub folder. A uid never starts with 13 digits and an underscore.
+    match /id_images/{seg}/{rest=**} {
+      allow read: if request.auth != null && seg.matches('^[0-9]{13}_.*');
+      allow write: if sharedWrite() && seg.matches('^[0-9]{13}_.*');
+    }
 
-    // Default deny for any new top-level paths not listed above.
-    // It grants nothing, so telehealth/ is only governed by its rule above.
-    match /{allPaths=**} {
-      allow read, write: if false;
+    // Avatars and profile photos: the old app writes user_avatars/<uid> and
+    // PROFILE_PHOTO/<uid>/<timestamp>_<file>. Public read as before; only the
+    // account writes its own (an account can no longer overwrite another's).
+    match /user_avatars/{uid} {
+      allow read: if true;
+      allow write: if accountWrite(uid);
+    }
+    match /user_avatars/{uid}/{rest=**} {
+      allow read: if true;
+      allow write: if accountWrite(uid);
+    }
+    match /PROFILE_PHOTO/{uid}/{rest=**} {
+      allow read: if true;
+      allow write: if accountWrite(uid);
+    }
+
+    // ponytail: auth-only write so post/chat/profile uploads work without path-by-path rules.
+    // Ceiling: any signed-in user can write up to 50MB; tighten per-folder later if needed.
+    // Every path above is excluded here, because rules are OR'ed: without
+    // the exclusion the catch-all would open vendor documents, telehealth
+    // photos, vendor product images and the per-account folders to every
+    // signed-in user. Every other path keeps the old behavior.
+    match /{topFolder}/{allPaths=**} {
+      allow read: if !(topFolder in guardedFolders());
+      allow write: if request.auth != null
+        && !(topFolder in guardedFolders())
+        && request.resource.size < 50 * 1024 * 1024;
+    }
+    // A file directly in the bucket root has no folder name.
+    match /{rootFile} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.resource.size < 50 * 1024 * 1024;
+    }
+    function guardedFolders() {
+      return ['vendors', 'vendor_signup_requests', 'vendor_documents',
+        'telehealth', 'pet_profiles', 'pet_verification', 'pet_vaccines',
+        'pet_media', 'id_images', 'user_avatars', 'PROFILE_PHOTO'];
     }
   }
 }

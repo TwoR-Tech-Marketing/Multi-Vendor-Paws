@@ -181,8 +181,22 @@ describe("storage rules: per-account buyer upload folders", () => {
     }
   });
 
-  it("leaves the flat id_images rule and the deny-all catch-all unchanged", () => {
-    expect(rules).toContain("match /id_images/{file}           { allow read, write: if true; }");
-    expect(rules).toMatch(/match \/\{allPaths=\*\*\} \{\s+allow read, write: if false;/);
+  it("keeps old flat id_images files signed-in only and the guarded folders out of the catch-all", () => {
+    expect(rules).toContain(
+      [
+        "    match /id_images/{file} {",
+        "      allow read: if request.auth != null;",
+        "      allow write: if sharedWrite();",
+        "    }",
+      ].join("\n"),
+    );
+    // The catch-all skips every guarded folder, id_images included.
+    expect(rules).toContain("match /{topFolder}/{allPaths=**} {");
+    expect(rules).toContain("allow read: if !(topFolder in guardedFolders());");
+    expect(rules).toContain("&& !(topFolder in guardedFolders())");
+    const guarded = rules.slice(rules.indexOf("function guardedFolders()"));
+    for (const folder of [...folders, "vendors", "vendor_documents", "telehealth"]) {
+      expect(guarded.slice(0, guarded.indexOf("]")), folder).toContain(`'${folder}'`);
+    }
   });
 });

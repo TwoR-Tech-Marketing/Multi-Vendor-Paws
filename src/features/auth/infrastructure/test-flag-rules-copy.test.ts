@@ -12,20 +12,30 @@ describe("test account flag rules copy", () => {
     const start = rules.indexOf("match /users/{uid} {");
     expect(start).toBeGreaterThan(0);
     const body = rules.slice(start, start + 900);
-    expect(body).toContain("!('isTest' in request.resource.data)");
-    expect(body).toContain(".affectedKeys().hasAny(['isTest'])");
+    expect(body).toContain("allow create: if isAdmin() || (isOwner(uid) && userCreateIsPlain());");
+    expect(body).toContain("allow update: if isAdmin() || (isOwner(uid) && userKeepsPrivileged());");
+    expect(body).toContain("allow delete: if isAdmin();");
+    // The helpers list the flag, on create (keys) and on update (affected keys).
+    const keeps = rules.slice(rules.indexOf("function userKeepsPrivileged()"));
+    expect(keeps.slice(0, keeps.indexOf("\n    }"))).toContain(
+      "!n.diff(o).affectedKeys().hasAny([\n          'role', 'isTest',",
+    );
+    const plain = rules.slice(rules.indexOf("function userCreateIsPlain()"));
+    expect(plain.slice(0, plain.indexOf("\n    }"))).toContain(
+      "!d.keys().hasAny([\n          'role', 'isTest',",
+    );
   });
 
   it("blocks owner changes of the flag on vendors", () => {
     expect(rules).toContain(
-      ".hasAny(['vendorType', 'providerProfile', 'isTest'])",
+      ".hasAny(['vendorType', 'providerProfile', 'isTest', 'preferences',",
     );
   });
 
   it("refuses signup requests that carry the flag", () => {
     const start = rules.indexOf("match /vendor_signup_requests/{requestId} {");
     expect(start).toBeGreaterThan(0);
-    const body = rules.slice(start, start + 200);
+    const body = rules.slice(start, start + 400);
     expect(body).toContain(
       "allow create: if isSignedIn()\n        && !('isTest' in request.resource.data);",
     );
