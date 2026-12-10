@@ -69,6 +69,7 @@ type VendorOrderDoc = {
   adminEditable?: boolean;
   deliveryAddress?: string | null;
   paymentMethod?: string | null;
+  paymentType?: string | null;
   paymentStatus?: string | null;
   isTest?: boolean;
 };
@@ -119,6 +120,7 @@ function toVendorOrder(snap: DocumentSnapshot<DocumentData>): VendorOrder {
     adminEditable: data.adminEditable ?? data.vendorId === "platformVendor",
     deliveryAddress: data.deliveryAddress ?? null,
     paymentMethod: data.paymentMethod ?? null,
+    paymentType: typeof data.paymentType === "string" ? data.paymentType : null,
     paymentStatus: data.paymentStatus ?? null,
     ...(data.isTest === true ? { isTest: true } : {}),
   };

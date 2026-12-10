@@ -153,16 +153,38 @@ async function readDocData(
   return snap.exists ? ((snap.data() as Record<string, unknown>) ?? {}) : null;
 }
 
+/** Same id shape the shared functions writer accepts for a parent order. */
+const PARENT_ORDER_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+/**
+ * Server switch. A missing doc or field, or a read error, means off, so the
+ * writer credits as before (same as the shared functions writer).
+ */
+async function isLedgerGateEnabled(): Promise<boolean> {
+  try {
+    return isLedgerGateOn(await readDocData(PAYMENTS_CONFIG_COLLECTION, PAYMENTS_CONFIG_DOC));
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error ? String(error.code) : "unknown";
+    console.error(`Ledger payment gate: switch read failed (${code}), treated as off`);
+    return false;
+  }
+}
+
 /**
  * Payment gate for online orders placed outside the server checkout. Off
  * unless the server switch is exactly true, so the writer behaves as before.
- * Returns true when the sale may be credited.
+ * Returns true when the sale may be credited. A parent order id that is not
+ * a valid id cannot be verified, so an online order is held.
  */
 async function passesPaymentGate(vendorOrder: VendorOrder): Promise<boolean> {
-  const config = await readDocData(PAYMENTS_CONFIG_COLLECTION, PAYMENTS_CONFIG_DOC);
-  if (!isLedgerGateOn(config)) return true;
+  if (!(await isLedgerGateEnabled())) return true;
 
-  const parent = await readDocData(ORDERS_COLLECTION, vendorOrder.orderId);
+  const parentId =
+    typeof vendorOrder.orderId === "string" && PARENT_ORDER_ID.test(vendorOrder.orderId)
+      ? vendorOrder.orderId
+      : null;
+  const parent = parentId ? await readDocData(ORDERS_COLLECTION, parentId) : null;
   const decision = paymentCheckDecision(vendorOrder, parent);
   if (decision.reason === "unknown_method") {
     console.warn(
@@ -170,21 +192,28 @@ async function passesPaymentGate(vendorOrder: VendorOrder): Promise<boolean> {
     );
   }
   if (!decision.required) return true;
+  if (!parentId) return false;
 
-  const check = await readDocData(PAYMENT_CHECKS_COLLECTION, vendorOrder.orderId);
-  if (isPaymentVerified(check)) return true;
+  const check = await readDocData(PAYMENT_CHECKS_COLLECTION, parentId);
+  return isPaymentVerified(check);
+}
 
-  await getAdminFirestore()
-    .collection(VENDOR_ORDERS_COLLECTION)
-    .doc(vendorOrder.vendorOrderId)
-    .set(
-      {
-        ledgerHold: LEDGER_HOLD_PAYMENT_CHECK,
-        ledgerHoldAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
-  return false;
+/**
+ * Marks the vendor order as waiting for a payment check. The first hold time
+ * is kept when the order is marked delivered again.
+ */
+async function markLedgerHold(vendorOrderId: string): Promise<void> {
+  const ref = getAdminFirestore().collection(VENDOR_ORDERS_COLLECTION).doc(vendorOrderId);
+  const snap = await ref.get();
+  const current = snap.exists ? (snap.data() as Record<string, unknown> | undefined) : undefined;
+  if (current?.ledgerHold === LEDGER_HOLD_PAYMENT_CHECK) return;
+  await ref.set(
+    {
+      ledgerHold: LEDGER_HOLD_PAYMENT_CHECK,
+      ledgerHoldAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
 }
 
 /**
@@ -212,10 +241,6 @@ export async function recordSaleEarning(
     return { written: false, reason: "test_order" };
   }
 
-  if (!(await passesPaymentGate(vendorOrder))) {
-    return { written: false, reason: PAYMENT_UNVERIFIED_REASON };
-  }
-
   const db = getAdminFirestore();
   const entriesRef = earningsEntriesCollection(vendorOrder.vendorId);
   const summaryRef = db.collection(SUMMARY_COLLECTION).doc(vendorOrder.vendorId);
@@ -224,6 +249,16 @@ export async function recordSaleEarning(
     .where("vendorOrderId", "==", vendorOrder.vendorOrderId)
     .where("type", "==", "sale")
     .limit(1);
+
+  if (!(await passesPaymentGate(vendorOrder))) {
+    // Already credited (for example before the switch was on): nothing to hold.
+    const [ownRow, existing] = await Promise.all([entryRef.get(), existingQuery.get()]);
+    if (ownRow.exists || !existing.empty) {
+      return { written: false, reason: "already_recorded" };
+    }
+    await markLedgerHold(vendorOrder.vendorOrderId);
+    return { written: false, reason: PAYMENT_UNVERIFIED_REASON };
+  }
 
   const entry = buildSaleEarningEntry(vendorOrder, actorUid, vendorIsTest);
 
