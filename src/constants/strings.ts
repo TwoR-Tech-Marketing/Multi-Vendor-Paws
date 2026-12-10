@@ -213,7 +213,7 @@ export const Strings = {
     },
     accountDeletion: {
       title: "Delete my account",
-      subtitle: "Request permanent deletion of your partner account",
+      subtitle: "Request permanent deletion of your account",
     },
     coverage: {
       title: "Delivery coverage",
@@ -1762,14 +1762,16 @@ export const Strings = {
   },
   accountDeletion: {
     title: "Delete my account",
-    subtitle: "Request permanent deletion of your partner account.",
+    subtitle: "Request permanent deletion of your account.",
     whatHappensTitle: "What happens when you delete your account",
     bulletReview: "We review every request within 30 days. You can cancel until we approve it.",
     bulletProfile:
-      "Your sign in and contact details are deleted. Your store, products and photos are hidden from customers.",
+      "Your sign in and contact details are deleted. Your listing, products and photos are hidden from customers.",
     bulletRecords:
       "Orders, payments and payouts are kept as required by law, including the delivery name, phone number and address recorded on them at the time.",
-    bulletStore: "Your store is closed and hidden from customers.",
+    bulletListing: "Your listing is closed and hidden from customers.",
+    bulletOpenItems:
+      "Open orders, bookings and consultations must be completed first.",
     bulletBalance:
       "If you have a balance, it must be paid out first. We will contact you, then complete the deletion.",
     formTitle: "Your request",

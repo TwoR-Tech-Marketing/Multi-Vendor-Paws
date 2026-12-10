@@ -18,7 +18,8 @@ export function AccountDeletionInfo({ strings }: AccountDeletionInfoProps) {
         <li>{t.bulletReview}</li>
         <li>{t.bulletProfile}</li>
         <li>{t.bulletRecords}</li>
-        <li>{t.bulletStore}</li>
+        <li>{t.bulletListing}</li>
+        <li>{t.bulletOpenItems}</li>
         <li>{t.bulletBalance}</li>
       </ul>
     </section>
