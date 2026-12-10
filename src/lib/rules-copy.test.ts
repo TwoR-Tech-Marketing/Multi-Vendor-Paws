@@ -141,3 +141,47 @@ describe("account deletion, payment check and maps rules and index repo copies",
     }
   });
 });
+
+describe("storage rules: per-account buyer upload folders", () => {
+  const rules = readFileSync(path.join(root, "storage.rules"), "utf8");
+  const folders = ["pet_profiles", "pet_verification", "pet_vaccines", "pet_media", "id_images"];
+
+  it("lets only the account write its own folder, under the 50 MB ceiling", () => {
+    expect(rules).toContain("return request.auth != null && request.auth.uid == uid;");
+    expect(rules).toContain("return isAccount(uid) && request.resource.size < 50 * 1024 * 1024;");
+    for (const folder of folders) {
+      const block = rules.slice(rules.indexOf(`match /${folder}/{uid}/{rest=**} {`));
+      expect(block.length, folder).toBeLessThan(rules.length);
+      expect(block.split("\n    }")[0]).toContain("allow write: if accountWrite(uid);");
+    }
+  });
+
+  it("keeps pet photos and media public to get, the other folders to the account and admins", () => {
+    for (const folder of ["pet_profiles", "pet_media"]) {
+      expect(rules).toContain(
+        [
+          `    match /${folder}/{uid}/{rest=**} {`,
+          "      allow get: if true;",
+          "      allow list: if isAccount(uid) || isStorageAdmin();",
+          "      allow write: if accountWrite(uid);",
+          "    }",
+        ].join("\n"),
+      );
+    }
+    for (const folder of ["pet_verification", "pet_vaccines", "id_images"]) {
+      expect(rules).toContain(
+        [
+          `    match /${folder}/{uid}/{rest=**} {`,
+          "      allow read: if isAccount(uid) || isStorageAdmin();",
+          "      allow write: if accountWrite(uid);",
+          "    }",
+        ].join("\n"),
+      );
+    }
+  });
+
+  it("leaves the flat id_images rule and the deny-all catch-all unchanged", () => {
+    expect(rules).toContain("match /id_images/{file}           { allow read, write: if true; }");
+    expect(rules).toMatch(/match \/\{allPaths=\*\*\} \{\s+allow read, write: if false;/);
+  });
+});
