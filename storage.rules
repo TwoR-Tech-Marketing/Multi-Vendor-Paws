@@ -45,7 +45,7 @@ service firebase.storage {
         && request.resource.size < 10 * 1024 * 1024;
     }
 
-    // TH-1: telehealth chat photos. Session participants and admins read;
+    // Telehealth chat photos. Session participants and admins read;
     // the sender uploads to its own folder while the session is active.
     // No delete rule (records stay).
     match /telehealth/{sessionId}/{uid}/{file} {
@@ -144,7 +144,7 @@ service firebase.storage {
       allow write: if accountWrite(uid);
     }
 
-    // ponytail: auth-only write so post/chat/profile uploads work without path-by-path rules.
+    // Catch-all: auth-only write so post/chat/profile uploads work without path-by-path rules.
     // Ceiling: any signed-in user can write up to 50MB; tighten per-folder later if needed.
     // Every path above is excluded here, because rules are OR'ed: without
     // the exclusion the catch-all would open vendor documents, telehealth

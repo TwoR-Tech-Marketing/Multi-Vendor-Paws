@@ -181,7 +181,7 @@ service cloud.firestore {
     // -----------------------------------------------------------------
     match /users/{uid} {
       allow read: if isSignedIn();
-      // TEST-1 and S1: role, VIP, verification, ban, vendor link and isTest
+      // Role, VIP, verification, ban, vendor link and isTest
       // are written only by Cloud Functions (Admin SDK) or an admin. An
       // owner may not add them on create, change them on update, or delete
       // the document and recreate it without them.
@@ -190,7 +190,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       // Pet swipe deck reads strangers' paws; only owners can edit. The
-      // verified flag is set by an admin only (S1).
+      // verified flag is set by an admin only.
       match /paws/{pawId} {
         allow read: if isSignedIn();
         allow create: if isAdmin()
@@ -210,7 +210,7 @@ service cloud.firestore {
         allow create: if isOwner(uid) || isAdmin();
         allow update, delete: if isAdmin();
       }
-      // S2: the buyer's block list (other_profile_screen). Owner only.
+      // The buyer's block list (other_profile_screen). Owner only.
       match /blocked_users/{blockedId} {
         allow read, write: if isOwner(uid) || isAdmin();
       }
@@ -223,7 +223,7 @@ service cloud.firestore {
       // Public read so buyer apps can render storefronts.
       allow read: if true;
       // Vendor docs are created by approve only and never deleted by the
-      // owner (S1, Admin SDK). The owner updates profile fields only: not
+      // owner (Admin SDK). The owner updates profile fields only: not
       // the type, provider profile (change request), test flag,
       // preferences (vendor_preferences), status, bans, Halo, platform
       // vendor, commission or fee fields, which Cloud Functions own.
@@ -272,7 +272,7 @@ service cloud.firestore {
     match /vendors/{vendorId}/patients/{buyerUid} { allow read: if isAdmin(); allow write: if false; }
 
     match /vendor_signup_requests/{requestId} {
-      // TEST-1: only an admin may mark a request as test (contract 12).
+      // Only an admin may mark a request as test.
       allow create: if isSignedIn()
         && !('isTest' in request.resource.data);
       allow read: if isSignedIn() && (
@@ -302,7 +302,7 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if isSignedIn();
 
-      // S1: a vendor may not mark a product as a test, as the platform
+      // A vendor may not mark a product as a test, as the platform
       // vendor's, or change that later.
       allow create: if isVendor()
         && request.resource.data.vendorId == request.auth.uid
@@ -330,7 +330,7 @@ service cloud.firestore {
     // Legacy product catalog — kept open for the live mobile app + admin panel
     // until both migrate to the top-level `products` collection.
     // -----------------------------------------------------------------
-    // S1: reads stay open as live. Writes are admin only, except the two
+    // Reads stay open as before. Writes are admin only, except the two
     // usage writes the live checkout makes for a voucher (a new usage record
     // of the buyer, and a +1 on the voucher counter).
     match /store/{document=**} {
@@ -367,7 +367,7 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
-    // S1: the live checkout ticks usedCount +1 (and lastUsed); everything
+    // The live checkout ticks usedCount +1 (and lastUsed); everything
     // else is admin only.
     match /promo_codes/{id} {
       allow read: if isSignedIn();
@@ -376,8 +376,8 @@ service cloud.firestore {
     }
 
     // -----------------------------------------------------------------
-    // Orders — current mobile-app contract (single-seller buyer order)
-    // Vendor-side reads happen via `vendorOrders` (Phase 3 split).
+    // Orders: the current mobile app shape (single-seller buyer order)
+    // Vendor-side reads happen via `vendorOrders` (the per-vendor split).
     //
     // Mobile app performs an idempotency lookup `where idempotencyKey == X`
     // before checkout — Firestore rejects that query under a per-doc
@@ -387,11 +387,11 @@ service cloud.firestore {
     // -----------------------------------------------------------------
     match /orders/{orderId} {
       allow read: if isSignedIn();
-      // S1: the buyer creates its own order, without server money, refund,
+      // The buyer creates its own order, without server money, refund,
       // hold, test or checkout path fields.
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid
         && !request.resource.data.keys().hasAny(orderServerKeys());
-      // S1: the buyer updates status, payment status, stock flag, tracking
+      // The buyer updates status, payment status, stock flag, tracking
       // and timestamps (cancel and paid flows) but not what it ordered, who
       // sold it, how it is paid, or any money, refund or hold field. A
       // vendor of the order updates status style fields only. Admin all.
@@ -417,7 +417,7 @@ service cloud.firestore {
         resource.data.buyerUid == request.auth.uid ||
         isAdmin()
       );
-      // S1: a vendor (or an admin on an editable slice) updates status,
+      // A vendor (or an admin on an editable slice) updates status,
       // history and the time only. Payment method, hold, refund and money
       // fields are server only.
       allow update: if (isVendor()
@@ -466,7 +466,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // A2.2: per-vendor admin settings (delivery fee). Admin only; never
+    // Per-vendor admin settings (delivery fee). Admin only; never
     // readable by the vendor or the buyer. Buyers get the fee through server
     // responses only.
     match /vendorAdminSettings/{vendorId} {
@@ -514,7 +514,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // TH-1: telehealth. All writes are Cloud Functions only. Participants
+    // Telehealth. All writes are Cloud Functions only. Participants
     // (buyer, assigned doctor) and admins read; queued sessions are not
     // readable by doctors here (doctorId is null), the queue is callable only.
     match /telehealthSessions/{sessionId} {
@@ -530,7 +530,7 @@ service cloud.firestore {
     }
     match /doctorAvailability/{doctorId} { allow read: if isOwner(doctorId) || isAdmin(); allow write: if false; }
     match /telehealthConfig/{docId}      { allow read: if isSignedIn(); allow write: if false; }
-    // TH-2: the buyer's consultation checkout (payable target of payment
+    // The buyer's consultation checkout (payable target of payment
     // kind telehealth) and the admin only payment link of a paid session.
     // Doctors read neither. All writes are Cloud Functions only.
     match /telehealthCheckouts/{checkoutId} {
@@ -552,7 +552,7 @@ service cloud.firestore {
     match /supportCases/{id} { allow read: if isAdmin(); allow write: if false; }
     match /appointmentsConfig/{id} { allow read: if isAdmin(); allow write: if false; }
 
-    // PTS-1: points ledger, balances and config. Functions only; buyers
+    // Points ledger, balances and config. Functions only; buyers
     // read through the points-getMyPoints callable. Admin read only.
     match /pointsLedger/{id}   { allow read: if isAdmin(); allow write: if false; }
     match /pointsBalances/{id} { allow read: if isAdmin(); allow write: if false; }
@@ -570,9 +570,9 @@ service cloud.firestore {
     // Server-only stock and coupon reservation of a card order
     // waiting for payment (the order doc is client writable).
     match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }
-    // F-O12: payment method copied at creation by a server trigger.
+    // Payment method copied at creation by a server trigger.
     match /orderPaymentMethods/{id}  { allow read: if isAdmin(); allow write: if false; }
-    // SEC-1B: legacy checkout through the server. Invoice records and the
+    // Legacy checkout through the server. Invoice records and the
     // per uid rate limit counters are written by functions only.
     match /legacyInvoices/{id}       { allow read: if isAdmin(); allow write: if false; }
     match /legacyPaymentLimits/{id}  { allow read: if isAdmin(); allow write: if false; }
@@ -705,7 +705,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // S2: the buyer's update check reads version/config at app start, before
+    // The buyer's update check reads version/config at app start, before
     // sign in (core/functions/app_force_update.dart). Store links and the
     // latest version only; admin writes.
     match /version/{docId} {
@@ -713,15 +713,25 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // S2: "report user" (other_profile_screen.dart) adds a doc with
-    // reportedUserId, reporterUserId, reason, timestamp. Admin reads.
+    // "Report user" (other_profile_screen.dart) adds a doc with
+    // reportedUserId, reporterUserId, reason, timestamp. Admin reads. An
+    // admin may update only the handling fields: status (open or handled),
+    // handledAt (timestamp) and handledBy (the admin's own uid); no other
+    // field of a report can be changed.
     match /reports/{reportId} {
       allow create: if isSignedIn()
         && request.resource.data.reporterUserId == request.auth.uid;
-      allow read, update, delete: if isAdmin();
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'handledAt', 'handledBy'])
+        && request.resource.data.get('status', 'open') in ['open', 'handled']
+        && request.resource.data.get('handledAt', request.time) is timestamp
+        && request.resource.data.get('handledBy', request.auth.uid)
+             == request.auth.uid;
     }
 
-    // S2: service requests. The owner field is user_id (service_request.js,
+    // Service requests. The owner field is user_id (service_request.js,
     // panel model). The buyer reviews its own request (app_review_dialog.dart
     // writes userRating and userReview); everything else is admin.
     match /service_requests/{requestId} {
@@ -851,7 +861,7 @@ service cloud.firestore {
           && (request.auth.uid == moderatorId
             || resource.data.user_id == request.auth.uid));
     }
-    // A2.4: admin collection group read of branches, for the panel's
+    // Admin collection group read of branches, for the panel's
     // governorate delete guard (branches by governorateId). Admin only;
     // owners keep their per-path read under vendors/{vendorId}/branches.
     match /{path=**}/branches/{branchId} {
