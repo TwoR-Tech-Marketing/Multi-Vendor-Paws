@@ -18,6 +18,9 @@ export const PAYMENTS_CONFIG_COLLECTION = "paymentsConfig";
 export const PAYMENTS_CONFIG_DOC = "main";
 export const LEDGER_GATE_FIELD = "legacyCardLedgerGate";
 
+const DOC_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const DOC_ID = DOC_ID_PATTERN;
+
 /** Server-only verification records, keyed by parent order id. */
 export const PAYMENT_CHECKS_COLLECTION = "legacyPaymentChecks";
 
@@ -27,6 +30,31 @@ export const PAYMENT_CHECKS_COLLECTION = "legacyPaymentChecks";
  */
 export const ORDER_HOLDS_COLLECTION = "orderHolds";
 export const PAYMENTS_COLLECTION = "payments";
+
+/**
+ * Server-only copy of the payment method each order and vendor order was
+ * created with, keyed `{collection}__{id}`.
+ */
+export const PAYMENT_METHOD_RECORDS_COLLECTION = "orderPaymentMethods";
+
+export type PaymentMethodRecord = {
+  paymentMethod?: unknown;
+  breakdownMethod?: unknown;
+  [field: string]: unknown;
+};
+
+export type PaymentMethodRecords = {
+  vendorOrder?: PaymentMethodRecord | null;
+  order?: PaymentMethodRecord | null;
+};
+
+/** Record id for a document, null for an id that is not valid. */
+export function paymentMethodRecordKey(
+  collection: "orders" | "vendorOrders",
+  id: string | null | undefined,
+): string | null {
+  return typeof id === "string" && DOC_ID_PATTERN.test(id) ? `${collection}__${id}` : null;
+}
 
 const ONLINE_METHOD_PARTS = ["card", "meeza", "fawry", "wallet"] as const;
 
@@ -38,6 +66,7 @@ export type PaymentCheckVendorOrder = {
 export type PaymentCheckParent = Record<string, unknown> | null | undefined;
 
 export type PaymentCheckReason =
+  | "method_changed"
   | "cash_on_delivery"
   | "server_payment"
   | "online_method"
@@ -73,6 +102,45 @@ export function isOnlinePaymentMethod(method: string | null | undefined): boolea
   return ONLINE_METHOD_PARTS.some((part) => lower.includes(part));
 }
 
+/** The method string a document names (`paymentMethod`, else `paymentType`). */
+export function rawMethodOf(doc: Record<string, unknown> | PaymentCheckVendorOrder | null | undefined): string | null {
+  if (!doc) return null;
+  const method = doc.paymentMethod || doc.paymentType;
+  return typeof method === "string" && method.length > 0 ? method : null;
+}
+
+/** True when a record exists and the document no longer names its method. */
+export function methodChanged(
+  doc: Record<string, unknown> | PaymentCheckVendorOrder | null | undefined,
+  record: PaymentMethodRecord | null | undefined,
+): boolean {
+  if (!record || !doc) return false;
+  const recorded = typeof record.paymentMethod === "string" ? record.paymentMethod : null;
+  return rawMethodOf(doc) !== recorded;
+}
+
+function recordedDecision(
+  vendorOrder: PaymentCheckVendorOrder | null | undefined,
+  parent: PaymentCheckParent,
+  records: PaymentMethodRecords,
+): PaymentCheckDecision {
+  if (methodChanged(vendorOrder, records.vendorOrder) || methodChanged(parent, records.order)) {
+    return { required: true, reason: "method_changed" };
+  }
+  const recorded = [records.vendorOrder, records.order].filter(
+    (r): r is PaymentMethodRecord => !!r,
+  );
+  const methods = recorded.flatMap((r) => [r.paymentMethod, r.breakdownMethod]);
+  if (methods.some((m) => typeof m === "string" && isOnlinePaymentMethod(m))) {
+    return { required: true, reason: "online_method" };
+  }
+  const main = recorded[0]?.paymentMethod;
+  if (typeof main === "string" && main.includes("cashOnDelivery")) {
+    return { required: false, reason: "cash_on_delivery" };
+  }
+  return { required: false, reason: "unknown_method" };
+}
+
 function parentMethodOf(parent: PaymentCheckParent): string | null {
   if (!parent) return null;
   const breakdown =
@@ -87,6 +155,9 @@ function parentMethodOf(parent: PaymentCheckParent): string | null {
  * Decision with its reason. Order matters:
  * 1. a server payment, proven only by server-only records (`serverPaid`),
  *    never by the order's own fields;
+ * 1b. when the server-only method records exist, the recorded method
+ *    decides, and a later difference on either document holds the order
+ *    (`method_changed`); orders created before the records keep 2 to 4;
  * 2. an online method named by the vendor order or by its parent order
  *    (both can be edited by clients, so either one naming an online method
  *    keeps the check);
@@ -98,9 +169,13 @@ export function paymentCheckDecision(
   vendorOrder: PaymentCheckVendorOrder | null | undefined,
   parent: PaymentCheckParent,
   serverPaid = false,
+  records: PaymentMethodRecords = {},
 ): PaymentCheckDecision {
   if (serverPaid === true) {
     return { required: false, reason: "server_payment" };
+  }
+  if (records.vendorOrder || records.order) {
+    return recordedDecision(vendorOrder, parent, records);
   }
   if (
     isOnlinePaymentMethod(methodOf(vendorOrder)) ||
@@ -114,7 +189,6 @@ export function paymentCheckDecision(
   return { required: false, reason: "unknown_method" };
 }
 
-const DOC_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
  * Server payment proof of a parent order from the server-only records: the

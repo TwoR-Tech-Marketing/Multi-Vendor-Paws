@@ -12,6 +12,7 @@ import {
   LEDGER_HOLD_PAYMENT_CHECK,
   ORDER_HOLDS_COLLECTION,
   PAYMENT_CHECKS_COLLECTION,
+  PAYMENT_METHOD_RECORDS_COLLECTION,
   PAYMENTS_COLLECTION,
   PAYMENT_UNVERIFIED_REASON,
   PAYMENTS_CONFIG_COLLECTION,
@@ -19,8 +20,12 @@ import {
   isLedgerGateOn,
   isPaymentVerified,
   isServerOrderPaymentPaid,
+  methodChanged,
   paidHoldPaymentId,
   paymentCheckDecision,
+  paymentMethodRecordKey,
+  rawMethodOf,
+  type PaymentMethodRecords,
 } from "@/features/financials/domain/payment-check";
 import {
   buildRefundEarningEntry,
@@ -198,6 +203,51 @@ async function hasServerPayment(parentId: string): Promise<boolean> {
   return isServerOrderPaymentPaid(parentId, hold, payment);
 }
 
+/** Notes a method change on its record for the admin. Best effort. */
+async function logMethodChange(key: string | null, changedTo: string | null, vendorOrderId: string) {
+  if (!key) return;
+  try {
+    await getAdminFirestore()
+      .collection(PAYMENT_METHOD_RECORDS_COLLECTION)
+      .doc(key)
+      .set(
+        {
+          changedAt: FieldValue.serverTimestamp(),
+          changedTo,
+          changedVendorOrderId: vendorOrderId,
+        },
+        { merge: true },
+      );
+    console.warn(`Ledger payment gate: payment method changed (${key}), held`);
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error ? String(error.code) : "unknown";
+    console.error(`Ledger payment gate: change log failed (${code})`);
+  }
+}
+
+async function logMethodChanges(
+  vendorOrder: VendorOrder,
+  parentId: string | null,
+  parent: Record<string, unknown> | null,
+  records: PaymentMethodRecords,
+): Promise<void> {
+  if (methodChanged(vendorOrder, records.vendorOrder)) {
+    await logMethodChange(
+      paymentMethodRecordKey("vendorOrders", vendorOrder.vendorOrderId),
+      rawMethodOf(vendorOrder),
+      vendorOrder.vendorOrderId,
+    );
+  }
+  if (parentId && methodChanged(parent, records.order)) {
+    await logMethodChange(
+      paymentMethodRecordKey("orders", parentId),
+      rawMethodOf(parent),
+      vendorOrder.vendorOrderId,
+    );
+  }
+}
+
 /**
  * Payment gate for online orders placed outside the server checkout, used
  * only when the server switch is exactly true. Returns true when the sale may be credited. A parent order id that is not
@@ -210,7 +260,24 @@ async function passesPaymentGate(vendorOrder: VendorOrder): Promise<boolean> {
       : null;
   const parent = parentId ? await readDocData(ORDERS_COLLECTION, parentId) : null;
   const serverPaid = parentId ? await hasServerPayment(parentId) : false;
-  const decision = paymentCheckDecision(vendorOrder, parent, serverPaid);
+  // The method each document was created with (server-only records);
+  // orders created before those records keep the previous rule.
+  const records: PaymentMethodRecords = serverPaid
+    ? {}
+    : {
+        vendorOrder: await readDocData(
+          PAYMENT_METHOD_RECORDS_COLLECTION,
+          paymentMethodRecordKey("vendorOrders", vendorOrder.vendorOrderId),
+        ),
+        order: await readDocData(
+          PAYMENT_METHOD_RECORDS_COLLECTION,
+          paymentMethodRecordKey("orders", parentId),
+        ),
+      };
+  const decision = paymentCheckDecision(vendorOrder, parent, serverPaid, records);
+  if (decision.reason === "method_changed") {
+    await logMethodChanges(vendorOrder, parentId, parent, records);
+  }
   if (decision.reason === "unknown_method") {
     console.warn(
       `Ledger payment gate: unknown payment method on vendor order ${vendorOrder.vendorOrderId}, credited`,

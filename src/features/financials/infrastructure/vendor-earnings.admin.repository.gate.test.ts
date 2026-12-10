@@ -86,6 +86,14 @@ const HOLD = "orderHolds/order_1";
 const PAYMENT = "payments/pay_1";
 const REFUND = "vendorEarnings/vendor_a/entries/refund_vo_1";
 
+const VO_RECORD = "orderPaymentMethods/vendorOrders__vo_1";
+const PARENT_RECORD = "orderPaymentMethods/orders__order_1";
+
+function seedRecords(method: string) {
+  store.docs.set(VO_RECORD, { paymentMethod: method, orderId: "order_1" });
+  store.docs.set(PARENT_RECORD, { paymentMethod: method, orderId: "order_1" });
+}
+
 function seedServerPayment() {
   store.docs.set(HOLD, { orderId: "order_1", state: "paid", paymentId: "pay_1" });
   store.docs.set(PAYMENT, { state: "paid", kind: "order", orderId: "order_1" });
@@ -288,6 +296,56 @@ describe("sale ledger payment gate", () => {
       await expect(
         recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
       ).resolves.toEqual({ written: false, reason: "payment_unverified" });
+    });
+
+    it("credits an honest cash order with matching records", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
+      seedRecords("cashOnDelivery");
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
+      ).resolves.toEqual({ written: true });
+      expect(store.docs.get(VO_RECORD)).not.toHaveProperty("changedAt");
+    });
+
+    it("holds a card order rewritten to cash on both documents and logs it", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
+      seedRecords("fawaterak");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
+      ).resolves.toEqual({ written: false, reason: "payment_unverified" });
+      expect(store.docs.has(ENTRY)).toBe(false);
+      expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
+      expect(store.docs.get(VO_RECORD)).toMatchObject({
+        paymentMethod: "fawaterak",
+        changedAt: "SERVER_TS",
+        changedTo: "cashOnDelivery",
+        changedVendorOrderId: "vo_1",
+      });
+      expect(store.docs.get(PARENT_RECORD)).toMatchObject({ changedTo: "cashOnDelivery" });
+      warn.mockRestore();
+    });
+
+    it("credits a changed order once the check is verified", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
+      seedRecords("fawaterak");
+      store.docs.set(CHECK, { orderId: "order_1", state: "verified" });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
+      ).resolves.toEqual({ written: true });
+      warn.mockRestore();
+    });
+
+    it("keeps the previous rule for an order with no record", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
+      ).resolves.toEqual({ written: true });
     });
 
     it("credits sale minus an earlier partial refund once verified", async () => {

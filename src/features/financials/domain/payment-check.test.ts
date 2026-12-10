@@ -8,6 +8,7 @@ import {
   isServerOrderPaymentPaid,
   paidHoldPaymentId,
   paymentCheckDecision,
+  paymentMethodRecordKey,
 } from "@/features/financials/domain/payment-check";
 
 const LEGACY_PARENT = { paymentMethod: "fawaterak", paymentStatus: "completed" };
@@ -48,6 +49,44 @@ describe("paymentCheckDecision", () => {
 
   it.each(cases)("$name", ({ vendorOrder, parent, serverPaid, expected, reason }) => {
     expect(paymentCheckDecision(vendorOrder, parent, serverPaid)).toEqual({ required: expected, reason });
+  });
+});
+
+describe("paymentCheckDecision with the method records", () => {
+  const CARD = { paymentMethod: "fawaterak", breakdownMethod: null };
+  const COD = { paymentMethod: "cashOnDelivery", breakdownMethod: null };
+  const cases: Array<{
+    name: string;
+    vendorOrder: { paymentMethod?: string | null; paymentType?: string | null };
+    parent: Record<string, unknown> | null;
+    records: { vendorOrder?: Record<string, unknown> | null; order?: Record<string, unknown> | null };
+    serverPaid?: boolean;
+    expected: boolean;
+    reason: string;
+  }> = [
+    { name: "honest cash order", vendorOrder: { paymentMethod: "cashOnDelivery" }, parent: COD_PARENT, records: { vendorOrder: COD, order: COD }, expected: false, reason: "cash_on_delivery" },
+    { name: "honest card order", vendorOrder: { paymentMethod: "fawaterak" }, parent: LEGACY_PARENT, records: { vendorOrder: CARD, order: CARD }, expected: true, reason: "online_method" },
+    { name: "card order rewritten to cash on both documents", vendorOrder: { paymentMethod: "cashOnDelivery" }, parent: COD_PARENT, records: { vendorOrder: CARD, order: CARD }, expected: true, reason: "method_changed" },
+    { name: "only the parent rewritten", vendorOrder: { paymentMethod: "fawaterak" }, parent: COD_PARENT, records: { vendorOrder: CARD, order: CARD }, expected: true, reason: "method_changed" },
+    { name: "cash order rewritten to card", vendorOrder: { paymentMethod: "fawaterak" }, parent: LEGACY_PARENT, records: { vendorOrder: COD, order: COD }, expected: true, reason: "method_changed" },
+    { name: "method cleared after create", vendorOrder: {}, parent: {}, records: { vendorOrder: CARD, order: CARD }, expected: true, reason: "method_changed" },
+    { name: "vendor order record only", vendorOrder: { paymentMethod: "cashOnDelivery" }, parent: COD_PARENT, records: { vendorOrder: COD, order: null }, expected: false, reason: "cash_on_delivery" },
+    { name: "recorded with no method", vendorOrder: {}, parent: {}, records: { vendorOrder: { paymentMethod: null }, order: { paymentMethod: null } }, expected: false, reason: "unknown_method" },
+    { name: "no records: previous rule", vendorOrder: { paymentMethod: "cashOnDelivery" }, parent: COD_PARENT, records: {}, expected: false, reason: "cash_on_delivery" },
+    { name: "server payment wins over records", vendorOrder: { paymentMethod: "cashOnDelivery" }, parent: COD_PARENT, records: { vendorOrder: CARD, order: CARD }, serverPaid: true, expected: false, reason: "server_payment" },
+  ];
+
+  it.each(cases)("$name", ({ vendorOrder, parent, records, serverPaid, expected, reason }) => {
+    expect(paymentCheckDecision(vendorOrder, parent, serverPaid ?? false, records)).toEqual({
+      required: expected,
+      reason,
+    });
+  });
+
+  it("builds record keys only for valid ids", () => {
+    expect(paymentMethodRecordKey("vendorOrders", "vo_1")).toBe("vendorOrders__vo_1");
+    expect(paymentMethodRecordKey("orders", "a/b")).toBeNull();
+    expect(paymentMethodRecordKey("orders", null)).toBeNull();
   });
 });
 
