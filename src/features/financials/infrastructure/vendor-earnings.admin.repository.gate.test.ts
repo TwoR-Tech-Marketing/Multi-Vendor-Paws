@@ -82,6 +82,14 @@ const VENDOR_ORDER = "vendorOrders/vo_1";
 const CONFIG = "paymentsConfig/main";
 const PARENT = "orders/order_1";
 const CHECK = "legacyPaymentChecks/order_1";
+const HOLD = "orderHolds/order_1";
+const PAYMENT = "payments/pay_1";
+const REFUND = "vendorEarnings/vendor_a/entries/refund_vo_1";
+
+function seedServerPayment() {
+  store.docs.set(HOLD, { orderId: "order_1", state: "paid", paymentId: "pay_1" });
+  store.docs.set(PAYMENT, { state: "paid", kind: "order", orderId: "order_1" });
+}
 
 function order(overrides: Partial<VendorOrder> = {}): VendorOrder {
   return {
@@ -146,6 +154,21 @@ describe("sale ledger payment gate", () => {
     });
   });
 
+  describe("switch off, refunded before the credit", () => {
+    it("credits the full sale as today", async () => {
+      seedLegacyOrder();
+      store.docs.set(VENDOR_ORDER, {
+        status: "delivered",
+        paymentMethod: "fawaterak",
+        refundStatus: "refunded",
+        refundAmountPiastres: 3000,
+      });
+      await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({ written: true });
+      expect(store.docs.get(ENTRY)).toMatchObject({ amountPiastres: 12000 });
+      expect(store.docs.has(REFUND)).toBe(false);
+    });
+  });
+
   describe("switch on", () => {
     beforeEach(() => {
       store.docs.set(CONFIG, { legacyCardLedgerGate: true });
@@ -198,6 +221,7 @@ describe("sale ledger payment gate", () => {
 
     it("credits cash on delivery as today", async () => {
       seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
       await expect(
         recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
       ).resolves.toEqual({ written: true });
@@ -205,15 +229,134 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).not.toHaveProperty("ledgerHold");
     });
 
-    it("credits a server checkout order as today", async () => {
+    it("credits a server payment proven by the server records", async () => {
       seedLegacyOrder();
       store.docs.set(PARENT, { checkoutPath: "server_v1", paymentMethod: "fawaterak" });
+      seedServerPayment();
       await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({ written: true });
       expect(store.docs.has(ENTRY)).toBe(true);
     });
 
+    it("holds a card order whose parent only claims the server checkout", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, {
+        checkoutPath: "server_v1",
+        paymentMethod: "fawaterak",
+        paymentStatus: "completed",
+      });
+      await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({
+        written: false,
+        reason: "payment_unverified",
+      });
+      expect(store.docs.has(ENTRY)).toBe(false);
+      expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
+    });
+
+    it("holds when the server records do not prove a paid order", async () => {
+      const broken: Array<[Doc, Doc]> = [
+        [{ state: "held", paymentId: "pay_1" }, { state: "paid", kind: "order", orderId: "order_1" }],
+        [{ state: "paid", paymentId: "pay_1" }, { state: "paid", kind: "order", orderId: "order_2" }],
+        [{ state: "paid", paymentId: "pay_1" }, { state: "pending", kind: "order", orderId: "order_1" }],
+        [{ state: "paid", paymentId: "pay_1" }, { state: "paid", kind: "appointment", orderId: "order_1" }],
+      ];
+      for (const [hold, payment] of broken) {
+        store.docs.clear();
+        store.docs.set(CONFIG, { legacyCardLedgerGate: true });
+        seedLegacyOrder();
+        store.docs.set(PARENT, { checkoutPath: "server_v1", paymentMethod: "fawaterak" });
+        store.docs.set(HOLD, hold);
+        store.docs.set(PAYMENT, payment);
+        await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({
+          written: false,
+          reason: "payment_unverified",
+        });
+      }
+    });
+
+    it("holds a card order whose vendor order was rewritten to cash on delivery", async () => {
+      seedLegacyOrder();
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
+      ).resolves.toEqual({ written: false, reason: "payment_unverified" });
+      expect(store.docs.has(ENTRY)).toBe(false);
+      expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
+    });
+
+    it("holds when both cash on delivery and the server checkout are only claimed", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, { checkoutPath: "server_v1", paymentMethod: "fawaterak" });
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "cashOnDelivery" }), "u1"),
+      ).resolves.toEqual({ written: false, reason: "payment_unverified" });
+    });
+
+    it("credits sale minus an earlier partial refund once verified", async () => {
+      seedLegacyOrder();
+      store.docs.set(VENDOR_ORDER, {
+        status: "delivered",
+        paymentMethod: "fawaterak",
+        refundStatus: "refunded",
+        refundAmountPiastres: 3000,
+        refundNote: "Partial",
+      });
+      store.docs.set(CHECK, { orderId: "order_1", state: "verified" });
+      await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({ written: true });
+      const sale = store.docs.get(ENTRY) as Doc;
+      const refund = store.docs.get(REFUND) as Doc;
+      expect(sale).toMatchObject({ amountPiastres: 12000, netPiastres: 10800 });
+      expect(refund).toMatchObject({
+        type: "refund",
+        vendorOrderId: "vo_1",
+        orderId: "order_1",
+        amountPiastres: -3000,
+        commissionPiastres: -300,
+        platformFeePiastres: -300,
+        netPiastres: -2700,
+        refundNote: "Partial",
+      });
+      expect(store.docs.get(SUMMARY)).toMatchObject({
+        totalSalesPiastres: 12000,
+        netEarningsPiastres: 8100,
+        pendingPayoutPiastres: 8100,
+        refundsPiastres: -2700,
+      });
+    });
+
+    it("credits nothing after an earlier full refund", async () => {
+      seedLegacyOrder();
+      store.docs.set(VENDOR_ORDER, {
+        status: "delivered",
+        paymentMethod: "fawaterak",
+        refundStatus: "refunded",
+        refundAmountPiastres: 12000,
+      });
+      store.docs.set(CHECK, { orderId: "order_1", state: "verified" });
+      await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({
+        written: false,
+        reason: "refunded_in_full",
+      });
+      expect(store.docs.has(ENTRY)).toBe(false);
+      expect(store.docs.has(REFUND)).toBe(false);
+      expect(store.docs.has(SUMMARY)).toBe(false);
+    });
+
+    it("treats a refund with no valid amount as a full refund", async () => {
+      seedLegacyOrder();
+      store.docs.set(VENDOR_ORDER, {
+        status: "delivered",
+        paymentMethod: "fawaterak",
+        refundStatus: "refunded",
+      });
+      store.docs.set(CHECK, { orderId: "order_1", state: "verified" });
+      await expect(recordSaleEarning(order(), "u1")).resolves.toEqual({
+        written: false,
+        reason: "refunded_in_full",
+      });
+    });
+
     it("credits and logs an order with a missing method", async () => {
       seedLegacyOrder();
+      store.docs.set(PARENT, {});
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await expect(recordSaleEarning(order({ paymentMethod: null }), "u1")).resolves.toEqual({
         written: true,
@@ -232,9 +375,10 @@ describe("sale ledger payment gate", () => {
       expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
     });
 
-    it("credits a server checkout order with no method", async () => {
+    it("credits a server payment with no method", async () => {
       seedLegacyOrder();
       store.docs.set(PARENT, { checkoutPath: "server_v1" });
+      seedServerPayment();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await expect(recordSaleEarning(order({ paymentMethod: null }), "u1")).resolves.toEqual({
         written: true,
@@ -245,6 +389,7 @@ describe("sale ledger payment gate", () => {
 
     it("credits a non-string method as unknown", async () => {
       seedLegacyOrder();
+      store.docs.set(PARENT, {});
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const odd = order({ paymentMethod: 5 as unknown as string });
       await expect(recordSaleEarning(odd, "u1")).resolves.toEqual({ written: true });
@@ -264,6 +409,7 @@ describe("sale ledger payment gate", () => {
 
     it("paymentMethod wins over paymentType", async () => {
       seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
       await expect(
         recordSaleEarning(order({ paymentMethod: "cashOnDelivery", paymentType: "card" }), "u1"),
       ).resolves.toEqual({ written: true });
@@ -271,6 +417,7 @@ describe("sale ledger payment gate", () => {
 
     it("credits a method that only contains fawaterak as unknown", async () => {
       seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "fawaterakPay" });
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       await expect(
         recordSaleEarning(order({ paymentMethod: "fawaterakPay" }), "u1"),

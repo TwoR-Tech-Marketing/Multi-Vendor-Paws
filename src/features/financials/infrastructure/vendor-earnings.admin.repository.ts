@@ -10,14 +10,23 @@ import {
 import { APP_CURRENCY } from "@/features/products/domain/currency";
 import {
   LEDGER_HOLD_PAYMENT_CHECK,
+  ORDER_HOLDS_COLLECTION,
   PAYMENT_CHECKS_COLLECTION,
+  PAYMENTS_COLLECTION,
   PAYMENT_UNVERIFIED_REASON,
   PAYMENTS_CONFIG_COLLECTION,
   PAYMENTS_CONFIG_DOC,
   isLedgerGateOn,
   isPaymentVerified,
+  isServerOrderPaymentPaid,
+  paidHoldPaymentId,
   paymentCheckDecision,
 } from "@/features/financials/domain/payment-check";
+import {
+  buildRefundEarningEntry,
+  refundEarningEntryId,
+  refundedBeforeSalePiastres,
+} from "@/features/financials/domain/refund-before-sale";
 import {
   buildSaleEarningEntry,
   saleEarningEntryId,
@@ -54,6 +63,7 @@ type EarningsSummaryDoc = {
   totalCommissionPiastres: number;
   netEarningsPiastres: number;
   pendingPayoutPiastres?: number;
+  refundsPiastres?: number;
   currency: string;
   updatedAt?: Timestamp;
 };
@@ -141,7 +151,11 @@ export type SaleEarningResult =
   | { written: true }
   | {
       written: false;
-      reason: "test_order" | "already_recorded" | typeof PAYMENT_UNVERIFIED_REASON;
+      reason:
+        | "test_order"
+        | "already_recorded"
+        | "refunded_in_full"
+        | typeof PAYMENT_UNVERIFIED_REASON;
     };
 
 async function readDocData(
@@ -172,20 +186,31 @@ async function isLedgerGateEnabled(): Promise<boolean> {
 }
 
 /**
- * Payment gate for online orders placed outside the server checkout. Off
- * unless the server switch is exactly true, so the writer behaves as before.
- * Returns true when the sale may be credited. A parent order id that is not
+ * A server payment is proven only by the records the server checkout writes
+ * (the order reservation and its payment); no client can write them, so the
+ * order's own fields are never used for this.
+ */
+async function hasServerPayment(parentId: string): Promise<boolean> {
+  const hold = await readDocData(ORDER_HOLDS_COLLECTION, parentId);
+  const paymentId = paidHoldPaymentId(hold);
+  if (!paymentId) return false;
+  const payment = await readDocData(PAYMENTS_COLLECTION, paymentId);
+  return isServerOrderPaymentPaid(parentId, hold, payment);
+}
+
+/**
+ * Payment gate for online orders placed outside the server checkout, used
+ * only when the server switch is exactly true. Returns true when the sale may be credited. A parent order id that is not
  * a valid id cannot be verified, so an online order is held.
  */
 async function passesPaymentGate(vendorOrder: VendorOrder): Promise<boolean> {
-  if (!(await isLedgerGateEnabled())) return true;
-
   const parentId =
     typeof vendorOrder.orderId === "string" && PARENT_ORDER_ID.test(vendorOrder.orderId)
       ? vendorOrder.orderId
       : null;
   const parent = parentId ? await readDocData(ORDERS_COLLECTION, parentId) : null;
-  const decision = paymentCheckDecision(vendorOrder, parent);
+  const serverPaid = parentId ? await hasServerPayment(parentId) : false;
+  const decision = paymentCheckDecision(vendorOrder, parent, serverPaid);
   if (decision.reason === "unknown_method") {
     console.warn(
       `Ledger payment gate: unknown payment method on vendor order ${vendorOrder.vendorOrderId}, credited`,
@@ -250,7 +275,8 @@ export async function recordSaleEarning(
     .where("type", "==", "sale")
     .limit(1);
 
-  if (!(await passesPaymentGate(vendorOrder))) {
+  const gateOn = await isLedgerGateEnabled();
+  if (gateOn && !(await passesPaymentGate(vendorOrder))) {
     // Already credited (for example before the switch was on): nothing to hold.
     const [ownRow, existing] = await Promise.all([entryRef.get(), existingQuery.get()]);
     if (ownRow.exists || !existing.empty) {
@@ -262,17 +288,38 @@ export async function recordSaleEarning(
 
   const entry = buildSaleEarningEntry(vendorOrder, actorUid, vendorIsTest);
 
+  // With the switch on, a refund recorded before the sale is credited
+  // reduces it: sale minus refund, nothing after a full refund.
+  const refundFields = gateOn
+    ? await readDocData(VENDOR_ORDERS_COLLECTION, vendorOrder.vendorOrderId)
+    : null;
+  const refunded = refundedBeforeSalePiastres(refundFields, entry.amountPiastres);
+  if (refunded > 0 && refunded >= entry.amountPiastres) {
+    return { written: false, reason: "refunded_in_full" };
+  }
+  const refundRef =
+    refunded > 0 ? entriesRef.doc(refundEarningEntryId(vendorOrder.vendorOrderId)) : null;
+
   const written = await db.runTransaction(async (tx) => {
-    const [existing, ownRow, summarySnap] = await Promise.all([
+    const [existing, ownRow, summarySnap, refundSnap] = await Promise.all([
       tx.get(existingQuery),
       tx.get(entryRef),
       tx.get(summaryRef),
+      refundRef ? tx.get(refundRef) : Promise.resolve(null),
     ]);
     if (!existing.empty || ownRow.exists) return false;
 
     tx.create(entryRef, { ...entry, createdAt: FieldValue.serverTimestamp() });
+    const refund =
+      refundRef && refundSnap && !refundSnap.exists
+        ? buildRefundEarningEntry(entry, refunded, actorUid, refundFields?.refundNote)
+        : null;
+    if (refundRef && refund) {
+      tx.create(refundRef, { ...refund, createdAt: FieldValue.serverTimestamp() });
+    }
+    const refundNet = refund ? refund.netPiastres : 0;
 
-    const current = summarySnap.exists
+    const current: Omit<EarningsSummaryDoc, "currency"> = summarySnap.exists
       ? (summarySnap.data() as EarningsSummaryDoc)
       : {
           vendorId: vendorOrder.vendorId,
@@ -289,9 +336,10 @@ export async function recordSaleEarning(
         totalSalesPiastres: (current.totalSalesPiastres ?? 0) + entry.amountPiastres,
         totalCommissionPiastres:
           (current.totalCommissionPiastres ?? 0) + entry.commissionPiastres,
-        netEarningsPiastres: (current.netEarningsPiastres ?? 0) + entry.netPiastres,
+        netEarningsPiastres: (current.netEarningsPiastres ?? 0) + entry.netPiastres + refundNet,
         pendingPayoutPiastres:
-          (current.pendingPayoutPiastres ?? 0) + entry.netPiastres,
+          (current.pendingPayoutPiastres ?? 0) + entry.netPiastres + refundNet,
+        ...(refund ? { refundsPiastres: (current.refundsPiastres ?? 0) + refundNet } : {}),
         currency: APP_CURRENCY,
         updatedAt: FieldValue.serverTimestamp(),
         ...(vendorIsTest ? { isTest: true } : {}),
