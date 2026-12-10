@@ -495,6 +495,10 @@ export const Strings = {
         title: "Deletion waiting for payout",
         body: "Your account deletion will continue once your balance is paid out.",
       },
+      accountDeletionDeferredOwed: {
+        title: "Deletion waiting for settlement",
+        body: "Your account owes a balance. Please contact us to settle it, and we will then complete the deletion.",
+      },
       accountDeletionRejected: {
         title: "Deletion request not approved",
         body: "We could not approve your request to delete your account. Open Settings to see the note from our team.",

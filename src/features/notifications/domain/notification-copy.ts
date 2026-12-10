@@ -39,6 +39,9 @@ function refundTypeKey(params: VendorNotification["params"]): TypeKey {
 
 function typeKeyFor(notification: VendorNotification): TypeKey | undefined {
   if (notification.type === "refund_recorded") return refundTypeKey(notification.params);
+  if (notification.type === "account_deletion_deferred" && notification.params.direction === "owed") {
+    return "accountDeletionDeferredOwed";
+  }
   return TYPE_TO_KEY[notification.type];
 }
 

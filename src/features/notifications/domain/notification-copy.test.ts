@@ -285,4 +285,25 @@ describe("resolveNotificationCopy account deletion", () => {
     expect(resolveNotificationCopy(n, ar, "ar")).toEqual(ar.notifications.types[key]);
     expect(ar.notifications.types[key].title).not.toBe(en.notifications.types[key].title);
   });
+
+  it.each([
+    [{ direction: "owed" }, "accountDeletionDeferredOwed"],
+    [{ direction: "payout" }, "accountDeletionDeferred"],
+    [{}, "accountDeletionDeferred"],
+    [{ direction: "other" }, "accountDeletionDeferred"],
+  ] as const)("picks the deferred copy for params %j", (params, key) => {
+    const n: VendorNotification = {
+      notificationId: "account_deletion_deferred_v2",
+      type: "account_deletion_deferred",
+      params: { ...params },
+      titleFallback: null,
+      bodyFallback: null,
+      link: null,
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(0),
+    };
+    expect(resolveNotificationCopy(n, en, "en")).toEqual(en.notifications.types[key]);
+    expect(resolveNotificationCopy(n, ar, "ar")).toEqual(ar.notifications.types[key]);
+  });
 });
