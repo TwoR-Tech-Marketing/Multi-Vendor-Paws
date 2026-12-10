@@ -65,8 +65,7 @@ Open, not decided (from the spec's "Points to confirm with the owner"; do not de
 
 ## Brand Commitments
 
-- Brand presented in the portal: **Pawlio**. Logo: `public/pawlio-logo.png` (full color; never invert or recolor).
-- Note: current UI copy still says "Tender Paws" (`src/constants/strings.ts`, `brandName` and help/empty-state text). Whether to rename that copy is not decided yet.
+- Brand presented in the portal: **TenderPaws Partner** (short form "TenderPaws" in sentences; the Latin name is kept inside Arabic copy). Logo: the paw mark in `src/shared/components/BrandLogo.tsx`, coloured by the active theme; favicon `src/app/icon.svg` and `src/app/apple-icon.png` use the TenderPaws orange.
 - Portal chrome follows the existing DineNorder POS-style sidebar pattern used in this repo.
 - Voice: production-ready product copy. Never mention internal systems, unfinished features or technical errors to users.
 
@@ -74,7 +73,7 @@ Open, not decided (from the spec's "Points to confirm with the owner"; do not de
 
 - Spec: `TenderPaws Services Marketplace Spec.docx` (services overview, clinic flow in full, grooming, open questions).
 - Repo docs: `docs/production-security.md`, static client-approval prototype in `docs/prototype/`.
-- Assets: Pawlio logo, sidebar nav icons in `public/portal-nav/`, product image placeholder.
+- Assets: paw mark (`public/brand/tenderpaws-partner-mark.svg`), sidebar nav icons in `public/portal-nav/`, product image placeholder.
 - No testimonials, provider counts, ratings data, press or pricing figures exist. Do not fabricate them.
 
 ## Product Principles

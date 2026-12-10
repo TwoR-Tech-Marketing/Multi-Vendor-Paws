@@ -25,6 +25,9 @@ const TYPE_TO_KEY: Record<string, TypeKey> = {
   appointment_no_show_resolved: "appointmentNoShowResolved",
   order_cancelled_by_admin: "orderCancelledByAdmin",
   appointment_cancelled_by_admin: "appointmentCancelledByAdmin",
+  account_deletion_received: "accountDeletionReceived",
+  account_deletion_deferred: "accountDeletionDeferred",
+  account_deletion_rejected: "accountDeletionRejected",
 };
 
 /** Refund notices carry an order number for orders and none for appointments. */
@@ -36,6 +39,9 @@ function refundTypeKey(params: VendorNotification["params"]): TypeKey {
 
 function typeKeyFor(notification: VendorNotification): TypeKey | undefined {
   if (notification.type === "refund_recorded") return refundTypeKey(notification.params);
+  if (notification.type === "account_deletion_deferred" && notification.params.direction === "owed") {
+    return "accountDeletionDeferredOwed";
+  }
   return TYPE_TO_KEY[notification.type];
 }
 

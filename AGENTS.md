@@ -702,7 +702,7 @@ Vendor portal chrome (sidebar, top bar, settings, dropdowns, logout) follows the
 - Tones: `default` (sidebar idle), `accent` (hover), `on-primary` (active pill), `logout`, `muted`.
 - Icon tokens live in `src/shared/theme/colors.css`; dark mode overrides `--color-icon` to a light value.
 - Separators/lines: prefer `background: var(--color-border)` over stroke SVGs when possible.
-- **PNG brand logos** (full-color, e.g. Pawlio): keep `--logo-image-filter: none` — do not invert colorful brand assets.
+- **PNG brand logos** (full-color brand artwork): keep `--logo-image-filter: none` and do not invert colorful brand assets.
 - **Monochrome PNG icons** (if added later): use `ThemedImage` with `--image-filter` token, or prefer SVG + mask instead.
 - Do not hardcode `filter: brightness(0) invert(1)` on icons in component CSS — use token-driven masks or `--icon-color`.
 

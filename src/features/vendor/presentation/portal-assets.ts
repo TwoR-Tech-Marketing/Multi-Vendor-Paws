@@ -1,5 +1,5 @@
 export const portalNavAssets = {
-  logo: "/pawlio-logo.png",
+  logo: "/brand/tenderpaws-partner-mark.svg",
   logout: "/portal-nav/logout.svg",
   navSeparator: "/portal-nav/nav-separator.svg",
   navDashboard: "/portal-nav/nav-dashboard.svg",

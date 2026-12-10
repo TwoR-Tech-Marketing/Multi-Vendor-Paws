@@ -65,6 +65,15 @@
   margin-top: var(--tp-space-4);
 }
 
+.dangerZone {
+  border-color: var(--color-error-border);
+}
+
+.dangerAction {
+  composes: button danger from "../../../components/ui/button/button.module.css";
+  align-self: flex-start;
+}
+
 .commissionHighlight {
   padding: var(--tp-space-4);
   border-radius: var(--tp-radius-control);
@@ -352,6 +361,7 @@
 .segmentButton:focus-visible,
 .shortcutCard:focus-visible,
 a.snapshotCard:focus-visible,
+.dangerAction:focus-visible,
 .panelAction:focus-visible {
   outline: 2px solid var(--tp-color-focus);
   outline-offset: 2px;

@@ -5,16 +5,16 @@ import "@/shared/theme/colors.css";
 import "@/shared/theme/brand-art.css";
 import "./globals.css";
 
+import { getStrings } from "@/shared/i18n/get-strings";
 import { PreferencesBootstrap } from "@/shared/preferences/PreferencesBootstrap";
 import { plexSans, plexSansArabic } from "@/shared/theme/fonts";
 
+const brand = getStrings("en").brand;
+
+/** Favicon and apple icon come from the `icon.svg` and `apple-icon.png` files beside this layout. */
 export const metadata: Metadata = {
-  title: "Pawlio — Vendor Portal",
-  description: "Sell pet products on Pawlio. Manage your store, orders, and earnings.",
-  icons: {
-    icon: [{ url: "/pawlio-logo.png", type: "image/png" }],
-    apple: "/pawlio-logo.png",
-  },
+  title: brand.metaTitle,
+  description: brand.metaDescription,
 };
 
 export default function RootLayout({
