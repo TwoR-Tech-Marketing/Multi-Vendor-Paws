@@ -328,6 +328,27 @@ describe("sale ledger payment gate", () => {
       warn.mockRestore();
     });
 
+    it("keeps the first logged method change", async () => {
+      seedLegacyOrder();
+      store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
+      seedRecords("fawaterak");
+      store.docs.set(VO_RECORD, {
+        ...store.docs.get(VO_RECORD),
+        changedAt: "FIRST_TS",
+        changedTo: "cashOnDelivery",
+        changedVendorOrderId: "vo_1",
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      await expect(
+        recordSaleEarning(order({ paymentMethod: "wallet" }), "u1"),
+      ).resolves.toEqual({ written: false, reason: "payment_unverified" });
+      expect(store.docs.get(VO_RECORD)).toMatchObject({
+        changedAt: "FIRST_TS",
+        changedTo: "cashOnDelivery",
+      });
+      warn.mockRestore();
+    });
+
     it("credits a changed order once the check is verified", async () => {
       seedLegacyOrder();
       store.docs.set(PARENT, { paymentMethod: "cashOnDelivery" });
