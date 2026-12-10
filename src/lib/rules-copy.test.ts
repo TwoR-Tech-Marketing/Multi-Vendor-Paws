@@ -55,16 +55,17 @@ describe("payments rules and index repo copies", () => {
     );
   });
 
-  it("keeps the other payment collections and order holds admin read only", () => {
+  it("keeps the other payment collections, order holds and payment method copies admin read only", () => {
     for (const line of [
       "match /paymentInvoices/{id}      { allow read: if isAdmin(); allow write: if false; }",
       "match /paymentWebhookEvents/{id} { allow read: if isAdmin(); allow write: if false; }",
       "match /paymentsConfig/{id}       { allow read: if isAdmin(); allow write: if false; }",
       "match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }",
+      "match /orderPaymentMethods/{id}  { allow read: if isAdmin(); allow write: if false; }",
     ]) {
       expect(rules).toContain(line);
     }
-    expect(rules.match(/match \/(payments|paymentInvoices|paymentWebhookEvents|paymentsConfig|orderHolds)\//g)).toHaveLength(5);
+    expect(rules.match(/match \/(payments|paymentInvoices|paymentWebhookEvents|paymentsConfig|orderHolds|orderPaymentMethods)\//g)).toHaveLength(6);
   });
 
   it("has every payment and hold sweep index", () => {

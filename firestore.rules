@@ -364,6 +364,9 @@ service cloud.firestore {
     // Server-only stock and coupon reservation of a card order waiting
     // for payment (the order doc is client writable).
     match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }
+    // Payment method each order and vendor order was created with, copied
+    // by a server trigger (functions only).
+    match /orderPaymentMethods/{id}  { allow read: if isAdmin(); allow write: if false; }
     // Legacy checkout through the server. Invoice records and the
     // per uid rate limit counters are written by functions only.
     match /legacyInvoices/{id}       { allow read: if isAdmin(); allow write: if false; }
