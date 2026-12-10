@@ -104,15 +104,15 @@ describe("AccountDeletionPanel without a request", () => {
 
 describe("AccountDeletionPanel server messages", () => {
   const cases: Array<[AccountDeletionError, (locale: AppLocale) => string]> = [
-    [{ key: "openOrders", count: 3, requestId: null }, (l) => getStrings(l).accountDeletion.errors.openOrders.replace("{count}", "3")],
+    [{ key: "openOrders", count: 3, requestId: null }, (l) => getStrings(l).accountDeletion.errors.openOrdersFew.replace("{count}", "3")],
     [{ key: "openOrders", count: 1, requestId: null }, (l) => getStrings(l).accountDeletion.errors.openOrdersOne],
     [
       { key: "openAppointments", count: 2, requestId: null },
-      (l) => getStrings(l).accountDeletion.errors.openAppointments.replace("{count}", "2"),
+      (l) => getStrings(l).accountDeletion.errors.openAppointmentsTwo,
     ],
     [
       { key: "openConsultations", count: 4, requestId: null },
-      (l) => getStrings(l).accountDeletion.errors.openConsultations.replace("{count}", "4"),
+      (l) => getStrings(l).accountDeletion.errors.openConsultationsFew.replace("{count}", "4"),
     ],
     [{ key: "disabled", count: null, requestId: null }, (l) => getStrings(l).accountDeletion.errors.disabled],
     [{ key: "notEligible", count: null, requestId: null }, (l) => getStrings(l).accountDeletion.errors.notEligible],
@@ -161,6 +161,28 @@ describe("AccountDeletionPanel status card", () => {
     const html = decode(render(locale, { request: { ...REQUEST, status: "deferred", blockers: ["balance_pending"], balancePiastres: 150000 } }));
     expect(html).toContain(t.statusLabels.deferred);
     expect(html).toContain(t.statusBody.deferred.replace("{amount}", formatEgp(150000, locale)));
+  });
+
+  it.each(["en", "ar"] as const)("shows an amount owed without a minus sign in %s", (locale) => {
+    const t = getStrings(locale).accountDeletion;
+    const html = decode(render(locale, { request: { ...REQUEST, status: "deferred", blockers: ["balance_pending"], balancePiastres: -150000 } }));
+    expect(html).toContain(t.deferredOwedBody.replace("{amount}", formatEgp(150000, locale)));
+    expect(html).not.toContain("-1,500.00");
+  });
+
+  it.each([
+    [1, "openOrdersOne", false],
+    [2, "openOrdersTwo", false],
+    [3, "openOrdersFew", true],
+    [10, "openOrdersFew", true],
+    [11, "openOrders", true],
+    [100, "openOrders", true],
+  ] as const)("uses the right Arabic form for %s open orders", (count, key, hasCount) => {
+    const strings = getStrings("ar");
+    const message = accountDeletionErrorMessage({ key: "openOrders", count, requestId: null }, strings);
+    const template = strings.accountDeletion.errors[key];
+    expect(message).toBe(template.replace("{count}", String(count)));
+    expect(message.includes(String(count))).toBe(hasCount);
   });
 
   it("shows an approved request without a cancel button", () => {

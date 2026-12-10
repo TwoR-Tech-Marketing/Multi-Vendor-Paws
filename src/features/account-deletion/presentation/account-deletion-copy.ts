@@ -5,25 +5,34 @@ import { formatEgp } from "@/features/products/domain/currency";
 import type { AppStrings } from "@/shared/i18n/types";
 import type { AppLocale } from "@/shared/preferences/domain/types";
 
-/** Localized message for a mapped callable error, with the blocking count filled in. */
+type CountedKey = "openOrders" | "openAppointments" | "openConsultations";
+
+const COUNTED_KEYS: Record<CountedKey, true> = {
+  openOrders: true,
+  openAppointments: true,
+  openConsultations: true,
+};
+
+function isCountedKey(key: string): key is CountedKey {
+  return key in COUNTED_KEYS;
+}
+
+/**
+ * Localized message for a mapped callable error, with the blocking count
+ * filled in. Picks the singular, dual, few (3 to 10) or general form so the
+ * Arabic wording is grammatical; English shares one plural text.
+ */
 export function accountDeletionErrorMessage(error: AccountDeletionError, strings: AppStrings): string {
   const t = strings.accountDeletion.errors;
-  const counted = (one: string, many: string) =>
-    error.count === 1 ? one : many.replace("{count}", String(error.count ?? ""));
-  switch (error.key) {
-    case "openOrders":
-      return error.count === null ? t.openOrders.replace("{count} ", "") : counted(t.openOrdersOne, t.openOrders);
-    case "openAppointments":
-      return error.count === null
-        ? t.openAppointments.replace("{count} ", "")
-        : counted(t.openAppointmentsOne, t.openAppointments);
-    case "openConsultations":
-      return error.count === null
-        ? t.openConsultations.replace("{count} ", "")
-        : counted(t.openConsultationsOne, t.openConsultations);
-    default:
-      return t[error.key];
-  }
+  if (!isCountedKey(error.key)) return t[error.key as Exclude<typeof error.key, CountedKey>];
+  const key = error.key;
+  const count = error.count;
+  if (count === null) return t[`${key}Few`].replace("{count} ", "");
+  let text: string = t[key];
+  if (count === 1) text = t[`${key}One`];
+  else if (count === 2) text = t[`${key}Two`];
+  else if (count >= 3 && count <= 10) text = t[`${key}Few`];
+  return text.replace("{count}", String(count));
 }
 
 /** Body text of the status card for the request's status. */
@@ -32,9 +41,11 @@ export function accountDeletionStatusBody(
   strings: AppStrings,
   locale: AppLocale,
 ): string {
-  const body = strings.accountDeletion.statusBody[request.status];
-  if (request.status !== "deferred") return body;
-  return body.replace("{amount}", formatEgp(request.balancePiastres ?? 0, locale));
+  const t = strings.accountDeletion;
+  if (request.status !== "deferred") return t.statusBody[request.status];
+  const balance = request.balancePiastres ?? 0;
+  const body = balance < 0 ? t.deferredOwedBody : t.statusBody.deferred;
+  return body.replace("{amount}", formatEgp(Math.abs(balance), locale));
 }
 
 export function accountDeletionRequestedOn(
