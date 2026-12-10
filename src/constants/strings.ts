@@ -213,7 +213,7 @@ export const Strings = {
     },
     accountDeletion: {
       title: "Delete my account",
-      subtitle: "Request permanent deletion of your partner account",
+      subtitle: "Request permanent deletion of your account",
     },
     coverage: {
       title: "Delivery coverage",
@@ -1748,6 +1748,8 @@ export const Strings = {
       visits: "Visits",
       newPatients: "New patients",
       newPatientsHint: "First visit to any of your branches in this period",
+      newCustomers: "New customers",
+      newCustomersHint: "First visit to any of your branches in this period",
       services: "Service share",
       servicesEmpty: "No completed visits in this period.",
       serviceVisits: "{count} visits",
@@ -1762,14 +1764,16 @@ export const Strings = {
   },
   accountDeletion: {
     title: "Delete my account",
-    subtitle: "Request permanent deletion of your partner account.",
+    subtitle: "Request permanent deletion of your account.",
     whatHappensTitle: "What happens when you delete your account",
     bulletReview: "We review every request within 30 days. You can cancel until we approve it.",
     bulletProfile:
-      "Your sign in and contact details are deleted. Your store, products and photos are hidden from customers.",
+      "Your sign in and contact details are deleted. Your listing, products and photos are hidden from customers.",
     bulletRecords:
       "Orders, payments and payouts are kept as required by law, including the delivery name, phone number and address recorded on them at the time.",
-    bulletStore: "Your store is closed and hidden from customers.",
+    bulletListing: "Your listing is closed and hidden from customers.",
+    bulletOpenItems:
+      "Open orders, bookings and consultations must be completed first.",
     bulletBalance:
       "If you have a balance, it must be paid out first. We will contact you, then complete the deletion.",
     formTitle: "Your request",
@@ -1829,10 +1833,10 @@ export const Strings = {
       openOrdersTwo: "You have 2 open orders. Complete or cancel them first.",
       openOrdersFew: "You have {count} open orders. Complete or cancel them first.",
       openOrders: "You have {count} open orders. Complete or cancel them first.",
-      openAppointmentsOne: "You have 1 open appointment. Complete or cancel it first.",
-      openAppointmentsTwo: "You have 2 open appointments. Complete or cancel them first.",
-      openAppointmentsFew: "You have {count} open appointments. Complete or cancel them first.",
-      openAppointments: "You have {count} open appointments. Complete or cancel them first.",
+      openAppointmentsOne: "You have 1 open appointment. This includes bookings awaiting payment, a refund or a no-show answer. Resolve it first.",
+      openAppointmentsTwo: "You have 2 open appointments. This includes bookings awaiting payment, a refund or a no-show answer. Resolve them first.",
+      openAppointmentsFew: "You have {count} open appointments. This includes bookings awaiting payment, a refund or a no-show answer. Resolve them first.",
+      openAppointments: "You have {count} open appointments. This includes bookings awaiting payment, a refund or a no-show answer. Resolve them first.",
       openConsultationsOne: "You have 1 open consultation. Complete it first.",
       openConsultationsTwo: "You have 2 open consultations. Complete them first.",
       openConsultationsFew: "You have {count} open consultations. Complete them first.",

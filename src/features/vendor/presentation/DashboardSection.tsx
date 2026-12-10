@@ -61,7 +61,7 @@ export function DashboardSection() {
         totalSales={totalSales}
         locale={locale}
       />
-      {getProviderConfig(profile.vendorType).reviewCategorySet ? <ProviderDashboardSection /> : null}
+      {getProviderConfig(profile.vendorType).reviewCategorySet ? <ProviderDashboardSection vendorType={profile.vendorType} /> : null}
     </section>
   );
 }

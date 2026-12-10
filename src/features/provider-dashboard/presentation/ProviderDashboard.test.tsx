@@ -64,6 +64,16 @@ describe("ProviderDashboardSection", () => {
 });
 
 describe("ProviderDashboardView", () => {
+  it.each(["en", "ar"] as const)("a groomer sees new customers, a clinic new patients in %s", (locale) => {
+    const t = getStrings(locale).dashboard.provider;
+    const groomer = renderToStaticMarkup(
+      <ProviderDashboardView data={DATA} preset={30} strings={getStrings(locale)} locale={locale} vendorType="groomer" onPresetChange={noop} />,
+    );
+    expect(groomer).toContain(t.newCustomers);
+    if (locale === "en") expect(groomer).not.toContain(t.newPatients);
+    if (locale === "en") expect(renderView("en")).not.toContain(t.newCustomers);
+  });
+
   it("shows presets with 30 days pressed, visits, new patients and the hint", () => {
     const html = renderView();
     for (const label of Object.values(en.dashboard.provider.presets)) expect(html).toContain(label);

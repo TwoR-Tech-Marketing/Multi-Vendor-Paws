@@ -58,10 +58,17 @@ function decode(html: string): string {
 }
 
 describe("AccountDeletionPanel without a request", () => {
+  it("uses wording that fits every vendor type", () => {
+    const t = getStrings("en").accountDeletion;
+    for (const text of [t.subtitle, t.bulletProfile, t.bulletListing]) {
+      expect(text).not.toMatch(/\b(store|partner)\b/i);
+    }
+  });
+
   it.each(["en", "ar"] as const)("shows what happens, five reasons, the note, the acknowledgement and the button in %s", (locale) => {
     const t = getStrings(locale).accountDeletion;
     const html = decode(render(locale));
-    for (const text of [t.whatHappensTitle, t.bulletReview, t.bulletProfile, t.bulletRecords, t.bulletStore, t.bulletBalance]) {
+    for (const text of [t.whatHappensTitle, t.bulletReview, t.bulletProfile, t.bulletRecords, t.bulletListing, t.bulletOpenItems, t.bulletBalance]) {
       expect(html).toContain(text);
     }
     expect(ACCOUNT_DELETION_REASONS).toHaveLength(5);

@@ -15,7 +15,7 @@ import { ProviderDashboardView } from "@/features/provider-dashboard/presentatio
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
 /** Loads and shows the clinic and groomer dashboard for the selected preset. */
-export function ProviderDashboardSection() {
+export function ProviderDashboardSection({ vendorType }: { vendorType?: string }) {
   const strings = useStrings();
   const { locale } = usePreferences();
   const [preset, setPreset] = useState<DashboardPreset>(DEFAULT_DASHBOARD_PRESET);
@@ -68,6 +68,7 @@ export function ProviderDashboardSection() {
       preset={preset}
       strings={strings}
       locale={locale}
+      vendorType={vendorType}
       onPresetChange={setPreset}
     />
   );

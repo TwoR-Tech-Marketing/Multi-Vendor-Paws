@@ -12,6 +12,7 @@ type ProviderDashboardViewProps = {
   preset: DashboardPreset;
   strings: AppStrings;
   locale: string;
+  vendorType?: string;
   onPresetChange: (preset: DashboardPreset) => void;
 };
 
@@ -21,12 +22,15 @@ export function ProviderDashboardView({
   preset,
   strings,
   locale,
+  vendorType,
   onPresetChange,
 }: ProviderDashboardViewProps) {
   return (
     <div className={styles.stack}>
       <PresetTabs value={preset} strings={strings} onChange={onPresetChange} />
-      <ProviderStatCards visits={data.visits} newPatients={data.newPatients} strings={strings} />
+      <ProviderStatCards visits={data.visits} newPatients={data.newPatients}
+        newClientsKind={vendorType === "groomer" ? "customers" : "patients"}
+        strings={strings} />
       <div className={styles.twoColumns}>
         <section className={styles.card} aria-labelledby="provider-services-title">
           <h2 id="provider-services-title" className={styles.cardTitle}>
