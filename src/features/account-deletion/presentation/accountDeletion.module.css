@@ -1,0 +1,158 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4);
+  max-width: calc(var(--tp-space-16) * 12);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--tp-radius-card);
+  background: var(--color-surface);
+}
+
+.dangerCard {
+  composes: card;
+  border-color: var(--color-error-border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--color-text);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--tp-font-size-14);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.bullets {
+  margin: 0;
+  padding-inline-start: var(--tp-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  font-size: var(--tp-font-size-14);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--tp-space-2);
+  font-size: var(--tp-font-size-14);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--color-text);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-2);
+  font-size: var(--tp-font-size-14);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--color-primary);
+  margin: 0;
+}
+
+.field {
+  composes: field from "../../../components/ui/field/field.module.css";
+}
+
+.label {
+  composes: label from "../../../components/ui/field/field.module.css";
+}
+
+.textarea {
+  composes: textarea from "../../../components/ui/field/field.module.css";
+}
+
+.hint {
+  composes: hint from "../../../components/ui/field/field.module.css";
+}
+
+.fieldError {
+  composes: error from "../../../components/ui/field/field.module.css";
+}
+
+.alert {
+  margin: 0;
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--tp-radius-control);
+  background: var(--color-error-surface);
+  color: var(--color-error);
+  font-size: var(--tp-font-size-14);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-3);
+}
+
+.dangerButton {
+  composes: button danger from "../../../components/ui/button/button.module.css";
+}
+
+.secondaryButton {
+  composes: button secondary from "../../../components/ui/button/button.module.css";
+}
+
+.statusHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-2);
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--tp-space-1) var(--tp-space-3);
+  border-radius: var(--tp-radius-full);
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
+  font-size: var(--tp-font-size-12);
+  font-weight: var(--tp-font-weight-semibold);
+}
+
+.statusBadgeRejected {
+  composes: statusBadge;
+  background: var(--color-error-surface);
+  color: var(--color-error);
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--tp-font-size-12);
+  color: var(--color-text-muted);
+}
+
+.backLink {
+  align-self: flex-start;
+  font-size: var(--tp-font-size-14);
+  color: var(--color-primary);
+}

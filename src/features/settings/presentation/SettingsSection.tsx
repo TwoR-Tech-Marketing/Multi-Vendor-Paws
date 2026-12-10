@@ -12,6 +12,7 @@ import {
 import type { VendorSettingsSnapshot } from "@/features/settings/domain/types";
 import { SettingsAppearancePanel } from "@/features/settings/presentation/SettingsAppearancePanel";
 import { SettingsAccountOverviewPanel } from "@/features/settings/presentation/SettingsAccountOverviewPanel";
+import { SettingsDangerZonePanel } from "@/features/settings/presentation/SettingsDangerZonePanel";
 import { SettingsCommissionPanel } from "@/features/settings/presentation/SettingsCommissionPanel";
 import { SettingsHelpLegalPanel } from "@/features/settings/presentation/SettingsHelpLegalPanel";
 import { SettingsShortcutsPanel } from "@/features/settings/presentation/SettingsShortcutsPanel";
@@ -143,6 +144,8 @@ export function SettingsSection() {
       />
 
       <SettingsHelpLegalPanel strings={strings} />
+
+      <SettingsDangerZonePanel strings={strings} />
 
       <Toast
         open={saveError}

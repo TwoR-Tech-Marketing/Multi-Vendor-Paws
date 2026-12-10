@@ -213,6 +213,10 @@ export const arStrings: AppStrings = {
       title: "الإعدادات",
       subtitle: "الحساب والتفضيلات والدعم",
     },
+    accountDeletion: {
+      title: "حذف حسابي",
+      subtitle: "اطلب حذف حساب الشريك نهائياً",
+    },
     coverage: {
       title: "نطاق التوصيل",
       subtitle: "اختر أين يوصل متجرك",

@@ -211,6 +211,10 @@ export const Strings = {
       title: "Settings",
       subtitle: "Account, preferences, and support",
     },
+    accountDeletion: {
+      title: "Delete my account",
+      subtitle: "Request permanent deletion of your partner account",
+    },
     coverage: {
       title: "Delivery coverage",
       subtitle: "Choose where your store delivers",

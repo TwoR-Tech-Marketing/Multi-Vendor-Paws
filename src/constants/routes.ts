@@ -1,5 +1,6 @@
 export const Routes = {
   home: "/",
+  accountDeletionInfo: "/account-deletion",
   auth: {
     login: "/login",
     register: "/register",
@@ -19,6 +20,7 @@ export const Routes = {
     deal: "/earnings/deal",
     settings: "/settings",
     coverage: "/settings/coverage",
+    accountDeletion: "/settings/delete-account",
     notifications: "/notifications",
     branches: "/branches",
     branchDetail: (branchId: string) => `/branches/${encodeURIComponent(branchId)}`,

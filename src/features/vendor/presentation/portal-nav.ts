@@ -169,6 +169,13 @@ export function resolvePortalPageMeta(pathname: string, strings: AppStrings): Po
     };
   }
 
+  if (normalizedPath === Routes.vendor.accountDeletion) {
+    return {
+      title: strings.pages.accountDeletion.title,
+      subtitle: strings.pages.accountDeletion.subtitle,
+    };
+  }
+
   if (normalizedPath === Routes.vendor.payouts) {
     return {
       title: strings.pages.statement.title,

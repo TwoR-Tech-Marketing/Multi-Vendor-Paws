@@ -69,6 +69,9 @@ describe("getPortalSidebarNavItems", () => {
   );
 
   it("gives branch pages their own title", () => {
+    expect(resolvePortalPageMeta("/settings/delete-account", strings).title).toBe(
+      strings.pages.accountDeletion.title,
+    );
     expect(resolvePortalPageMeta("/branches", strings).title).toBe(strings.pages.branches.title);
     expect(resolvePortalPageMeta("/branches/b1", strings).title).toBe(
       strings.pages.branches.detailTitle,
