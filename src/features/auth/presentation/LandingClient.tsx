@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { Routes } from "@/constants/routes";
-import { PawlioLogo } from "@/shared/components/PawlioLogo";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import {
   usePreferences,
   useStrings,
@@ -97,7 +97,7 @@ export function LandingClient() {
       />
 
       <Link href={Routes.home} className={`${styles.box} ${styles.logo}`}>
-        <PawlioLogo size={40} priority />
+        <BrandMark size={40} />
         <span className={styles.brandName}>{copy.brand}</span>
       </Link>
 

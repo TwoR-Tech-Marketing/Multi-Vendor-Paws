@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { ThemedImage, ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
+import { ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
 import { portalNavAssets } from "@/features/vendor/presentation/portal-assets";
 import { getPortalSidebarNavItems } from "@/features/vendor/presentation/portal-nav";
 import { usePortalSignOut } from "@/features/vendor/presentation/PortalSignOutContext";
@@ -47,10 +47,10 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
           <IconClose />
         </button>
 
-        <div className={styles.logo}>
-          <ThemedImage
+        <div className={styles.logo} role="img" aria-label={strings.portal.brandName}>
+          <ThemedSvgIcon
             src={portalNavAssets.logo}
-            alt={strings.portal.brandName}
+            tone="accent"
             width={46}
             height={46}
             className={styles.logoImage}

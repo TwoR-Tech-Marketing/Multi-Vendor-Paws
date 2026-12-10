@@ -6,7 +6,7 @@ import { sendPasswordResetEmail } from "firebase/auth";
 
 import { firebaseAuth } from "@/lib/firebase";
 import { Routes } from "@/constants/routes";
-import { PawlioLogo } from "@/shared/components/PawlioLogo";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import { authErrorMessage } from "./auth-copy";
@@ -40,7 +40,7 @@ export function ForgotPasswordClient() {
     <main className={styles.page}>
       <section className={styles.card}>
         <div className={styles.brand}>
-          <PawlioLogo className={styles.logoMark} />
+          <BrandMark className={styles.logoMark} />
           <h1>{t.resetTitle}</h1>
           <p>{t.resetSubtitle}</p>
         </div>

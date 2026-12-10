@@ -32,6 +32,26 @@ describe("RegisterClient", () => {
     expect(html).toContain(strings.signup.continue);
   });
 
+  it("shows the TenderPaws Partner title in en and ar", () => {
+    const expected = {
+      en: { title: "Become a TenderPaws Partner", terms: "the TenderPaws Partner terms" },
+      ar: { title: "انضم إلى TenderPaws كشريك", terms: "شروط شركاء TenderPaws" },
+    } as const;
+    for (const lang of ["en", "ar"] as const) {
+      locale.current = lang;
+      const strings = getStrings(lang);
+      expect(strings.signup.title).toBe(expected[lang].title);
+      expect(strings.signup.terms).toContain(expected[lang].terms);
+      expect(strings.landing.brand).toBe("TenderPaws Partner");
+      expect(strings.landing.join).toContain("TenderPaws");
+      expect(strings.deals.branch.hint).toContain("TenderPaws");
+      expect(strings.earnings.emptyDescriptionProvider).toContain("TenderPaws");
+      const html = renderToStaticMarkup(<RegisterClient />);
+      expect(html).toContain(expected[lang].title);
+      expect(html).toContain('data-testid="brand-mark"');
+    }
+  });
+
   it("shows no English copy in Arabic", () => {
     locale.current = "ar";
     const html = renderToStaticMarkup(<RegisterClient />);

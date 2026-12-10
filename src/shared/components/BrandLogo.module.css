@@ -1,0 +1,29 @@
+.tile {
+  margin: 0;
+  border-radius: var(--tp-radius-card);
+  background: var(--color-logo-surface);
+  border: 1px solid var(--color-primary-hairline);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.mark {
+  display: block;
+  fill: currentColor;
+}
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tp-space-3);
+}
+
+.wordmark {
+  font-family: var(--font);
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--color-text);
+}

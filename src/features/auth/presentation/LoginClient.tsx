@@ -8,7 +8,7 @@ import { Routes } from "@/constants/routes";
 import { portalPostLoginHref } from "@/features/auth/domain/portal-account-gate";
 import { createServerSession } from "@/lib/auth-client";
 import { signInVendorForIdToken, signOutVendor } from "@/lib/auth";
-import { PawlioLogo } from "@/shared/components/PawlioLogo";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import { authErrorMessage } from "./auth-copy";
@@ -56,7 +56,7 @@ export function LoginClient() {
     <main className={styles.page}>
       <section className={styles.card}>
         <div className={styles.brand}>
-          <PawlioLogo className={styles.logoMark} priority />
+          <BrandMark className={styles.logoMark} />
           <h1>{t.loginTitle}</h1>
           <p>{t.loginSubtitle}</p>
         </div>

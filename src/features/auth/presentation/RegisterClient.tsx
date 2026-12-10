@@ -27,7 +27,7 @@ import {
   submitVendorSignupRequest,
   uploadSignupLogo,
 } from "@/features/auth/infrastructure/vendor-signup.service";
-import { PawlioLogo } from "@/shared/components/PawlioLogo";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import { RegisterErrorAlert } from "./RegisterErrorAlert";
 import styles from "./auth.module.css";
 
@@ -164,7 +164,7 @@ export function RegisterClient() {
     <main className={styles.page}>
       <section className={`${styles.card} ${styles.cardWide}`}>
         <div className={styles.brand}>
-          <PawlioLogo className={styles.logoMark} />
+          <BrandMark className={styles.logoMark} />
           <h2>{signupStrings.title}</h2>
           <p>{signupStrings.subtitle}</p>
         </div>
