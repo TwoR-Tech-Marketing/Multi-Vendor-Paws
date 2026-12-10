@@ -203,14 +203,20 @@ async function hasServerPayment(parentId: string): Promise<boolean> {
   return isServerOrderPaymentPaid(parentId, hold, payment);
 }
 
-/** Notes a method change on its record for the admin. Best effort. */
+/**
+ * Notes a method change on its record for the admin, only when none is noted
+ * yet, so the first change is kept. Best effort.
+ */
 async function logMethodChange(key: string | null, changedTo: string | null, vendorOrderId: string) {
   if (!key) return;
   try {
-    await getAdminFirestore()
-      .collection(PAYMENT_METHOD_RECORDS_COLLECTION)
-      .doc(key)
-      .set(
+    const db = getAdminFirestore();
+    const ref = db.collection(PAYMENT_METHOD_RECORDS_COLLECTION).doc(key);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || snap.data()?.changedAt) return false;
+      tx.set(
+        ref,
         {
           changedAt: FieldValue.serverTimestamp(),
           changedTo,
@@ -218,6 +224,8 @@ async function logMethodChange(key: string | null, changedTo: string | null, ven
         },
         { merge: true },
       );
+      return true;
+    });
     console.warn(`Ledger payment gate: payment method changed (${key}), held`);
   } catch (error) {
     const code =
