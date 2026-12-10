@@ -58,8 +58,9 @@ describe("telehealth rules copies", () => {
     expect(rules).toContain("request.resource.size < 5 * 1024 * 1024");
     expect(rules).toContain("image/(jpeg|png|webp|heic)");
     expect(rules).toContain('.data.status == "active"');
-    // The catch all grants nothing, so it cannot widen the telehealth rule.
-    expect(rules).toMatch(/match \/\{allPaths=\*\*\} \{\s+allow read, write: if false;/);
+    // The catch all skips the telehealth folder, so it cannot widen the telehealth rule.
+    expect(rules).toMatch(/match \/\{topFolder\}\/\{allPaths=\*\*\} \{\s+allow read: if !\(topFolder in guardedFolders\(\)\);/);
+    expect(rules).toMatch(/function guardedFolders\(\) \{\s+return \[[^\]]*'telehealth'/);
   });
 
   it("declares the telehealth indexes (doctor, admin, buyer and ended sessions)", () => {
