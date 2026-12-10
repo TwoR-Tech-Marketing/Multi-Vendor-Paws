@@ -65,7 +65,7 @@ Open, not decided (from the spec's "Points to confirm with the owner"; do not de
 
 ## Brand Commitments
 
-- Brand presented in the portal: **TenderPaws Partner** (short form "TenderPaws" in sentences; the Latin name is kept inside Arabic copy). Logo: the paw mark in `src/shared/components/BrandLogo.tsx`, coloured by the active theme; favicon `src/app/icon.svg` and `src/app/apple-icon.png` use the TenderPaws orange.
+- Brand presented in the portal: **TenderPaws Partner** (short form "TenderPaws" in sentences; the Latin name is kept inside Arabic copy). Logo: the official TenderPaws mark in `src/shared/components/BrandLogo.tsx`, coloured by the active theme; favicon files (`src/app/favicon.ico`, `icon.svg`, `apple-icon.png`) and the web manifest use the night ring tile with the orange mark.
 - Portal chrome follows the existing DineNorder POS-style sidebar pattern used in this repo.
 - Voice: production-ready product copy. Never mention internal systems, unfinished features or technical errors to users.
 
@@ -73,7 +73,7 @@ Open, not decided (from the spec's "Points to confirm with the owner"; do not de
 
 - Spec: `TenderPaws Services Marketplace Spec.docx` (services overview, clinic flow in full, grooming, open questions).
 - Repo docs: `docs/production-security.md`, static client-approval prototype in `docs/prototype/`.
-- Assets: paw mark (`public/brand/tenderpaws-partner-mark.svg`), sidebar nav icons in `public/portal-nav/`, product image placeholder.
+- Assets: mark (`public/brand/tenderpaws-partner-mark.svg`), sidebar nav icons in `public/portal-nav/`, product image placeholder, app icons in `public/icons/`.
 - No testimonials, provider counts, ratings data, press or pricing figures exist. Do not fabricate them.
 
 ## Product Principles

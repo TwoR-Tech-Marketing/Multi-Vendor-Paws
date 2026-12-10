@@ -16,13 +16,13 @@ vi.mock("@/shared/preferences/PreferencesContext", async () => {
 import { BrandLockup, BrandMark } from "@/shared/components/BrandLogo";
 
 describe("BrandMark", () => {
-  it("renders the paw mark as a decorative inline SVG at the given size", () => {
+  it("renders the official mark as a decorative inline SVG at the given size", () => {
     const html = renderToStaticMarkup(<BrandMark size={40} />);
     expect(html).toContain('data-testid="brand-mark"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain("<svg");
-    expect((html.match(/<ellipse/g) ?? []).length).toBe(4);
-    expect(html).toContain("<path");
+    expect((html.match(/<path/g) ?? []).length).toBe(1);
+    expect(html).toContain('viewBox="0 0 912 726"');
     expect(html).toContain("width:40px");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
