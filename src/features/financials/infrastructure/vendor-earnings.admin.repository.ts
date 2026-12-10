@@ -9,6 +9,16 @@ import {
 
 import { APP_CURRENCY } from "@/features/products/domain/currency";
 import {
+  LEDGER_HOLD_PAYMENT_CHECK,
+  PAYMENT_CHECKS_COLLECTION,
+  PAYMENT_UNVERIFIED_REASON,
+  PAYMENTS_CONFIG_COLLECTION,
+  PAYMENTS_CONFIG_DOC,
+  isLedgerGateOn,
+  isPaymentVerified,
+  paymentCheckDecision,
+} from "@/features/financials/domain/payment-check";
+import {
   buildSaleEarningEntry,
   saleEarningEntryId,
 } from "@/features/financials/domain/sale-earning-entry";
@@ -124,6 +134,59 @@ async function isTestVendor(vendorId: string): Promise<boolean> {
   }
 }
 
+const VENDOR_ORDERS_COLLECTION = "vendorOrders";
+const ORDERS_COLLECTION = "orders";
+
+export type SaleEarningResult =
+  | { written: true }
+  | {
+      written: false;
+      reason: "test_order" | "already_recorded" | typeof PAYMENT_UNVERIFIED_REASON;
+    };
+
+async function readDocData(
+  collection: string,
+  id: string | null | undefined,
+): Promise<Record<string, unknown> | null> {
+  if (typeof id !== "string" || id.length === 0) return null;
+  const snap = await getAdminFirestore().collection(collection).doc(id).get();
+  return snap.exists ? ((snap.data() as Record<string, unknown>) ?? {}) : null;
+}
+
+/**
+ * Payment gate for online orders placed outside the server checkout. Off
+ * unless the server switch is exactly true, so the writer behaves as before.
+ * Returns true when the sale may be credited.
+ */
+async function passesPaymentGate(vendorOrder: VendorOrder): Promise<boolean> {
+  const config = await readDocData(PAYMENTS_CONFIG_COLLECTION, PAYMENTS_CONFIG_DOC);
+  if (!isLedgerGateOn(config)) return true;
+
+  const parent = await readDocData(ORDERS_COLLECTION, vendorOrder.orderId);
+  const decision = paymentCheckDecision(vendorOrder, parent);
+  if (decision.reason === "unknown_method") {
+    console.warn(
+      `Ledger payment gate: unknown payment method on vendor order ${vendorOrder.vendorOrderId}, credited`,
+    );
+  }
+  if (!decision.required) return true;
+
+  const check = await readDocData(PAYMENT_CHECKS_COLLECTION, vendorOrder.orderId);
+  if (isPaymentVerified(check)) return true;
+
+  await getAdminFirestore()
+    .collection(VENDOR_ORDERS_COLLECTION)
+    .doc(vendorOrder.vendorOrderId)
+    .set(
+      {
+        ledgerHold: LEDGER_HOLD_PAYMENT_CHECK,
+        ledgerHoldAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+  return false;
+}
+
 /**
  * Records the sale for a delivered vendor order once per vendorOrderId.
  * Rows written by the shared functions writer count, and both writers use
@@ -133,11 +196,24 @@ export async function recordSaleEarningForDeliveredOrder(
   vendorOrder: VendorOrder,
   actorUid: string,
 ): Promise<boolean> {
+  const result = await recordSaleEarning(vendorOrder, actorUid);
+  return result.written;
+}
+
+/** Same as `recordSaleEarningForDeliveredOrder`, with the reason when nothing is written. */
+export async function recordSaleEarning(
+  vendorOrder: VendorOrder,
+  actorUid: string,
+): Promise<SaleEarningResult> {
   // A test order only reaches the ledger of a test vendor. Test rows carry
   // the flag, and the summary is flagged only for a test vendor.
   const vendorIsTest = await isTestVendor(vendorOrder.vendorId);
   if (vendorOrder.isTest === true && !vendorIsTest) {
-    return false;
+    return { written: false, reason: "test_order" };
+  }
+
+  if (!(await passesPaymentGate(vendorOrder))) {
+    return { written: false, reason: PAYMENT_UNVERIFIED_REASON };
   }
 
   const db = getAdminFirestore();
@@ -151,7 +227,7 @@ export async function recordSaleEarningForDeliveredOrder(
 
   const entry = buildSaleEarningEntry(vendorOrder, actorUid, vendorIsTest);
 
-  return db.runTransaction(async (tx) => {
+  const written = await db.runTransaction(async (tx) => {
     const [existing, ownRow, summarySnap] = await Promise.all([
       tx.get(existingQuery),
       tx.get(entryRef),
@@ -189,6 +265,7 @@ export async function recordSaleEarningForDeliveredOrder(
     );
     return true;
   });
+  return written ? { written: true } : { written: false, reason: "already_recorded" };
 }
 
 export async function getVendorEarningsSummary(
