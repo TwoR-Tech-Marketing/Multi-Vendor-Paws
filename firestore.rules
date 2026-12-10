@@ -369,6 +369,21 @@ service cloud.firestore {
     match /legacyInvoices/{id}       { allow read: if isAdmin(); allow write: if false; }
     match /legacyPaymentLimits/{id}  { allow read: if isAdmin(); allow write: if false; }
 
+    // Admin payment checks of legacy online orders (functions only).
+    match /legacyPaymentChecks/{id}  { allow read: if isAdmin(); allow write: if false; }
+
+    // Account deletion requests. Functions only; the owner reads their
+    // own request, admins read every request and the switch.
+    match /accountDeletionRequests/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+    match /accountDeletionConfig/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    // Maps proxy switch and per uid rate limit counters (functions only).
+    match /mapsConfig/{id}           { allow read: if isAdmin(); allow write: if false; }
+    match /mapsRateLimits/{id}       { allow read: if isAdmin(); allow write: if false; }
+
     // In-app purchases. Functions only. The owner reads their
     // entitlement (store status card); store records and the server
     // switch are admin read only; the catalog is read by signed-in users
