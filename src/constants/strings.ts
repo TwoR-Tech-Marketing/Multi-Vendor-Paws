@@ -1765,9 +1765,10 @@ export const Strings = {
     subtitle: "Request permanent deletion of your partner account.",
     whatHappensTitle: "What happens when you delete your account",
     bulletReview: "We review every request within 30 days. You can cancel until we approve it.",
-    bulletProfile: "Your profile, photos and sign in are deleted.",
+    bulletProfile:
+      "Your sign in and contact details are deleted. Your store, products and photos are hidden from customers.",
     bulletRecords:
-      "Orders, payments and payouts are kept as required by law, without your contact details.",
+      "Orders, payments and payouts are kept as required by law, with the details recorded on them at the time.",
     bulletStore: "Your store is closed and hidden from customers.",
     bulletBalance:
       "If you have a balance, it must be paid out first. We will contact you, then complete the deletion.",
@@ -1851,10 +1852,10 @@ export const Strings = {
   accountDeletionPublic: {
     metaTitle: "Delete your TenderPaws account",
     metaDescription:
-      "How to request deletion of your TenderPaws or TenderPaws Partner account, and what happens to your data.",
+      "How to request deletion of your TenderPaws or TenderPaws Partner account, what we delete, what we keep and for how long.",
     title: "Delete your TenderPaws account",
     intro:
-      "You can ask us to delete your account at any time from inside the app. This page explains how, and what happens to your data.",
+      "You can ask us to delete your account at any time from inside the app. This page explains how, what we delete, what we keep and for how long.",
     inAppTitle: "Request deletion in the app",
     buyerTitle: "TenderPaws app",
     buyerStep1: "Sign in to the TenderPaws app.",
@@ -1865,16 +1866,28 @@ export const Strings = {
     partnerStep2: "Open Settings.",
     partnerStep3: "Choose Delete my account, pick a reason and confirm.",
     deletedTitle: "What we delete",
-    deletedProfile: "Your profile, photos and sign in.",
-    deletedContent: "Your pet profiles and posts.",
-    deletedStore: "For partners, the store is closed and hidden from customers.",
+    deletedProfile:
+      "Your sign in and your personal details: name, email, phone number, birth date, ID number, location, bio and profile photo.",
+    deletedContent: "Your pet profiles, your posts and the photos you uploaded for them.",
+    deletedDevices: "The notification tokens of your devices, so you stop receiving notifications.",
+    deletedPoints: "Your points balance. Points cannot be restored or paid out.",
+    deletedStore:
+      "For partners: the store is closed and hidden from customers, products are removed from sale, branches and online consultations are switched off, and the owner's contact details are removed.",
     keptTitle: "What we keep",
     keptRecords:
-      "Orders, payments, payouts and invoices, as required by law, without your contact details.",
-    keptMessages: "Reviews and chat messages you wrote stay, shown as written by a deleted user.",
+      "Orders, bookings, consultations, payments, refunds, invoices, payouts and earnings records, as required by law and for accounting. They keep the details recorded at the time, such as the delivery name, phone number and address. We keep them for [FINANCIAL RECORDS RETENTION PERIOD].",
+    keptMessages:
+      "Reviews, chat messages and the photos shared in chats, and consultation messages and photos, stay for the other people in the conversation, shown as written by a deleted user.",
+    keptPartner:
+      "For partners: the store name and legal business name, store and product photos (hidden from customers) and verification documents. Verification documents are kept for [VERIFICATION DOCUMENTS RETENTION PERIOD] after the store closes, then deleted.",
+    keptOldUploads:
+      "Some pet and ID photos uploaded with older versions of the app are stored in shared folders and are not removed at the moment of deletion. A separate cleanup removes them later. A file that another account also uses is reviewed by our team instead of being removed automatically.",
     timingTitle: "How long it takes",
-    timingReview: "We review every request within 30 days. You can cancel until we approve it.",
-    timingBalance: "Partners with a balance are paid out first, then the deletion is completed.",
+    timingCustomer:
+      "TenderPaws app: your account is deleted as soon as you have no open orders, bookings, consultations or refunds, and no later than 30 days after your request. You can cancel until the deletion is done.",
+    timingPartner:
+      "TenderPaws Partner: our team reviews every request within 30 days. You can cancel until we approve it. Open orders, bookings and consultations must be completed first.",
+    timingBalance: "Partners with a balance are paid out or settled first, then the deletion is completed.",
     subscriptionNote:
       "Deleting your account does not cancel an App Store or Google Play subscription. Cancel it in the store first.",
     noAccessTitle: "Cannot sign in?",
