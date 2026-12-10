@@ -5,12 +5,15 @@ import styles from "./providerDashboard.module.css";
 type ProviderStatCardsProps = {
   visits: number;
   newPatients: number;
+  /** Groomers see customers; clinics see patients. */
+  newClientsKind?: "patients" | "customers";
   strings: AppStrings;
 };
 
 /** Visits and new patients for the selected range. */
-export function ProviderStatCards({ visits, newPatients, strings }: ProviderStatCardsProps) {
+export function ProviderStatCards({ visits, newPatients, newClientsKind = "patients", strings }: ProviderStatCardsProps) {
   const t = strings.dashboard.provider;
+  const isCustomers = newClientsKind === "customers";
   return (
     <div className={styles.statsGrid}>
       <div className={styles.card}>
@@ -18,9 +21,9 @@ export function ProviderStatCards({ visits, newPatients, strings }: ProviderStat
         <p className={styles.statValue}>{visits}</p>
       </div>
       <div className={styles.card}>
-        <span className={styles.statLabel}>{t.newPatients}</span>
+        <span className={styles.statLabel}>{isCustomers ? t.newCustomers : t.newPatients}</span>
         <p className={styles.statValue}>{newPatients}</p>
-        <p className={styles.muted}>{t.newPatientsHint}</p>
+        <p className={styles.muted}>{isCustomers ? t.newCustomersHint : t.newPatientsHint}</p>
       </div>
     </div>
   );
