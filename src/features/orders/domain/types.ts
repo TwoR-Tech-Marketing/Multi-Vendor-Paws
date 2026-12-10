@@ -76,6 +76,8 @@ export type VendorOrder = {
   adminEditable: boolean;
   deliveryAddress: string | null;
   paymentMethod: string | null;
+  /** Older orders may name the method here instead of `paymentMethod`. */
+  paymentType?: string | null;
   paymentStatus: string | null;
   /** Present and true only on test orders. */
   isTest?: boolean;
