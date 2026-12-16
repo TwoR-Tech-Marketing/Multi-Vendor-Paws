@@ -471,6 +471,10 @@ export const Strings = {
         title: "No-show update",
         body: "The no-show for {appointmentNumber} was {outcome}.",
       },
+      orderCancelledByBuyer: {
+        title: "Order cancelled",
+        body: "The customer cancelled order {orderNumber}.",
+      },
       orderCancelledByAdmin: {
         title: "Order cancelled",
         body: "Order {orderNumber} was cancelled by TenderPaws support.",
@@ -1556,6 +1560,7 @@ export const Strings = {
     updateSuccess: "Order status updated.",
     invalidStatusTransition: "Choose a different status to update this order.",
     holdBannerTitle: "Order on hold",
+    cancelledByBuyer: "The customer cancelled this order. It can no longer be changed.",
     holdBannerMessage:
       "This order is held while your account is restricted. You cannot change its status until the hold is lifted.",
     detailTitle: "Order details",
@@ -1565,6 +1570,7 @@ export const Strings = {
     summarySection: "Summary",
     timelineSection: "Status history",
     historyRoleLabels: {
+      buyer: "Customer",
       vendor: "Vendor",
       admin: "Admin",
       system: "System",

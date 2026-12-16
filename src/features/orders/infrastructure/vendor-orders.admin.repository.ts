@@ -16,7 +16,7 @@ import {
   type VendorOrderListPage,
   type VendorOrderStatus,
 } from "@/features/orders/domain/types";
-import { toOrderHistoryRole } from "@/features/orders/domain/history-role";
+import { parseOrderRole, toOrderHistoryRole } from "@/features/orders/domain/history-role";
 import {
   orderMatchesDateFilter,
   orderMatchesSearchQuery,
@@ -37,12 +37,14 @@ type VendorOrderDoc = {
   buyerDisplayName?: string | null;
   buyerPhone?: string | null;
   status: VendorOrderStatus;
+  cancelledByRole?: unknown;
   holdState?: "held" | null;
   heldReason?: string | null;
   statusHistory?: Array<{
     status: VendorOrderStatus;
     at: Timestamp;
-    by: string;
+    by?: string;
+    byRole?: unknown;
     note?: string | null;
   }>;
   lineItems: VendorOrder["lineItems"];
@@ -93,6 +95,7 @@ function toVendorOrder(snap: DocumentSnapshot<DocumentData>): VendorOrder {
     buyerDisplayName: data.buyerDisplayName ?? null,
     buyerPhone: data.buyerPhone ?? null,
     status: data.status,
+    cancelledByRole: parseOrderRole(data.cancelledByRole),
     holdState: data.holdState === "held" ? "held" : null,
     heldReason: data.heldReason ?? null,
     statusHistory: toVendorOrderStatusHistory(data.statusHistory, data.vendorId),
@@ -192,6 +195,8 @@ export async function countOpenVendorOrders(vendorId: string): Promise<number> {
     .filter((order) => !["delivered", "cancelled"].includes(order.status)).length;
 }
 
+export class OrderCancelledByBuyerError extends Error {}
+
 export async function updateVendorOrderStatus(
   vendorId: string,
   vendorOrderId: string,
@@ -206,6 +211,10 @@ export async function updateVendorOrderStatus(
 
     const current = toVendorOrder(snap);
     if (current.vendorId !== vendorId) return null;
+
+    if (current.cancelledByRole === "buyer") {
+      throw new OrderCancelledByBuyerError();
+    }
 
     if (current.holdState === "held") {
       return null;

@@ -472,6 +472,10 @@ export const arStrings: AppStrings = {
         title: "تحديث عدم الحضور",
         body: "تم {outcome} عدم الحضور للموعد {appointmentNumber}.",
       },
+      orderCancelledByBuyer: {
+        title: "تم إلغاء الطلب",
+        body: "ألغى العميل الطلب {orderNumber}.",
+      },
       orderCancelledByAdmin: {
         title: "تم إلغاء الطلب",
         body: "ألغى فريق دعم TenderPaws الطلب {orderNumber}.",
@@ -1556,6 +1560,7 @@ export const arStrings: AppStrings = {
     updateSuccess: "تم تحديث حالة الطلب.",
     invalidStatusTransition: "اختر حالة مختلفة لتحديث هذا الطلب.",
     holdBannerTitle: "الطلب معلّق",
+    cancelledByBuyer: "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن.",
     holdBannerMessage:
       "هذا الطلب معلّق أثناء تقييد حسابك. لا يمكنك تغيير حالته حتى يُرفع التعليق.",
     detailTitle: "تفاصيل الطلب",
@@ -1565,6 +1570,7 @@ export const arStrings: AppStrings = {
     summarySection: "الملخص",
     timelineSection: "سجل الحالة",
     historyRoleLabels: {
+      buyer: "العميل",
       vendor: "التاجر",
       admin: "الإدارة",
       system: "النظام",

@@ -1,22 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
-import { PortalSelect } from "@/components/ui/select/PortalSelect";
 import {
   fetchVendorOrderFromApi,
+  recoverBuyerCancellation,
   updateVendorOrderStatusFromApi,
 } from "@/features/orders/application/orders.api";
 import { ApiClientError } from "@/lib/auth-client";
-import {
-  VENDOR_ORDER_STATUS_VALUES,
-  type VendorOrder,
-  type VendorOrderStatus,
-} from "@/features/orders/domain/types";
+import type { VendorOrder, VendorOrderStatus } from "@/features/orders/domain/types";
 import { formatOrderRef } from "@/features/orders/presentation/OrdersListPanel";
 import { OrderStatusBadge } from "@/features/orders/presentation/OrderStatusBadge";
 import { OrderStatusTimeline } from "@/features/orders/presentation/OrderStatusTimeline";
@@ -27,6 +23,7 @@ import type { AppStrings } from "@/shared/i18n/types";
 import { formatDateTime } from "@/shared/lib/format-date";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
+import { OrderStatusUpdate } from "./OrderStatusUpdate";
 import styles from "./orders.module.css";
 
 type OrderDetailSectionProps = {
@@ -108,17 +105,10 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
     return () => window.clearTimeout(timer);
   }, [loadOrder]);
 
-  const statusOptions = useMemo(
-    () =>
-      VENDOR_ORDER_STATUS_VALUES.map((status) => ({
-        value: status,
-        label: strings.orders.statusLabels[status],
-      })),
-    [strings.orders.statusLabels],
-  );
+  const cancelledByBuyer = order?.cancelledByRole === "buyer";
 
   async function handleUpdateStatus() {
-    if (!order || nextStatus === order.status) return;
+    if (!order || cancelledByBuyer || nextStatus === order.status) return;
 
     setIsUpdating(true);
     setError(null);
@@ -132,10 +122,16 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
       );
       setOrder(updated);
       setNote("");
-      setSuccess(strings.orders.updateSuccess);
+      if (updated.cancelledByRole !== "buyer") setSuccess(strings.orders.updateSuccess);
       setNextStatus(updated.status);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : strings.orders.updateError);
+      const cancelled = await recoverBuyerCancellation(err, order);
+      if (cancelled) {
+        setOrder(cancelled);
+      } else {
+        setError(err instanceof ApiClientError ? err.message : strings.orders.updateError);
+        if (err instanceof ApiClientError && err.status === 409) await loadOrder();
+      }
     } finally {
       setIsUpdating(false);
     }
@@ -155,7 +151,7 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
     );
   }
 
-  const isHeld = order.holdState === "held";
+  const isHeld = !cancelledByBuyer && order.holdState === "held";
   const displayNet =
     order.vendorNetPiastres != null ? order.vendorNetPiastres : order.netPiastres;
   const displayFee =
@@ -165,7 +161,7 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
 
   return (
     <section className={styles.sectionStack}>
-      {error ? (
+      {error && !cancelledByBuyer && !isHeld ? (
         <div className={`${styles.alert} ${styles.alertError}`} role="alert">
           {error}
         </div>
@@ -273,36 +269,17 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
           </div>
         </article>
 
-        {!isHeld ? (
-          <article className={`${styles.panel} ${styles.areaUpdate}`}>
-            <div className={styles.detailPanel}>
-              <h2 className={styles.sectionTitle}>{strings.orders.updateStatus}</h2>
-              <div className={styles.statusForm}>
-                <label>
-                  {strings.orders.updateStatus}
-                  <PortalSelect
-                    value={nextStatus}
-                    options={statusOptions}
-                    onChange={(value) => setNextStatus(value as VendorOrderStatus)}
-                    ariaLabel={strings.orders.updateStatus}
-                  />
-                </label>
-                <label>
-                  {strings.orders.statusNote}
-                  <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-                </label>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  disabled={isUpdating || nextStatus === order.status}
-                  onClick={() => void handleUpdateStatus()}
-                >
-                  {strings.orders.updateStatus}
-                </button>
-              </div>
-            </div>
-          </article>
-        ) : null}
+        <OrderStatusUpdate
+          cancelledByBuyer={cancelledByBuyer}
+          isHeld={isHeld}
+          strings={strings}
+          nextStatus={nextStatus}
+          note={note}
+          disabled={isUpdating || nextStatus === order.status}
+          onStatusChange={setNextStatus}
+          onNoteChange={setNote}
+          onSubmit={handleUpdateStatus}
+        />
       </div>
     </section>
   );

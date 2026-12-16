@@ -28,7 +28,7 @@ export type VendorStoreSnapshot = {
   contactAddress: string | null;
 };
 
-export const ORDER_HISTORY_ROLES = ["vendor", "admin", "system"] as const;
+export const ORDER_HISTORY_ROLES = ["vendor", "admin", "system", "buyer"] as const;
 
 export type OrderHistoryRole = (typeof ORDER_HISTORY_ROLES)[number];
 
@@ -47,6 +47,7 @@ export type VendorOrder = {
   buyerDisplayName: string | null;
   buyerPhone: string | null;
   status: VendorOrderStatus;
+  cancelledByRole: OrderHistoryRole | null;
   holdState: "held" | null;
   heldReason: string | null;
   statusHistory: VendorOrderStatusEvent[];

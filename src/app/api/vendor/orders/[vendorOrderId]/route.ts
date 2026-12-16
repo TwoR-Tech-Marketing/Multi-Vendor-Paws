@@ -5,6 +5,7 @@ import { updateVendorOrderStatusSchema } from "@/features/orders/domain/schemas"
 import {
   getVendorOrder,
   isValidStatusTransition,
+  OrderCancelledByBuyerError,
   updateVendorOrderStatus,
 } from "@/features/orders/infrastructure/vendor-orders.admin.repository";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/lib/api/response";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 import { Strings } from "@/constants/strings";
+import { getStrings } from "@/shared/i18n/get-strings";
 
 type RouteContext = {
   params: Promise<{ vendorOrderId: string }>;
@@ -43,19 +45,24 @@ export async function PATCH(request: Request, context: RouteContext) {
     return apiForbidden();
   }
 
+  const strings = getStrings(apiContext.session.preferences.language);
   try {
     const { vendorOrderId } = await context.params;
     const payload = updateVendorOrderStatusSchema.parse(await request.json());
 
     const existing = await getVendorOrder(apiContext.vendorId, vendorOrderId);
-    if (!existing) return apiError(Strings.errors.notFound, 404);
+    if (!existing) return apiError(strings.errors.notFound, 404);
+
+    if (existing.cancelledByRole === "buyer") {
+      return apiError(strings.orders.cancelledByBuyer, 409);
+    }
 
     if (existing.holdState === "held") {
-      return apiError(Strings.orders.holdBannerMessage, 409);
+      return apiError(strings.orders.holdBannerMessage, 409);
     }
 
     if (!isValidStatusTransition(existing.status, payload.status)) {
-      return apiError(Strings.orders.invalidStatusTransition, 400);
+      return apiError(strings.orders.invalidStatusTransition, 400);
     }
 
     const order = await updateVendorOrderStatus(
@@ -65,10 +72,13 @@ export async function PATCH(request: Request, context: RouteContext) {
       payload,
     );
 
-    if (!order) return apiError(Strings.errors.generic, 400);
+    if (!order) return apiError(strings.errors.generic, 400);
 
     return NextResponse.json({ order: serializeVendorOrder(order) });
-  } catch {
+  } catch (error) {
+    if (error instanceof OrderCancelledByBuyerError) {
+      return apiError(strings.orders.cancelledByBuyer, 409);
+    }
     return apiGenericError();
   }
 }
