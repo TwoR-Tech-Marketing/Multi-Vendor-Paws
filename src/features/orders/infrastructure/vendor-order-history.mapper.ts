@@ -8,6 +8,7 @@ export type StoredStatusHistoryEntry = {
   status: VendorOrderStatus;
   at?: unknown;
   by?: unknown;
+  byRole?: unknown;
   note?: string | null;
 };
 
@@ -33,7 +34,7 @@ export function toVendorOrderStatusHistory(
   return stored.map((event) => ({
     status: event.status,
     at: toHistoryDate(event.at),
-    byRole: toOrderHistoryRole(event.by, vendorId),
+    byRole: toOrderHistoryRole(event.by, vendorId, event.byRole),
     note: event.note ?? null,
   }));
 }

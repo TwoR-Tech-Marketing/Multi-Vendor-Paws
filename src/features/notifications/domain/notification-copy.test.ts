@@ -149,7 +149,7 @@ describe("resolveNotificationCopy no-show types", () => {
   });
 });
 
-describe("resolveNotificationCopy support cancellations", () => {
+describe("resolveNotificationCopy cancellations", () => {
   const orderCancelled: VendorNotification = {
     notificationId: "hold_cancel_order_v1",
     type: "order_cancelled_by_admin",
@@ -161,6 +161,18 @@ describe("resolveNotificationCopy support cancellations", () => {
     readAt: null,
     createdAt: new Date(0),
   };
+
+  it("renders customer cancellations in English and Arabic", () => {
+    const notification = { ...orderCancelled, type: "order_cancelled_by_buyer" };
+    expect(resolveNotificationCopy(notification, en, "en")).toEqual({
+      title: "Order cancelled",
+      body: "The customer cancelled order #ORD12345.",
+    });
+    expect(resolveNotificationCopy(notification, ar, "ar")).toEqual({
+      title: "تم إلغاء الطلب",
+      body: "ألغى العميل الطلب #ORD12345.",
+    });
+  });
 
   it("renders a cancelled order in English and Arabic", () => {
     expect(resolveNotificationCopy(orderCancelled, en, "en")).toEqual({

@@ -20,6 +20,7 @@ function orderWithHistory(history: VendorOrder["statusHistory"]): VendorOrder {
     buyerDisplayName: null,
     buyerPhone: null,
     status: "shipped",
+    cancelledByRole: null,
     holdState: null,
     heldReason: null,
     statusHistory: history,

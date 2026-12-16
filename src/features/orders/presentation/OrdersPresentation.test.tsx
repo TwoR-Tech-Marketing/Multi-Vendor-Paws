@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { VendorOrder } from "@/features/orders/domain/types";
 import { OrderDetailMeta } from "@/features/orders/presentation/OrderDetailSection";
+import { OrderStatusUpdate } from "./OrderStatusUpdate";
 import { OrderDetailSkeleton } from "@/features/orders/presentation/OrderDetailSkeleton";
 import { OrdersListPanel } from "@/features/orders/presentation/OrdersListPanel";
 import { getStrings } from "@/shared/i18n/get-strings";
 
 vi.mock("@/features/orders/application/orders.api", () => ({
   fetchVendorOrderFromApi: vi.fn(),
+  recoverBuyerCancellation: vi.fn(),
   updateVendorOrderStatusFromApi: vi.fn(),
 }));
 
@@ -26,6 +28,7 @@ function order(overrides: Partial<VendorOrder> = {}): VendorOrder {
     buyerDisplayName: "Omar Hassan",
     buyerPhone: null,
     status: "pending",
+    cancelledByRole: null,
     holdState: null,
     heldReason: null,
     statusHistory: [],
@@ -177,5 +180,31 @@ describe("OrderDetailSkeleton", () => {
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-busy="true"');
     expect(html).toMatch(/shimmer/);
+  });
+});
+
+describe("OrderStatusUpdate", () => {
+  it.each([
+    ["en", "The customer cancelled this order. It can no longer be changed."],
+    ["ar", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
+  ] as const)("replaces the form with a notice in %s", (locale, notice) => {
+    const strings = getStrings(locale);
+    const html = renderToStaticMarkup(
+      <OrderStatusUpdate
+        cancelledByBuyer
+        isHeld={false}
+        strings={strings}
+        nextStatus="cancelled"
+        note=""
+        disabled={false}
+        onStatusChange={noop}
+        onNoteChange={noop}
+        onSubmit={noop}
+      />,
+    );
+    expect(html).toContain(notice);
+    expect(html).not.toContain(strings.orders.updateStatus);
+    expect(html).not.toContain("<textarea");
+    expect(html).not.toContain("<button");
   });
 });

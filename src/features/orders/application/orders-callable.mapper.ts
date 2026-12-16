@@ -1,6 +1,5 @@
-import { toOrderHistoryRole } from "@/features/orders/domain/history-role";
+import { parseOrderRole, toOrderHistoryRole } from "@/features/orders/domain/history-role";
 import {
-  ORDER_HISTORY_ROLES,
   type OrderHistoryRole,
   type VendorOrder,
   type VendorOrderListFilter,
@@ -56,15 +55,6 @@ function preferMillis(millis: unknown, fallback: unknown): string {
   return millisToIso(millis) ?? toIso(fallback);
 }
 
-/** Uses `byRole`; an older response with a raw `by` is mapped to a role, never kept. */
-function historyRole(event: Record<string, unknown>, vendorId: string): OrderHistoryRole {
-  const role = event.byRole;
-  if (typeof role === "string" && (ORDER_HISTORY_ROLES as readonly string[]).includes(role)) {
-    return role as OrderHistoryRole;
-  }
-  return toOrderHistoryRole(event.by, vendorId);
-}
-
 function normalizeStatusHistory(
   raw: unknown,
   vendorId: string,
@@ -75,7 +65,7 @@ function normalizeStatusHistory(
     .map((event) => ({
       status: event.status as VendorOrderStatus,
       at: preferMillis(event.atMs, event.at),
-      byRole: historyRole(event, vendorId),
+      byRole: toOrderHistoryRole(event.by, vendorId, event.byRole),
       note: typeof event.note === "string" ? event.note : null,
     }));
 }
@@ -87,6 +77,7 @@ function normalizeStatusHistory(
 export function normalizeCallableOrder(raw: Record<string, unknown>): VendorOrderResponse {
   return {
     ...(raw as unknown as VendorOrderResponse),
+    cancelledByRole: parseOrderRole(raw.cancelledByRole),
     holdState: raw.holdState === "held" ? "held" : null,
     heldReason: typeof raw.heldReason === "string" ? raw.heldReason : null,
     placedAt: preferMillis(raw.placedAtMs, raw.placedAt),

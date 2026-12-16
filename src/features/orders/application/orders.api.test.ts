@@ -24,7 +24,12 @@ vi.mock("@/lib/vendor-data-source", () => ({
   getOrdersDataSource: () => mocks.source,
 }));
 
-import { fetchVendorOrdersFromApi } from "@/features/orders/application/orders.api";
+import {
+  fetchVendorOrderFromApi,
+  fetchVendorOrdersFromApi,
+  recoverBuyerCancellation,
+  updateVendorOrderStatusFromApi,
+} from "@/features/orders/application/orders.api";
 
 const filter = {
   status: "pending" as const,
@@ -90,5 +95,63 @@ describe("fetchVendorOrdersFromApi", () => {
     expect(page.total).toBe(1);
     expect(page.items[0].placedAt.getTime()).toBe(placedAtMs);
     expect(page.items[0].statusHistory).toEqual([]);
+    expect(page.items[0].cancelledByRole).toBeNull();
+  });
+});
+
+describe("customer cancellations", () => {
+  const pending = { vendorOrderId: "vo-1", status: "pending", statusHistory: [] };
+  const cancelled = {
+    ...pending,
+    status: "cancelled",
+    cancelledByRole: "buyer",
+    statusHistory: [{ status: "cancelled", byRole: "buyer", atMs: 1000 }],
+  };
+  const refusal = { details: { reason: "cancelled_by_buyer" } };
+
+  beforeEach(() => {
+    mocks.source = "callable";
+    mocks.callable.mockReset();
+    mocks.httpsCallable.mockReset();
+  });
+
+  it("reads the customer role and defaults missing roles to null on the server route", async () => {
+    mocks.source = "bff";
+    mocks.vendorApiGet.mockResolvedValueOnce({ order: pending }).mockResolvedValueOnce({
+      order: { ...cancelled, statusHistory: [{ byRole: "buyer", at: new Date(1000).toISOString() }] },
+    });
+    expect((await fetchVendorOrderFromApi("vo-1")).cancelledByRole).toBeNull();
+    expect(await fetchVendorOrderFromApi("vo-1")).toMatchObject({
+      cancelledByRole: "buyer",
+      statusHistory: [{ byRole: "buyer", at: new Date(1000) }],
+    });
+  });
+
+  it("reloads the cancelled order and history after a callable refusal", async () => {
+    mocks.callable
+      .mockResolvedValueOnce({ data: { order: pending } })
+      .mockRejectedValueOnce(refusal)
+      .mockResolvedValueOnce({ data: { order: cancelled } });
+    const order = await fetchVendorOrderFromApi("vo-1");
+    const result = await updateVendorOrderStatusFromApi("vo-1", "confirmed")
+      .catch((error: unknown) => recoverBuyerCancellation(error, order));
+    expect(mocks.httpsCallable).toHaveBeenLastCalledWith({}, "vendor_orders-getVendorOrder");
+    expect(mocks.callable).toHaveBeenLastCalledWith({ vendorOrderId: "vo-1" });
+    expect(result).toMatchObject({
+      status: "cancelled",
+      cancelledByRole: "buyer",
+      statusHistory: [{ byRole: "buyer", at: new Date(1000) }],
+    });
+  });
+
+  it("keeps a refused order final if the refresh fails and ignores other errors", async () => {
+    mocks.callable.mockResolvedValueOnce({ data: { order: pending } }).mockRejectedValueOnce(new Error());
+    const order = await fetchVendorOrderFromApi("vo-1");
+    expect(await recoverBuyerCancellation({ details: { reason: "held" } }, order)).toBeNull();
+    expect(await recoverBuyerCancellation(refusal, order)).toMatchObject({
+      status: "cancelled",
+      cancelledByRole: "buyer",
+    });
+    expect(mocks.callable).toHaveBeenCalledTimes(2);
   });
 });

@@ -2,7 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Doc = Record<string, unknown>;
 
-const store = vi.hoisted(() => ({ docs: new Map<string, Doc>() }));
+const store = vi.hoisted(() => ({
+  docs: new Map<string, Doc>(),
+  language: "en",
+  beforeTransaction: vi.fn(),
+}));
+
+vi.mock("@/lib/auth/require-vendor-api", () => ({
+  getActiveVendorApiContext: async () => ({
+    vendorId: "vendor_a",
+    uid: "vendor_a",
+    session: { sessionKind: "active", preferences: { language: store.language } },
+  }),
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("firebase-admin/firestore", () => ({
@@ -53,19 +65,26 @@ function collectionRef(path: string) {
 vi.mock("@/lib/firebase-admin", () => ({
   getAdminFirestore: () => ({
     collection: (name: string) => collectionRef(name),
-    runTransaction: async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
-      fn({
+    runTransaction: async (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => {
+      store.beforeTransaction();
+      return fn({
         get: async (ref: { get: () => unknown }) => ref.get(),
         create: (ref: { path: string }, data: Doc) => store.docs.set(ref.path, data),
         set: (ref: { path: string }, data: Doc) =>
           store.docs.set(ref.path, { ...(store.docs.get(ref.path) ?? {}), ...data }),
         update: (ref: { path: string }, data: Doc) =>
           store.docs.set(ref.path, { ...(store.docs.get(ref.path) ?? {}), ...data }),
-      }),
+      });
+    },
   }),
 }));
 
-import { updateVendorOrderStatus } from "@/features/orders/infrastructure/vendor-orders.admin.repository";
+import { GET, PATCH } from "@/app/api/vendor/orders/[vendorOrderId]/route";
+import { VENDOR_ORDER_STATUS_VALUES } from "@/features/orders/domain/types";
+import {
+  OrderCancelledByBuyerError,
+  updateVendorOrderStatus,
+} from "@/features/orders/infrastructure/vendor-orders.admin.repository";
 
 const VENDOR_ORDER = "vendorOrders/vo_1";
 const ENTRY = "vendorEarnings/vendor_a/entries/sale_vo_1";
@@ -100,6 +119,7 @@ describe("vendor order status with the ledger gate on", () => {
       status: "delivered",
     });
     expect(result).not.toBeNull();
+    expect(result?.cancelledByRole).toBeNull();
     expect(result?.status).toBe("delivered");
     expect(store.docs.get(VENDOR_ORDER)).toMatchObject({
       status: "delivered",
@@ -118,5 +138,61 @@ describe("vendor order status with the ledger gate on", () => {
     expect(result?.paymentType).toBe("card");
     expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ ledgerHold: "payment_check" });
     expect(store.docs.has(ENTRY)).toBe(false);
+  });
+});
+
+describe("customer cancellations", () => {
+  const context = { params: Promise.resolve({ vendorOrderId: "vo_1" }) };
+  const url = "https://example.test/api/vendor/orders/vo_1";
+  const cancellation = {
+    status: "cancelled",
+    cancelledByRole: "buyer",
+    statusHistory: [{ status: "cancelled", by: "buyer_1", byRole: "buyer" }],
+  };
+
+  beforeEach(() => {
+    store.docs.clear();
+    store.beforeTransaction.mockReset();
+    store.language = "en";
+    seed(cancellation);
+  });
+
+  it("returns the cancellation and customer history role without the actor uid", async () => {
+    const response = await GET(new Request(url), context);
+    const { order } = await response.json();
+    expect(order.cancelledByRole).toBe("buyer");
+    expect(order.statusHistory[0].byRole).toBe("buyer");
+    expect(order.statusHistory[0]).not.toHaveProperty("by");
+  });
+
+  it.each(VENDOR_ORDER_STATUS_VALUES)("blocks %s inside the transaction", async (status) => {
+    await expect(
+      updateVendorOrderStatus("vendor_a", "vo_1", "vendor_a", { status }),
+    ).rejects.toBeInstanceOf(OrderCancelledByBuyerError);
+    expect(store.docs.get(VENDOR_ORDER)).toMatchObject(cancellation);
+    expect(store.docs.has(ENTRY)).toBe(false);
+  });
+
+  it.each([
+    ["en", "The customer cancelled this order. It can no longer be changed."],
+    ["ar", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
+  ])("returns a localized conflict before and during the transaction in %s", async (language, error) => {
+    store.language = language;
+    const patch = () => PATCH(new Request(url, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "confirmed" }),
+    }), context);
+
+    const existing = await patch();
+    expect(existing.status).toBe(409);
+    expect(await existing.json()).toEqual({ error });
+    expect(store.beforeTransaction).not.toHaveBeenCalled();
+
+    seed({ status: "pending" });
+    store.beforeTransaction.mockImplementationOnce(() => seed(cancellation));
+    const concurrent = await patch();
+    expect(concurrent.status).toBe(409);
+    expect(await concurrent.json()).toEqual({ error });
+    expect(store.docs.get(VENDOR_ORDER)).toMatchObject(cancellation);
   });
 });

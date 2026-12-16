@@ -95,6 +95,20 @@ describe("normalizeCallableOrder", () => {
     expect(normalizeCallableOrder(baseOrder({ statusHistory: null })).statusHistory).toEqual([]);
   });
 
+  it("preserves an explicit customer role and cancellation without exposing the actor", () => {
+    const order = normalizeCallableOrder(baseOrder({
+      status: "cancelled",
+      cancelledByRole: "buyer",
+      statusHistory: [
+        { status: "cancelled", atMs: UPDATED_MS, byRole: "buyer", by: "buyer-uid" },
+      ],
+    }));
+    expect(order.cancelledByRole).toBe("buyer");
+    expect(order.statusHistory[0].byRole).toBe("buyer");
+    expect(order.statusHistory[0]).not.toHaveProperty("by");
+    expect(normalizeCallableOrder(baseOrder()).cancelledByRole).toBeNull();
+  });
+
   it("normalizes hold fields", () => {
     const held = normalizeCallableOrder(baseOrder({ holdState: "held", heldReason: "Review" }));
     expect(held.holdState).toBe("held");

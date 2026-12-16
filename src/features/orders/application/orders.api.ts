@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import {
   buildListCallableRequest,
   normalizeCallableOrder,
@@ -21,6 +23,7 @@ type VendorOrderListResponse = {
 function deserializeVendorOrder(order: VendorOrderResponse): VendorOrder {
   return {
     ...order,
+    cancelledByRole: order.cancelledByRole ?? null,
     placedAt: new Date(order.placedAt),
     updatedAt: new Date(order.updatedAt),
     statusHistory: order.statusHistory.map((event) => ({
@@ -87,6 +90,21 @@ export async function fetchVendorOrderFromApi(vendorOrderId: string): Promise<Ve
     `/api/vendor/orders/${vendorOrderId}`,
   );
   return deserializeVendorOrder(data.order);
+}
+
+const buyerCancellation = z.object({
+  details: z.object({ reason: z.literal("cancelled_by_buyer") }),
+});
+
+export async function recoverBuyerCancellation(
+  error: unknown,
+  order: VendorOrder,
+): Promise<VendorOrder | null> {
+  if (!buyerCancellation.safeParse(error).success) return null;
+
+  // The refusal is final even if refreshing the history fails.
+  const latest = await fetchVendorOrderFromApi(order.vendorOrderId).catch(() => order);
+  return { ...latest, status: "cancelled", cancelledByRole: "buyer" };
 }
 
 export async function updateVendorOrderStatusFromApi(

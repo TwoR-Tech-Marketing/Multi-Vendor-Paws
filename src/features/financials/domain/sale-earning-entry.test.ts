@@ -15,6 +15,7 @@ function order(overrides: Partial<VendorOrder> = {}): VendorOrder {
     buyerDisplayName: null,
     buyerPhone: null,
     status: "delivered",
+    cancelledByRole: null,
     holdState: null,
     heldReason: null,
     statusHistory: [],
