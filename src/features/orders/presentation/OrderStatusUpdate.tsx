@@ -38,7 +38,10 @@ export function OrderStatusUpdate({
   }
   if (isHeld) return null;
 
-  const statusOptions = VENDOR_ORDER_STATUS_VALUES.map((status) => ({
+  const statuses = order.status === "delivered"
+    ? (["delivered", "cancelled"] as const)
+    : VENDOR_ORDER_STATUS_VALUES;
+  const statusOptions = statuses.map((status) => ({
     value: status,
     label: strings.orders.statusLabels[status],
   }));

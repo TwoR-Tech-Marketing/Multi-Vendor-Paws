@@ -1560,6 +1560,7 @@ export const arStrings: AppStrings = {
     updateSuccess: "تم تحديث حالة الطلب.",
     invalidStatusTransition: "اختر حالة مختلفة لتحديث هذا الطلب.",
     holdBannerTitle: "الطلب معلّق",
+    deliveredNotice: "بعد تسليم الطلب، لا يمكنك سوى إلغائه.",
     cancelledNotice: "تم إلغاء هذا الطلب. لا يمكن تغييره بعد الآن.",
     cancelledByBuyer: "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن.",
     holdBannerMessage:
