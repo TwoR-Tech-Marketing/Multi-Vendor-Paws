@@ -68,6 +68,11 @@ export function statusLabel(status: AppointmentStatus, strings: AppStrings): str
 /** "Cancelled by customer by Customer" style line for one history entry. */
 export function historyLine(entry: AppointmentHistoryEntry, strings: AppStrings): string {
   const t = strings.appointments.history;
-  const status = entry.status ? statusLabel(entry.status, strings) : "";
+  const status =
+    entry.status === "pending_payment"
+      ? t.pendingPayment
+      : entry.status
+        ? statusLabel(entry.status, strings)
+        : "";
   return t.entry.replace("{status}", status).replace("{role}", t.byRole[entry.byRole]);
 }

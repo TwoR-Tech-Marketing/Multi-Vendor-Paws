@@ -1009,6 +1009,7 @@ export const Strings = {
         admin: "Support team",
         system: "Automatic",
       },
+      pendingPayment: "Waiting for payment",
       entry: "{status} by {role}",
       reason: "Reason: {reason}",
     },

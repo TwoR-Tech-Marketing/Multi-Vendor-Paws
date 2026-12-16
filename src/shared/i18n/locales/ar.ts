@@ -1010,6 +1010,7 @@ export const arStrings: AppStrings = {
         admin: "فريق الدعم",
         system: "تلقائي",
       },
+      pendingPayment: "في انتظار الدفع",
       entry: "{status} بواسطة {role}",
       reason: "السبب: {reason}",
     },
