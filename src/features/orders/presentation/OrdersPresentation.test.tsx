@@ -1,10 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { VendorOrder } from "@/features/orders/domain/types";
+import { OrderDetailMeta } from "@/features/orders/presentation/OrderDetailSection";
 import { OrderDetailSkeleton } from "@/features/orders/presentation/OrderDetailSkeleton";
 import { OrdersListPanel } from "@/features/orders/presentation/OrdersListPanel";
 import { getStrings } from "@/shared/i18n/get-strings";
+
+vi.mock("@/features/orders/application/orders.api", () => ({
+  fetchVendorOrderFromApi: vi.fn(),
+  updateVendorOrderStatusFromApi: vi.fn(),
+}));
 
 const en = getStrings("en");
 const ar = getStrings("ar");
@@ -120,6 +126,48 @@ describe("OrdersListPanel", () => {
     expect(html).toContain("⁦999,999,999.99⁩ ج.م");
     expect(html).toContain(`>${ar.orders.heldLabel}</span>`);
     expect(html).toContain('data-tone="hold"');
+  });
+});
+
+describe.each(["en", "ar"] as const)("OrderDetailMeta (%s)", (locale) => {
+  const strings = getStrings(locale);
+  const phone = "+201000000000";
+  const address = locale === "ar" ? "١٢ شارع النيل، القاهرة" : "12 Nile Street, Cairo";
+
+  function renderMeta(fields: Partial<VendorOrder>) {
+    return renderToStaticMarkup(
+      <OrderDetailMeta order={order(fields)} strings={strings} placedAt="2026-11-13" />,
+    );
+  }
+
+  it("shows the customer, a left-to-right phone link and the delivery address", () => {
+    const html = renderMeta({ buyerPhone: phone, deliveryAddress: address });
+    expect(html).toContain("Omar Hassan");
+    expect(html).not.toContain(strings.orders.guestCustomer);
+    expect(html).toContain(strings.appointments.detail.phone);
+    expect(html).toContain(`href="tel:${phone}"`);
+    expect(html).toMatch(/<a [^>]*dir="ltr"[^>]*>/);
+    expect(html).toContain(`>${phone}</a>`);
+    expect(html).toContain(strings.orders.deliveryAddress);
+    expect(html).toContain(address);
+  });
+
+  it("omits both contact fields when null", () => {
+    const html = renderMeta({ buyerPhone: null, deliveryAddress: null });
+    expect(html).not.toContain(strings.appointments.detail.phone);
+    expect(html).not.toContain("tel:");
+    expect(html).not.toContain(strings.orders.deliveryAddress);
+  });
+
+  it("hides blank fields independently and keeps contact details for guests", () => {
+    const guest = renderMeta({ buyerDisplayName: null, buyerPhone: phone, deliveryAddress: " " });
+    expect(guest).toContain(strings.orders.guestCustomer);
+    expect(guest).toContain(`href="tel:${phone}"`);
+    expect(guest).not.toContain(strings.orders.deliveryAddress);
+
+    const addressOnly = renderMeta({ buyerPhone: "", deliveryAddress: address });
+    expect(addressOnly).not.toContain(strings.appointments.detail.phone);
+    expect(addressOnly).toContain(address);
   });
 });
 

@@ -1550,6 +1550,7 @@ export const arStrings: AppStrings = {
     loadError: "تعذر تحميل طلباتك. يرجى المحاولة مرة أخرى.",
     detailLoadError: "تعذر تحميل هذا الطلب. يرجى المحاولة مرة أخرى.",
     guestCustomer: "عميل زائر",
+    deliveryAddress: "عنوان التوصيل",
     lineSummary: "{quantity} × {price}",
     updateError: "تعذر تحديث هذا الطلب. يرجى المحاولة مرة أخرى.",
     updateSuccess: "تم تحديث حالة الطلب.",

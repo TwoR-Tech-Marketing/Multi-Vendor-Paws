@@ -23,6 +23,7 @@ import { OrderStatusTimeline } from "@/features/orders/presentation/OrderStatusT
 import { OrderDetailSkeleton } from "@/features/orders/presentation/OrderDetailSkeleton";
 import { formatEgp } from "@/features/products/domain/currency";
 import { IconImage } from "@/features/products/presentation/ProductIcons";
+import type { AppStrings } from "@/shared/i18n/types";
 import { formatDateTime } from "@/shared/lib/format-date";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
@@ -31,6 +32,47 @@ import styles from "./orders.module.css";
 type OrderDetailSectionProps = {
   vendorOrderId: string;
 };
+
+type OrderDetailMetaProps = {
+  order: VendorOrder;
+  strings: AppStrings;
+  placedAt: string;
+};
+
+export function OrderDetailMeta({ order, strings, placedAt }: OrderDetailMetaProps) {
+  const name = order.buyerDisplayName?.trim();
+  const phone = order.buyerPhone?.trim();
+  const address = order.deliveryAddress?.trim();
+
+  return (
+    <dl className={styles.detailHeaderMeta}>
+      <div>
+        <dt>{strings.orders.tableDate}</dt>
+        <dd>{placedAt}</dd>
+      </div>
+      <div>
+        <dt>{strings.orders.tableCustomer}</dt>
+        <dd title={name || undefined}>{name || strings.orders.guestCustomer}</dd>
+      </div>
+      {phone && (
+        <div>
+          <dt>{strings.appointments.detail.phone}</dt>
+          <dd>
+            <a className={styles.phoneLink} href={`tel:${phone}`} dir="ltr">
+              {phone}
+            </a>
+          </dd>
+        </div>
+      )}
+      {address && (
+        <div>
+          <dt>{strings.orders.deliveryAddress}</dt>
+          <dd className={styles.deliveryAddress}><bdi>{address}</bdi></dd>
+        </div>
+      )}
+    </dl>
+  );
+}
 
 export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
   const strings = useStrings();
@@ -152,18 +194,7 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
             ) : null}
           </span>
         </div>
-        <dl className={styles.detailHeaderMeta}>
-          <div>
-            <dt>{strings.orders.tableDate}</dt>
-            <dd>{formatDate(order.placedAt)}</dd>
-          </div>
-          <div>
-            <dt>{strings.orders.tableCustomer}</dt>
-            <dd title={order.buyerDisplayName ?? undefined}>
-              {order.buyerDisplayName ?? strings.orders.guestCustomer}
-            </dd>
-          </div>
-        </dl>
+        <OrderDetailMeta order={order} strings={strings} placedAt={formatDate(order.placedAt)} />
       </article>
 
       <div className={styles.detailGrid}>
