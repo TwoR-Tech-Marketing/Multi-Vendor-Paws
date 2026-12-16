@@ -115,7 +115,7 @@ function mapService(value: unknown): AppointmentService {
 function mapHistoryEntry(value: unknown): AppointmentHistoryEntry {
   const raw = asObject(value);
   return {
-    status: asStatus(raw.status),
+    status: raw.status === "pending_payment" ? "pending_payment" : asStatus(raw.status),
     atMs: asMillis(raw.atMs),
     byRole: HISTORY_ROLES.find((r) => r === raw.byRole) ?? "system",
     reason: asNullableString(raw.reason),

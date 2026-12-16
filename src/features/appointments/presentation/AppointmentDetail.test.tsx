@@ -84,6 +84,25 @@ describe("AppointmentDetailView", () => {
     expect(html).not.toContain(en.appointments.noShow.title);
   });
 
+  it.each([
+    ["en", en, "Waiting for payment by Customer"],
+    ["ar", ar, "في انتظار الدفع بواسطة العميل"],
+  ] as const)("labels a pending_payment history entry in %s", (locale, strings, line) => {
+    const html = renderToStaticMarkup(
+      <AppointmentDetailView
+        appointment={makeAppointment({
+          statusHistory: [
+            { status: "pending_payment", atMs: 1_000, byRole: "buyer", reason: null, note: null },
+          ],
+        })}
+        strings={strings}
+        locale={locale}
+      />,
+    );
+    expect(html).toContain(strings.appointments.history.pendingPayment);
+    expect(html).toContain(line);
+  });
+
   it("shows the held banner and the no-show state read only", () => {
     const html = renderToStaticMarkup(
       <AppointmentDetailView

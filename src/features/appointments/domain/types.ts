@@ -63,8 +63,11 @@ export type AppointmentService = {
   durationMinutes: number;
 };
 
+/** History only: the server records the unpaid start of a booking here. Not a filterable status. */
+export type AppointmentHistoryStatus = AppointmentStatus | "pending_payment";
+
 export type AppointmentHistoryEntry = {
-  status: AppointmentStatus | null;
+  status: AppointmentHistoryStatus | null;
   atMs: number | null;
   byRole: HistoryRole;
   reason: string | null;
