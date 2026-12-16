@@ -1550,6 +1550,7 @@ export const Strings = {
     loadError: "We couldn't load your orders. Please try again.",
     detailLoadError: "We couldn't load this order. Please try again.",
     guestCustomer: "Guest customer",
+    deliveryAddress: "Delivery address",
     lineSummary: "{quantity} × {price}",
     updateError: "We couldn't update this order. Please try again.",
     updateSuccess: "Order status updated.",

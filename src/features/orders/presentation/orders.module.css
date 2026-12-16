@@ -182,6 +182,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.phoneLink {
+  color: var(--tp-color-link);
+  text-decoration: underline;
+}
+
+.detailHeaderMeta dd.deliveryAddress {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .detailPanel {
   padding: var(--tp-space-6);
 }
