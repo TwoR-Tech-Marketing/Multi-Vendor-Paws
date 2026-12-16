@@ -1560,6 +1560,7 @@ export const Strings = {
     updateSuccess: "Order status updated.",
     invalidStatusTransition: "Choose a different status to update this order.",
     holdBannerTitle: "Order on hold",
+    cancelledNotice: "This order is cancelled. It can no longer be changed.",
     cancelledByBuyer: "The customer cancelled this order. It can no longer be changed.",
     holdBannerMessage:
       "This order is held while your account is restricted. You cannot change its status until the hold is lifted.",

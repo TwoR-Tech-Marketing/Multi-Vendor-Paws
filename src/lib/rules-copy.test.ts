@@ -5,6 +5,18 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(__dirname, "../..");
 
+describe("vendor order rules", () => {
+  it("blocks updates to cancelled orders for vendors and admins", () => {
+    const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
+    const block = rules.split("match /vendorOrders/{vendorOrderId} {")[1].split("match /")[0];
+    for (const actor of ["isVendor()", "isAdmin()"]) {
+      expect(block.replace(/\s+/g, " ")).toContain(
+        `(${actor} && resource.data.status != 'cancelled'`,
+      );
+    }
+  });
+});
+
 describe("points rules and index repo copies", () => {
   const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
 

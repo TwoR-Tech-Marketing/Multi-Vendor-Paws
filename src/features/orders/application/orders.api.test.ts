@@ -27,7 +27,7 @@ vi.mock("@/lib/vendor-data-source", () => ({
 import {
   fetchVendorOrderFromApi,
   fetchVendorOrdersFromApi,
-  recoverBuyerCancellation,
+  recoverOrderCancellation,
   updateVendorOrderStatusFromApi,
 } from "@/features/orders/application/orders.api";
 
@@ -99,7 +99,7 @@ describe("fetchVendorOrdersFromApi", () => {
   });
 });
 
-describe("customer cancellations", () => {
+describe("order cancellations", () => {
   const pending = { vendorOrderId: "vo-1", status: "pending", statusHistory: [] };
   const cancelled = {
     ...pending,
@@ -134,7 +134,7 @@ describe("customer cancellations", () => {
       .mockResolvedValueOnce({ data: { order: cancelled } });
     const order = await fetchVendorOrderFromApi("vo-1");
     const result = await updateVendorOrderStatusFromApi("vo-1", "confirmed")
-      .catch((error: unknown) => recoverBuyerCancellation(error, order));
+      .catch((error: unknown) => recoverOrderCancellation(error, order));
     expect(mocks.httpsCallable).toHaveBeenLastCalledWith({}, "vendor_orders-getVendorOrder");
     expect(mocks.callable).toHaveBeenLastCalledWith({ vendorOrderId: "vo-1" });
     expect(result).toMatchObject({
@@ -144,11 +144,27 @@ describe("customer cancellations", () => {
     });
   });
 
+  it("reloads a non-customer cancellation and stays final if the reload fails", async () => {
+    const error = { details: { reason: "order_cancelled" } };
+    const finalOrder = { ...pending, status: "cancelled", cancelledByRole: "vendor" };
+    mocks.callable
+      .mockResolvedValueOnce({ data: { order: pending } })
+      .mockResolvedValueOnce({ data: { order: finalOrder } })
+      .mockRejectedValueOnce(new Error());
+    const order = await fetchVendorOrderFromApi("vo-1");
+    expect(await recoverOrderCancellation(error, order)).toMatchObject(finalOrder);
+    expect(await recoverOrderCancellation(error, order)).toMatchObject({
+      status: "cancelled",
+      cancelledByRole: null,
+    });
+    expect(mocks.callable).toHaveBeenCalledTimes(3);
+  });
+
   it("keeps a refused order final if the refresh fails and ignores other errors", async () => {
     mocks.callable.mockResolvedValueOnce({ data: { order: pending } }).mockRejectedValueOnce(new Error());
     const order = await fetchVendorOrderFromApi("vo-1");
-    expect(await recoverBuyerCancellation({ details: { reason: "held" } }, order)).toBeNull();
-    expect(await recoverBuyerCancellation(refusal, order)).toMatchObject({
+    expect(await recoverOrderCancellation({ details: { reason: "held" } }, order)).toBeNull();
+    expect(await recoverOrderCancellation(refusal, order)).toMatchObject({
       status: "cancelled",
       cancelledByRole: "buyer",
     });

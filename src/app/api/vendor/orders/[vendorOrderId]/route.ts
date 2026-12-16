@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { serializeVendorOrder } from "@/features/orders/application/vendor-order.serializer";
 import { updateVendorOrderStatusSchema } from "@/features/orders/domain/schemas";
 import {
+  assertOrderNotCancelled,
   getVendorOrder,
+  OrderCancelledError,
   isValidStatusTransition,
   OrderCancelledByBuyerError,
   updateVendorOrderStatus,
@@ -53,9 +55,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const existing = await getVendorOrder(apiContext.vendorId, vendorOrderId);
     if (!existing) return apiError(strings.errors.notFound, 404);
 
-    if (existing.cancelledByRole === "buyer") {
-      return apiError(strings.orders.cancelledByBuyer, 409);
-    }
+    assertOrderNotCancelled(existing);
 
     if (existing.holdState === "held") {
       return apiError(strings.orders.holdBannerMessage, 409);
@@ -76,8 +76,11 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     return NextResponse.json({ order: serializeVendorOrder(order) });
   } catch (error) {
-    if (error instanceof OrderCancelledByBuyerError) {
-      return apiError(strings.orders.cancelledByBuyer, 409);
+    if (error instanceof OrderCancelledError) {
+      const message = error instanceof OrderCancelledByBuyerError
+        ? strings.orders.cancelledByBuyer
+        : strings.orders.cancelledNotice;
+      return apiError(message, 409);
     }
     return apiGenericError();
   }

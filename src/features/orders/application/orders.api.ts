@@ -92,19 +92,21 @@ export async function fetchVendorOrderFromApi(vendorOrderId: string): Promise<Ve
   return deserializeVendorOrder(data.order);
 }
 
-const buyerCancellation = z.object({
-  details: z.object({ reason: z.literal("cancelled_by_buyer") }),
+const cancellationRefusal = z.object({
+  details: z.object({ reason: z.enum(["cancelled_by_buyer", "order_cancelled"]) }),
 });
 
-export async function recoverBuyerCancellation(
+export async function recoverOrderCancellation(
   error: unknown,
   order: VendorOrder,
 ): Promise<VendorOrder | null> {
-  if (!buyerCancellation.safeParse(error).success) return null;
+  const refusal = cancellationRefusal.safeParse(error);
+  if (!refusal.success) return null;
 
   // The refusal is final even if refreshing the history fails.
   const latest = await fetchVendorOrderFromApi(order.vendorOrderId).catch(() => order);
-  return { ...latest, status: "cancelled", cancelledByRole: "buyer" };
+  const byBuyer = refusal.data.details.reason === "cancelled_by_buyer";
+  return { ...latest, status: "cancelled", cancelledByRole: byBuyer ? "buyer" : latest.cancelledByRole };
 }
 
 export async function updateVendorOrderStatusFromApi(
