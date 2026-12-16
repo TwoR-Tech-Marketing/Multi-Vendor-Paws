@@ -20,6 +20,9 @@ import type {
 import { PLATFORM_VENDOR_ID } from "@/features/products/domain/platform-vendor.constants";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 
+/** Orders created with this checkout path are split by Cloud Functions. */
+const SERVER_SPLIT_CHECKOUT_PATH = "server_v1";
+
 type RawLineItem = {
   productId: string;
   name: string;
@@ -168,13 +171,16 @@ export async function splitParentOrderIfNeeded(
   orderId: string,
   options?: { overwriteExisting?: boolean },
 ): Promise<number> {
-  await ensureDefaultCommissionConfig();
-
   const db = getAdminFirestore();
   const orderSnap = await db.collection("orders").doc(orderId).get();
   if (!orderSnap.exists) return 0;
 
   const orderData = orderSnap.data() as Record<string, unknown>;
+  // The server owns the split of these orders (payment wait, commission rule).
+  if (orderData.checkoutPath === SERVER_SPLIT_CHECKOUT_PATH) return 0;
+
+  await ensureDefaultCommissionConfig();
+
   const rawItems = extractLineItems(orderData);
   if (rawItems.length === 0) return 0;
 
