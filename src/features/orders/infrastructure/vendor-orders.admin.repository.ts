@@ -195,7 +195,14 @@ export async function countOpenVendorOrders(vendorId: string): Promise<number> {
     .filter((order) => !["delivered", "cancelled"].includes(order.status)).length;
 }
 
-export class OrderCancelledByBuyerError extends Error {}
+export class OrderCancelledError extends Error {}
+export class OrderCancelledByBuyerError extends OrderCancelledError {}
+
+export function assertOrderNotCancelled(order: VendorOrder): void {
+  if (order.status !== "cancelled") return;
+  if (order.cancelledByRole === "buyer") throw new OrderCancelledByBuyerError();
+  throw new OrderCancelledError();
+}
 
 export async function updateVendorOrderStatus(
   vendorId: string,
@@ -212,9 +219,7 @@ export async function updateVendorOrderStatus(
     const current = toVendorOrder(snap);
     if (current.vendorId !== vendorId) return null;
 
-    if (current.cancelledByRole === "buyer") {
-      throw new OrderCancelledByBuyerError();
-    }
+    assertOrderNotCancelled(current);
 
     if (current.holdState === "held") {
       return null;
@@ -280,6 +285,7 @@ export function isValidStatusTransition(
   to: VendorOrderStatus,
 ): boolean {
   return (
+    from !== "cancelled" &&
     from !== to &&
     (VENDOR_ORDER_STATUS_VALUES as readonly string[]).includes(to)
   );

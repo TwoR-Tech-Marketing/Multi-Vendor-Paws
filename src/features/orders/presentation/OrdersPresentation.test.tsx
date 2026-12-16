@@ -10,7 +10,7 @@ import { getStrings } from "@/shared/i18n/get-strings";
 
 vi.mock("@/features/orders/application/orders.api", () => ({
   fetchVendorOrderFromApi: vi.fn(),
-  recoverBuyerCancellation: vi.fn(),
+  recoverOrderCancellation: vi.fn(),
   updateVendorOrderStatusFromApi: vi.fn(),
 }));
 
@@ -184,14 +184,10 @@ describe("OrderDetailSkeleton", () => {
 });
 
 describe("OrderStatusUpdate", () => {
-  it.each([
-    ["en", "The customer cancelled this order. It can no longer be changed."],
-    ["ar", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
-  ] as const)("replaces the form with a notice in %s", (locale, notice) => {
-    const strings = getStrings(locale);
-    const html = renderToStaticMarkup(
+  function renderUpdate(current: VendorOrder, strings = en) {
+    return renderToStaticMarkup(
       <OrderStatusUpdate
-        cancelledByBuyer
+        order={current}
         isHeld={false}
         strings={strings}
         nextStatus="cancelled"
@@ -202,6 +198,23 @@ describe("OrderStatusUpdate", () => {
         onSubmit={noop}
       />,
     );
+  }
+
+  it("keeps cancellation selectable on an open order without a dialog", () => {
+    const html = renderUpdate(order());
+    expect(html).toContain(en.orders.statusLabels.cancelled);
+    expect(html).toContain(en.orders.updateStatus);
+    expect(html).not.toContain("dialog");
+  });
+
+  it.each([
+    ["en", "buyer", "The customer cancelled this order. It can no longer be changed."],
+    ["ar", "buyer", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
+    ["en", null, "This order is cancelled. It can no longer be changed."],
+    ["ar", "admin", "تم إلغاء هذا الطلب. لا يمكن تغييره بعد الآن."],
+  ] as const)("replaces the form in %s for role %s", (locale, cancelledByRole, notice) => {
+    const strings = getStrings(locale);
+    const html = renderUpdate(order({ status: "cancelled", cancelledByRole }), strings);
     expect(html).toContain(notice);
     expect(html).not.toContain(strings.orders.updateStatus);
     expect(html).not.toContain("<textarea");

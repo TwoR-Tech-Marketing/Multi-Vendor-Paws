@@ -83,6 +83,7 @@ import { GET, PATCH } from "@/app/api/vendor/orders/[vendorOrderId]/route";
 import { VENDOR_ORDER_STATUS_VALUES } from "@/features/orders/domain/types";
 import {
   OrderCancelledByBuyerError,
+  OrderCancelledError,
   updateVendorOrderStatus,
 } from "@/features/orders/infrastructure/vendor-orders.admin.repository";
 
@@ -141,7 +142,7 @@ describe("vendor order status with the ledger gate on", () => {
   });
 });
 
-describe("customer cancellations", () => {
+describe("order cancellations", () => {
   const context = { params: Promise.resolve({ vendorOrderId: "vo_1" }) };
   const url = "https://example.test/api/vendor/orders/vo_1";
   const cancellation = {
@@ -173,10 +174,23 @@ describe("customer cancellations", () => {
     expect(store.docs.has(ENTRY)).toBe(false);
   });
 
+  it.each(VENDOR_ORDER_STATUS_VALUES)("blocks %s without a cancellation role", async (status) => {
+    seed({ status: "cancelled" });
+    await expect(
+      updateVendorOrderStatus("vendor_a", "vo_1", "vendor_a", { status, note: "change" }),
+    ).rejects.toBeInstanceOf(OrderCancelledError);
+    expect(store.docs.get(VENDOR_ORDER)).toMatchObject({ status: "cancelled", statusHistory: [] });
+    expect(store.docs.has(ENTRY)).toBe(false);
+  });
+
   it.each([
-    ["en", "The customer cancelled this order. It can no longer be changed."],
-    ["ar", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
-  ])("returns a localized conflict before and during the transaction in %s", async (language, error) => {
+    ["en", "buyer", "The customer cancelled this order. It can no longer be changed."],
+    ["ar", "buyer", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
+    ["en", "vendor", "This order is cancelled. It can no longer be changed."],
+    ["ar", "admin", "تم إلغاء هذا الطلب. لا يمكن تغييره بعد الآن."],
+  ])("returns 409 in %s for a %s cancellation before or during save", async (language, role, error) => {
+    const finalOrder = { status: "cancelled", cancelledByRole: role };
+    seed(finalOrder);
     store.language = language;
     const patch = () => PATCH(new Request(url, {
       method: "PATCH",
@@ -189,10 +203,10 @@ describe("customer cancellations", () => {
     expect(store.beforeTransaction).not.toHaveBeenCalled();
 
     seed({ status: "pending" });
-    store.beforeTransaction.mockImplementationOnce(() => seed(cancellation));
+    store.beforeTransaction.mockImplementationOnce(() => seed(finalOrder));
     const concurrent = await patch();
     expect(concurrent.status).toBe(409);
     expect(await concurrent.json()).toEqual({ error });
-    expect(store.docs.get(VENDOR_ORDER)).toMatchObject(cancellation);
+    expect(store.docs.get(VENDOR_ORDER)).toMatchObject(finalOrder);
   });
 });

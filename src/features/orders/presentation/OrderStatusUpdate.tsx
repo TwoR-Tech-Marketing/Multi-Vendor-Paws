@@ -1,11 +1,11 @@
 import { PortalSelect } from "@/components/ui/select/PortalSelect";
-import { VENDOR_ORDER_STATUS_VALUES, type VendorOrderStatus } from "@/features/orders/domain/types";
+import { VENDOR_ORDER_STATUS_VALUES, type VendorOrder, type VendorOrderStatus } from "@/features/orders/domain/types";
 import type { AppStrings } from "@/shared/i18n/types";
 
 import styles from "./orders.module.css";
 
 type OrderStatusUpdateProps = {
-  cancelledByBuyer: boolean;
+  order: Pick<VendorOrder, "status" | "cancelledByRole">;
   isHeld: boolean;
   strings: AppStrings;
   nextStatus: VendorOrderStatus;
@@ -17,7 +17,7 @@ type OrderStatusUpdateProps = {
 };
 
 export function OrderStatusUpdate({
-  cancelledByBuyer,
+  order,
   isHeld,
   strings,
   nextStatus,
@@ -27,10 +27,12 @@ export function OrderStatusUpdate({
   onNoteChange,
   onSubmit,
 }: OrderStatusUpdateProps) {
-  if (cancelledByBuyer) {
+  if (order.status === "cancelled") {
     return (
       <div className={`${styles.areaUpdate} ${styles.alert} ${styles.alertHold}`} role="status">
-        {strings.orders.cancelledByBuyer}
+        {order.cancelledByRole === "buyer"
+          ? strings.orders.cancelledByBuyer
+          : strings.orders.cancelledNotice}
       </div>
     );
   }

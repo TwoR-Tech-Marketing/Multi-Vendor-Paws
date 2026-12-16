@@ -421,7 +421,7 @@ service cloud.firestore {
       // history and the time only. Payment method, hold, refund and money
       // fields are server only.
       allow update: if (isVendor()
-        && resource.data.get('cancelledByRole', '') != 'buyer'
+        && resource.data.status != 'cancelled'
         && resource.data.vendorId == request.auth.uid
         && request.resource.data.vendorId == resource.data.vendorId
         && request.resource.data.orderId == resource.data.orderId
@@ -429,7 +429,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'statusHistory', 'updatedAt']))
         || (isAdmin()
-          && resource.data.get('cancelledByRole', '') != 'buyer'
+          && resource.data.status != 'cancelled'
           && resource.data.adminEditable == true
           && request.resource.data.vendorId == resource.data.vendorId
           && request.resource.data.orderId == resource.data.orderId

@@ -8,7 +8,7 @@ import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
 import {
   fetchVendorOrderFromApi,
-  recoverBuyerCancellation,
+  recoverOrderCancellation,
   updateVendorOrderStatusFromApi,
 } from "@/features/orders/application/orders.api";
 import { ApiClientError } from "@/lib/auth-client";
@@ -105,10 +105,10 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
     return () => window.clearTimeout(timer);
   }, [loadOrder]);
 
-  const cancelledByBuyer = order?.cancelledByRole === "buyer";
+  const isCancelled = order?.status === "cancelled";
 
   async function handleUpdateStatus() {
-    if (!order || cancelledByBuyer || nextStatus === order.status) return;
+    if (!order || isCancelled || nextStatus === order.status) return;
 
     setIsUpdating(true);
     setError(null);
@@ -122,10 +122,10 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
       );
       setOrder(updated);
       setNote("");
-      if (updated.cancelledByRole !== "buyer") setSuccess(strings.orders.updateSuccess);
+      if (updated.status !== "cancelled") setSuccess(strings.orders.updateSuccess);
       setNextStatus(updated.status);
     } catch (err) {
-      const cancelled = await recoverBuyerCancellation(err, order);
+      const cancelled = await recoverOrderCancellation(err, order);
       if (cancelled) {
         setOrder(cancelled);
       } else {
@@ -151,7 +151,7 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
     );
   }
 
-  const isHeld = !cancelledByBuyer && order.holdState === "held";
+  const isHeld = !isCancelled && order.holdState === "held";
   const displayNet =
     order.vendorNetPiastres != null ? order.vendorNetPiastres : order.netPiastres;
   const displayFee =
@@ -161,7 +161,7 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
 
   return (
     <section className={styles.sectionStack}>
-      {error && !cancelledByBuyer && !isHeld ? (
+      {error && !isCancelled && !isHeld ? (
         <div className={`${styles.alert} ${styles.alertError}`} role="alert">
           {error}
         </div>
@@ -270,7 +270,7 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
         </article>
 
         <OrderStatusUpdate
-          cancelledByBuyer={cancelledByBuyer}
+          order={order}
           isHeld={isHeld}
           strings={strings}
           nextStatus={nextStatus}
