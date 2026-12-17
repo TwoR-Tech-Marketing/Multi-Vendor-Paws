@@ -1,7 +1,7 @@
 import "server-only";
 
 import { APP_CURRENCY } from "@/features/products/domain/currency";
-import { resolveCommissionRatePercent } from "@/features/financials/infrastructure/commission.admin.repository";
+import { resolveSettingsCommissionRatePercent } from "@/features/financials/infrastructure/commission.admin.repository";
 import { getVendorEarningsSummary } from "@/features/financials/infrastructure/vendor-earnings.admin.repository";
 import { countOpenVendorOrders } from "@/features/orders/infrastructure/vendor-orders.admin.repository";
 import { countVendorProducts } from "@/features/products/infrastructure/products.admin.repository";
@@ -14,7 +14,7 @@ export async function getVendorSettingsSnapshot(
   const { vendorId, session } = context;
 
   const [commissionRatePercent, productCount] = await Promise.all([
-    resolveCommissionRatePercent(vendorId),
+    resolveSettingsCommissionRatePercent(vendorId),
     countVendorProducts(vendorId),
   ]);
 
