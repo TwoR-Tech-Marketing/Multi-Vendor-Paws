@@ -50,11 +50,18 @@ const nextConfig: NextConfig = {
         : false,
   },
   async headers() {
+    // Apple needs JSON for this file, which has no extension.
+    const linkFileHeaders = {
+      source: "/.well-known/apple-app-site-association",
+      headers: [{ key: "Content-Type", value: "application/json" }],
+    };
+
     if (process.env.NODE_ENV !== "production") {
-      return [];
+      return [linkFileHeaders];
     }
 
     return [
+      linkFileHeaders,
       {
         source: "/:path*",
         headers: securityHeaders,
