@@ -570,6 +570,14 @@ service cloud.firestore {
     match /paymentInvoices/{id}      { allow read: if isAdmin(); allow write: if false; }
     match /paymentWebhookEvents/{id} { allow read: if isAdmin(); allow write: if false; }
     match /paymentsConfig/{id}       { allow read: if isAdmin(); allow write: if false; }
+    // Gateway fees are a platform cost. Saved cards, renewals and tokens
+    // are server only.
+    match /platformFees/{id}         { allow read: if isAdmin(); allow write: if false; }
+    match /savedCards/{id}           { allow read, write: if false; }
+    match /cardSaveSessions/{id}     { allow read, write: if false; }
+    match /planRenewals/{id}         { allow read, write: if false; }
+    match /gatewayRefundIds/{id}     { allow read, write: if false; }
+    match /fawaterakTokens/{id}      { allow read, write: if false; }
     // Server-only stock and coupon reservation of a card order
     // waiting for payment (the order doc is client writable).
     match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }
