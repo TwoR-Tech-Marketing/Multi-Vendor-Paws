@@ -14,6 +14,12 @@ vi.mock("@/features/orders/application/orders.api", () => ({
   updateVendorOrderStatusFromApi: vi.fn(),
 }));
 
+vi.mock("@/components/ui/select/PortalSelect", () => ({
+  PortalSelect: ({ options }: { options: { label: string }[] }) => (
+    <span>{options.map(({ label }) => label).join("|")}</span>
+  ),
+}));
+
 const en = getStrings("en");
 const ar = getStrings("ar");
 const esc = (text: string) => text.replace(/'/g, "&#x27;");
@@ -199,6 +205,18 @@ describe("OrderStatusUpdate", () => {
       />,
     );
   }
+
+  it("offers only delivery and cancellation after delivery", () => {
+    expect(renderUpdate(order({ status: "delivered" }))).toContain(
+      "<span>Delivered|Cancelled</span>",
+    );
+  });
+
+  it("offers all statuses after confirmation", () => {
+    expect(renderUpdate(order({ status: "confirmed" }))).toContain(
+      "<span>Pending|Confirmed|Shipped|Delivered|Cancelled</span>",
+    );
+  });
 
   it("keeps cancellation selectable on an open order without a dialog", () => {
     const html = renderUpdate(order());

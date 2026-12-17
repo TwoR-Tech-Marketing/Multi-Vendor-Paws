@@ -82,8 +82,10 @@ vi.mock("@/lib/firebase-admin", () => ({
 import { GET, PATCH } from "@/app/api/vendor/orders/[vendorOrderId]/route";
 import { VENDOR_ORDER_STATUS_VALUES } from "@/features/orders/domain/types";
 import {
+  isValidStatusTransition,
   OrderCancelledByBuyerError,
   OrderCancelledError,
+  OrderDeliveredError,
   updateVendorOrderStatus,
 } from "@/features/orders/infrastructure/vendor-orders.admin.repository";
 
@@ -142,7 +144,7 @@ describe("vendor order status with the ledger gate on", () => {
   });
 });
 
-describe("order cancellations", () => {
+describe("order status restrictions", () => {
   const context = { params: Promise.resolve({ vendorOrderId: "vo_1" }) };
   const url = "https://example.test/api/vendor/orders/vo_1";
   const cancellation = {
@@ -156,6 +158,19 @@ describe("order cancellations", () => {
     store.beforeTransaction.mockReset();
     store.language = "en";
     seed(cancellation);
+  });
+
+  it.each(VENDOR_ORDER_STATUS_VALUES)("checks delivered to %s", (status) => {
+    expect(isValidStatusTransition("delivered", status)).toBe(status === "cancelled");
+  });
+
+  it("writes nothing when moving a delivered order back", async () => {
+    seed({ status: "delivered" });
+    const before = structuredClone(store.docs);
+    await expect(
+      updateVendorOrderStatus("vendor_a", "vo_1", "vendor_a", { status: "shipped" }),
+    ).rejects.toBeInstanceOf(OrderDeliveredError);
+    expect(store.docs).toEqual(before);
   });
 
   it("returns the cancellation and customer history role without the actor uid", async () => {
@@ -188,8 +203,12 @@ describe("order cancellations", () => {
     ["ar", "buyer", "ألغى العميل هذا الطلب. لا يمكن تغييره بعد الآن."],
     ["en", "vendor", "This order is cancelled. It can no longer be changed."],
     ["ar", "admin", "تم إلغاء هذا الطلب. لا يمكن تغييره بعد الآن."],
-  ])("returns 409 in %s for a %s cancellation before or during save", async (language, role, error) => {
-    const finalOrder = { status: "cancelled", cancelledByRole: role };
+    ["en", null, "A delivered order can only be cancelled."],
+    ["ar", null, "بعد تسليم الطلب، لا يمكنك سوى إلغائه."],
+  ] as const)("returns 409 in %s before or during save: %s", async (language, role, error) => {
+    const finalOrder = role === null
+      ? { status: "delivered" }
+      : { status: "cancelled", cancelledByRole: role };
     seed(finalOrder);
     store.language = language;
     const patch = () => PATCH(new Request(url, {

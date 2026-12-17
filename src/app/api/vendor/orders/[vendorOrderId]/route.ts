@@ -8,6 +8,7 @@ import {
   OrderCancelledError,
   isValidStatusTransition,
   OrderCancelledByBuyerError,
+  OrderDeliveredError,
   updateVendorOrderStatus,
 } from "@/features/orders/infrastructure/vendor-orders.admin.repository";
 import {
@@ -62,6 +63,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     if (!isValidStatusTransition(existing.status, payload.status)) {
+      if (existing.status === "delivered") throw new OrderDeliveredError();
       return apiError(strings.orders.invalidStatusTransition, 400);
     }
 
@@ -76,6 +78,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     return NextResponse.json({ order: serializeVendorOrder(order) });
   } catch (error) {
+    if (error instanceof OrderDeliveredError) {
+      return apiError(strings.orders.deliveredNotice, 409);
+    }
     if (error instanceof OrderCancelledError) {
       const message = error instanceof OrderCancelledByBuyerError
         ? strings.orders.cancelledByBuyer
