@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,33 +13,26 @@ vi.mock("@/shared/preferences/PreferencesContext", async () => {
 import { BrandLockup, BrandMark } from "@/shared/components/BrandLogo";
 
 describe("BrandMark", () => {
-  it("renders the official mark as a decorative inline SVG at the given size", () => {
-    const html = renderToStaticMarkup(<BrandMark size={40} />);
-    expect(html).toContain('data-testid="brand-mark"');
+  it("offers the three exported densities at the header size", () => {
+    const html = renderToStaticMarkup(<BrandMark />);
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain("<svg");
-    expect((html.match(/<path/g) ?? []).length).toBe(1);
-    expect(html).toContain('viewBox="0 0 912 726"');
-    expect(html).toContain("width:40px");
-    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(html).toContain('alt=""');
+    expect(html).toContain('width="40"');
+    expect(html).toContain('height="32"');
+    expect(html).toContain('src="/brand/logo-1x.png"');
+    expect(html).toContain('srcSet="/brand/logo-1x.png 1x, /brand/logo-2x.png 2x, /brand/logo-3x.png 3x"');
   });
 });
 
 describe("BrandLockup", () => {
-  it.each(["en", "ar"] as const)("shows the wordmark from %s strings", (locale) => {
+  it.each([
+    ["en", "Tender Paws Partner"],
+    ["ar", "تندر باوز للشركاء"],
+  ] as const)("shows the wordmark from %s strings", (locale, name) => {
     prefs.locale = locale;
     const html = renderToStaticMarkup(<BrandLockup />);
-    expect(getStrings(locale).brand.name).toBe("Tender Paws Partner");
-    expect(html).toContain(getStrings(locale).brand.name);
+    expect(getStrings(locale).brand.name).toBe(name);
+    expect(html).toContain(name);
     expect(html).toContain('data-testid="brand-mark"');
-  });
-});
-
-describe("BrandLogo styles", () => {
-  it("colours the mark from theme tokens with no literal colours", () => {
-    const css = readFileSync(path.join(__dirname, "BrandLogo.module.css"), "utf8");
-    expect(css).toMatch(/color:\s*var\(--color-primary\)/);
-    expect(css).toMatch(/fill:\s*currentColor/);
-    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
 });

@@ -1,18 +1,12 @@
-.tile {
-  margin: 0;
-  border-radius: var(--tp-radius-card);
-  background: var(--color-logo-surface);
-  border: 1px solid var(--color-primary-hairline);
-  box-shadow: var(--shadow-sm);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: var(--color-primary);
-}
-
 .mark {
   display: block;
-  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.mark img {
+  display: block;
+  inline-size: var(--tp-size-control);
+  block-size: var(--tp-space-8);
 }
 
 .lockup {

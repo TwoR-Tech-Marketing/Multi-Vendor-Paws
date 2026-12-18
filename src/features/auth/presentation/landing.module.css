@@ -74,8 +74,8 @@
   margin-inline-end: auto;
   font-weight: var(--font-semibold);
   font-size: var(--text-2xl);
-  letter-spacing: var(--tp-font-tracking-display-latin);
-  font-family: var(--tp-font-latin);
+  letter-spacing: var(--tracking);
+  font-family: var(--font);
 }
 
 .header nav {
@@ -103,7 +103,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .header :is(button, a):hover, .footer a:hover {
+  .header button:hover, .header nav a:hover, .footer a:hover {
     text-decoration: underline;
     text-underline-offset: var(--space-1);
   }

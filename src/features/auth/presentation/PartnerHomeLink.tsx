@@ -9,7 +9,7 @@ type PartnerHomeLinkProps = {
 
 export function PartnerHomeLink({ className }: PartnerHomeLinkProps) {
   return (
-    <Link href={Routes.home} className={className} dir="ltr">
+    <Link href={Routes.home} className={className}>
       <BrandLockup />
     </Link>
   );

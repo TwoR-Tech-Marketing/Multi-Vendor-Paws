@@ -10,7 +10,7 @@ import { plexSans, plexSansArabic } from "@/shared/theme/fonts";
 
 const brand = getStrings("en").brand;
 
-/** Favicon and apple icon come from the `icon.svg` and `apple-icon.png` files beside this layout. */
+/** Next.js discovers the icon files beside this layout. */
 export const metadata: Metadata = {
   title: brand.metaTitle,
   description: brand.metaDescription,

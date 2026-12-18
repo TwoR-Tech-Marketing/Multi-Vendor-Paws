@@ -27,12 +27,10 @@ describe("root layout metadata", () => {
   });
 
   it("ships the official mark favicon, ico and apple icon", () => {
-    const icon = readFileSync(path.join(APP, "icon.svg"), "utf8");
-    expect(icon).toContain("<path");
-    expect(icon).toContain("#F45726");
+    const icon = readFileSync(path.join(APP, "icon.png"));
+    expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([32, 32]);
     expect(existsSync(path.join(APP, "favicon.ico"))).toBe(true);
     expect(existsSync(path.join(APP, "apple-icon.png"))).toBe(true);
-    expect(existsSync(path.join(APP, "icon.png"))).toBe(false);
     expect(metadata.icons).toBeUndefined();
   });
 
