@@ -23,8 +23,9 @@ vi.mock("@/lib/auth-client", () => ({
     }
   },
 }));
-vi.mock("@/lib/firebase", () => ({ firebaseAuth: {} }));
-vi.mock("firebase/auth", () => ({ sendPasswordResetEmail: vi.fn() }));
+vi.mock("@/features/auth/application/request-password-reset", () => ({
+  requestPasswordReset: vi.fn(),
+}));
 
 import { authErrorMessage } from "@/features/auth/presentation/auth-copy";
 import { ForgotPasswordClient } from "@/features/auth/presentation/ForgotPasswordClient";

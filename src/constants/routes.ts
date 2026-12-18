@@ -1,3 +1,5 @@
+export const PORTAL_ORIGIN = "https://vendor.tenderpaws.store";
+
 export const Routes = {
   home: "/",
   accountDeletionInfo: "/account-deletion",
