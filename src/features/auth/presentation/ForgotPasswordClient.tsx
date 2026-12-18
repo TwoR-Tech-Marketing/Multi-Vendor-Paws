@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { sendPasswordResetEmail } from "firebase/auth";
 
-import { firebaseAuth } from "@/lib/firebase";
 import { Routes } from "@/constants/routes";
+import { requestPasswordReset } from "@/features/auth/application/request-password-reset";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import { authErrorMessage } from "./auth-copy";
@@ -28,7 +27,7 @@ export function ForgotPasswordClient() {
     setIsSubmitting(true);
 
     try {
-      await sendPasswordResetEmail(firebaseAuth, email.trim());
+      await requestPasswordReset(email);
       setMessage(t.resetSent);
     } catch (resetError) {
       setError(authErrorMessage(resetError, strings));
