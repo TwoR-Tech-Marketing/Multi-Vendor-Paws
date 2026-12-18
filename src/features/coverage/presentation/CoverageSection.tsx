@@ -1,277 +1,116 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
+import { useEffect, useState } from "react";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
-import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
-
+import { toLoadErrorView } from "@/components/ui/error-state/load-error";
+import { Toast } from "@/components/ui/toast/Toast";
+import { useStrings } from "@/shared/preferences/PreferencesContext";
 import {
-  fetchGovernoratesForCoverage,
-  fetchMyDeliveryCoverage,
-  saveMyDeliveryCoverage,
-} from "@/features/coverage/application/coverage.api";
-import type {
-  CoverageMode,
-  DeliveryCoverage,
-  GovernorateOption,
-} from "@/features/coverage/domain/types";
-import {
-  MAX_RADIUS_METERS,
-  MIN_RADIUS_METERS,
-} from "@/features/coverage/domain/types";
-import { CoverageMap } from "@/features/coverage/presentation/CoverageMap";
-import { CoverageModeToggle } from "@/features/coverage/presentation/CoverageModeToggle";
-import { CoverageSkeleton } from "@/features/coverage/presentation/CoverageSkeleton";
-import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
-
+  fetchGovernoratesForCoverage, fetchMyDeliveryCoverage, saveMyDeliveryCoverage,
+} from "../application/coverage.api";
+import { buildPayload, initialDraft, isDirty, type Draft, type Zone } from "../domain/form";
+import type { GovernorateOption } from "../domain/types";
+import { CoverageMap } from "./CoverageMap";
+import { CoverageModeToggle } from "./CoverageModeToggle";
+import { CoverageSave } from "./CoverageSave";
+import { CoverageSkeleton } from "./CoverageSkeleton";
+import { GovernoratePicker } from "./GovernoratePicker";
+import { useCoverageWarning } from "./useCoverageWarning";
+import { ZoneControls } from "./ZoneControls";
 import styles from "./coverage.module.css";
 
-const DEFAULT_ZONE = {
-  lat: 30.0444,
-  lng: 31.2357,
-  radiusMeters: 5000,
-};
-
-/** Radius in km with one decimal, Western digits in both languages. */
-function formatKm(radiusMeters: number): string {
-  const km = Number.isFinite(radiusMeters) ? radiusMeters / 1000 : 0;
-  return km.toLocaleString("en-US", { maximumFractionDigits: 1 });
-}
+type State =
+  | { status: "loading" | "unsupported" }
+  | { status: "error"; cause: unknown }
+  | { status: "ready"; draft: Draft; saved: Draft; items: GovernorateOption[] };
 
 export function CoverageSection() {
   const strings = useStrings();
-  const { locale } = usePreferences();
   const t = strings.coverage;
-
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [loadError, setLoadError] = useState<LoadErrorView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [vendorType, setVendorType] = useState("store");
-  const [mode, setMode] = useState<CoverageMode>("zone");
-  const [lat, setLat] = useState(DEFAULT_ZONE.lat);
-  const [lng, setLng] = useState(DEFAULT_ZONE.lng);
-  const [radiusMeters, setRadiusMeters] = useState(DEFAULT_ZONE.radiusMeters);
-  const [governorateIds, setGovernorateIds] = useState<string[]>([]);
-  const [governorates, setGovernorates] = useState<GovernorateOption[]>([]);
-
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-    setError(null);
-    try {
-      const [mine, govs] = await Promise.all([
-        fetchMyDeliveryCoverage(),
-        fetchGovernoratesForCoverage(),
-      ]);
-      setVendorType(mine.vendorType || "store");
-      setGovernorates(govs);
-      const coverage = mine.deliveryCoverage;
-      if (coverage?.mode === "zone" && coverage.zone) {
-        setMode("zone");
-        setLat(coverage.zone.lat);
-        setLng(coverage.zone.lng);
-        setRadiusMeters(coverage.zone.radiusMeters);
-      } else if (coverage?.mode === "governorates") {
-        setMode("governorates");
-        setGovernorateIds(coverage.governorateIds || []);
-      }
-    } catch (cause) {
-      setLoadError(toLoadErrorView(cause, strings, t.loadError));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [strings, t.loadError]);
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [save, setSave] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const dirty = state.status === "ready" && isDirty(state.draft, state.saved);
+  useCoverageWarning(dirty, t.leave);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void load();
-    }, 0);
+    if (state.status !== "loading") return;
+    let active = true;
+    void Promise.all([fetchMyDeliveryCoverage(), fetchGovernoratesForCoverage()])
+      .then(([mine, items]) => {
+        if (!active) return;
+        if (mine.vendorType && mine.vendorType !== "store") {
+          setState({ status: "unsupported" });
+          return;
+        }
+        const draft = initialDraft(mine.deliveryCoverage);
+        setState({ status: "ready", draft, saved: draft, items });
+      })
+      .catch(cause => {
+        if (active) setState({ status: "error", cause });
+      });
+    return () => { active = false; };
+  }, [state.status]);
+
+  useEffect(() => {
+    if (save !== "saved") return;
+    const timer = window.setTimeout(() => setSave("idle"), 4000);
     return () => window.clearTimeout(timer);
-  }, [load]);
+  }, [save]);
 
-  function buildPayload(): DeliveryCoverage | null {
-    if (mode === "zone") {
-      if (
-        !Number.isFinite(lat) ||
-        !Number.isFinite(lng) ||
-        !Number.isFinite(radiusMeters) ||
-        radiusMeters < MIN_RADIUS_METERS ||
-        radiusMeters > MAX_RADIUS_METERS
-      ) {
-        setError(t.radiusInvalid);
-        return null;
-      }
-      return {
-        mode: "zone",
-        zone: { lat, lng, radiusMeters: Math.trunc(radiusMeters) },
-        governorateIds: [],
-      };
-    }
-    if (governorateIds.length < 1) {
-      setError(t.governoratesRequired);
-      return null;
-    }
-    return {
-      mode: "governorates",
-      zone: null,
-      governorateIds,
-    };
+  if (state.status === "error") {
+    return <LoadErrorState view={toLoadErrorView(state.cause, strings, t.loadError)}
+      strings={strings} onRetry={() => setState({ status: "loading" })} />;
   }
+  if (state.status === "unsupported") return <p className={styles.panel}>{t.notForVendorType}</p>;
+  if (state.status !== "ready") return <CoverageSkeleton />;
 
+  const { draft, items } = state;
+  const payload = buildPayload(draft);
+  const invalidMessage = draft.mode === "zone" ? t.invalidCoordinates : t.governoratesRequired;
+  function change(patch: Partial<Draft>) {
+    setSave(value => value === "saving" ? value : "idle");
+    setState(previous => previous.status === "ready"
+      ? { ...previous, draft: { ...previous.draft, ...patch } } : previous);
+  }
+  function changeZone(patch: Partial<Zone>) {
+    setState(previous => previous.status === "ready" ? {
+      ...previous, draft: { ...previous.draft, zone: { ...previous.draft.zone, ...patch } },
+    } : previous);
+    setSave(value => value === "saving" ? value : "idle");
+  }
   async function onSave() {
-    setSuccess(null);
-    setError(null);
-    const payload = buildPayload();
-    if (!payload) return;
-    setIsSaving(true);
+    if (!payload || !dirty || save === "saving") return;
+    setSave("saving");
     try {
-      await saveMyDeliveryCoverage(payload);
-      setSuccess(t.saveSuccess);
+      const response = await saveMyDeliveryCoverage(payload);
+      if (!response.ok) return setSave("failed");
+      setState(previous => previous.status === "ready"
+        ? { ...previous, saved: initialDraft(response.deliveryCoverage) } : previous);
+      setSave("saved");
     } catch {
-      setError(t.saveError);
-    } finally {
-      setIsSaving(false);
+      setSave("failed");
     }
-  }
-
-  function toggleGovernorate(id: string) {
-    setGovernorateIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  }
-
-  if (isLoading) return <CoverageSkeleton />;
-
-  if (loadError) {
-    return (
-      <div className={styles.sectionStack}>
-        <section className={styles.panel}>
-          <LoadErrorState view={loadError} strings={strings} onRetry={() => void load()} />
-        </section>
-      </div>
-    );
-  }
-
-  if (vendorType && vendorType !== "store") {
-    return (
-      <div className={styles.sectionStack}>
-        <div className={styles.panel}>
-          <h2 className={styles.panelTitle}>{t.title}</h2>
-          <p className={styles.hint}>{t.notForVendorType}</p>
-        </div>
-      </div>
-    );
   }
 
   return (
-    <div className={styles.sectionStack}>
-      <div className={styles.panel}>
-        <h2 className={styles.panelTitle}>{t.title}</h2>
-        <p className={styles.hint}>{t.subtitle}</p>
-
-        {error ? (
-          <div className={styles.alertError} role="alert">
-            {error}
-          </div>
-        ) : null}
-        {success ? (
-          <div className={styles.alertSuccess} role="status">
-            {success}
-          </div>
-        ) : null}
-
-        <CoverageModeToggle mode={mode} strings={strings} onChange={setMode} />
-
-        {mode === "zone" ? (
-          <>
-            <CoverageMap
-              lat={lat}
-              lng={lng}
-              radiusMeters={radiusMeters}
-              onPick={(nextLat, nextLng) => {
-                setLat(nextLat);
-                setLng(nextLng);
-              }}
-            />
-            <div className={styles.fieldGrid}>
-              <div>
-                <label className={styles.fieldLabel} htmlFor="coverage-lat">
-                  {t.latLabel}
-                </label>
-                <input
-                  id="coverage-lat"
-                  className={styles.input}
-                  type="number"
-                  step="any"
-                  value={lat}
-                  onChange={(e) => setLat(Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <label className={styles.fieldLabel} htmlFor="coverage-lng">
-                  {t.lngLabel}
-                </label>
-                <input
-                  id="coverage-lng"
-                  className={styles.input}
-                  type="number"
-                  step="any"
-                  value={lng}
-                  onChange={(e) => setLng(Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <label className={styles.fieldLabel} htmlFor="coverage-radius">
-                  {t.radiusLabel}
-                </label>
-                <input
-                  id="coverage-radius"
-                  className={styles.input}
-                  type="number"
-                  min={MIN_RADIUS_METERS}
-                  max={MAX_RADIUS_METERS}
-                  value={radiusMeters}
-                  aria-describedby="coverage-radius-km"
-                  onChange={(e) => setRadiusMeters(Number(e.target.value))}
-                />
-                <p className={styles.fieldHint} id="coverage-radius-km">
-                  <bdi>{t.radiusKm.replace("{km}", formatKm(radiusMeters))}</bdi>
-                </p>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className={styles.govList}>
-            {governorates.map((g) => {
-              const label = locale === "ar" ? g.nameAr : g.nameEn;
-              const checked = governorateIds.includes(g.id);
-              return (
-                <label key={g.id} className={styles.govItem}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleGovernorate(g.id)}
-                  />
-                  <span>{label}</span>
-                </label>
-              );
-            })}
-          </div>
-        )}
-
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            disabled={isSaving}
-            onClick={() => void onSave()}
-          >
-            {isSaving ? t.saving : t.save}
-          </button>
-        </div>
-      </div>
-    </div>
+    <section className={styles.panel}>
+      <h2 className={styles.panelTitle}>{t.title}</h2>
+      <p className={styles.hint}>{t.subtitle}</p>
+      <CoverageModeToggle mode={draft.mode} strings={strings} onChange={mode => change({ mode })} />
+      {draft.mode === "zone" ? (
+        <>
+          <CoverageMap {...draft.zone} deliveryControls onPick={(lat, lng) => changeZone({ lat, lng })} />
+          <ZoneControls zone={draft.zone} change={changeZone} />
+        </>
+      ) : (
+        <GovernoratePicker items={items} ids={draft.governorateIds}
+          change={governorateIds => change({ governorateIds })} />
+      )}
+      <CoverageSave copy={t} dirty={dirty} saving={save === "saving"} invalid={!payload}
+        error={!payload ? invalidMessage : save === "failed" ? t.saveError : undefined}
+        onSave={onSave} />
+      <Toast tone="info" open={save === "saved"} message={t.saveSuccess}
+        dismissLabel={strings.settings.dismiss} onDismiss={() => setSave("idle")} />
+    </section>
   );
 }
