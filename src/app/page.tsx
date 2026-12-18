@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
     openGraph: {
       title,
       description,
-      images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: brand.name }],
+      images: [{ url: "/brand/og-image.png", width: 1200, height: 630, alt: brand.name }],
     },
   };
 }

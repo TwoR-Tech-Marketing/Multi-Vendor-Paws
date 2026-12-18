@@ -9,6 +9,7 @@ import { getPortalSidebarNavItems } from "@/features/vendor/presentation/portal-
 import { usePortalSignOut } from "@/features/vendor/presentation/PortalSignOutContext";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { IconClose } from "@/features/vendor/presentation/PortalNavIcons";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./sidebar.module.css";
@@ -48,13 +49,7 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
         </button>
 
         <div className={styles.logo} role="img" aria-label={strings.portal.brandName}>
-          <ThemedSvgIcon
-            src={portalNavAssets.logo}
-            tone="accent"
-            width={46}
-            height={46}
-            className={styles.logoImage}
-          />
+          <BrandMark />
         </div>
 
         <nav className={styles.navScroll}>

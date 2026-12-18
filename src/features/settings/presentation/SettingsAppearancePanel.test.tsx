@@ -72,12 +72,12 @@ describe("SettingsAppearancePanel", () => {
     expect(render("en", { scope: "local" })).toContain(en.settings.savedHint);
   });
 
-  it("keeps the Tender Paws name in Latin letters and the Arabic default label", () => {
+  it("uses the Arabic name and default label", () => {
     const ar = getStrings("ar");
-    expect(ar.settings.themeNames.tenderpaws).toBe("Tender Paws");
+    expect(ar.settings.themeNames.tenderpaws).toBe("تندر باوز");
     expect(ar.settings.themeDefault).toBe("الافتراضية");
     const html = render("ar", { scope: "local" });
-    expect(html).toContain(">Tender Paws<");
+    expect(html).toContain(">تندر باوز<");
     expect(html).toContain(ar.settings.savedHint);
     expect(render("ar", { scope: "account" })).toContain(ar.settings.savedHintAccount);
   });

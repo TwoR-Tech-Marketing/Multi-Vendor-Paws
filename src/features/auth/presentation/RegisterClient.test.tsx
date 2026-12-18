@@ -38,20 +38,20 @@ describe("RegisterClient", () => {
   it("shows the Tender Paws Partner title in en and ar", () => {
     const expected = {
       en: { title: "Become a Tender Paws Partner", terms: "the Tender Paws Partner terms" },
-      ar: { title: "انضم إلى Tender Paws كشريك", terms: "شروط شركاء Tender Paws" },
+      ar: { title: "انضم إلى تندر باوز كشريك", terms: "شروط شركاء تندر باوز" },
     } as const;
     for (const lang of ["en", "ar"] as const) {
       locale.current = lang;
       const strings = getStrings(lang);
       expect(strings.signup.title).toBe(expected[lang].title);
       expect(strings.signup.terms).toContain(expected[lang].terms);
-      expect(strings.landing.brand).toBe("Tender Paws Partner");
-      expect(strings.landing.join).toContain("Tender Paws");
-      expect(strings.deals.branch.hint).toContain("Tender Paws");
-      expect(strings.earnings.emptyDescriptionProvider).toContain("Tender Paws");
+      expect(strings.landing.brand).toBe(strings.brand.name);
+      expect(strings.landing.join).toContain(strings.brand.shortName);
+      expect(strings.deals.branch.hint).toContain(strings.brand.shortName);
+      expect(strings.earnings.emptyDescriptionProvider).toContain(strings.brand.shortName);
       const html = renderToStaticMarkup(<RegisterClient />);
       if (lang === "ar") {
-        expect(html).toMatch(/انضم إلى <bdi dir="ltr"[^>]*>Tender Paws<\/bdi> كشريك/);
+        expect(html).toMatch(/انضم إلى <bdi[^>]*>تندر باوز<\/bdi> كشريك/);
       } else {
         expect(html).toContain(expected[lang].title);
       }

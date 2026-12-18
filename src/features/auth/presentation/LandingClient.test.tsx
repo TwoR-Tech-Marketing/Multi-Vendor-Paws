@@ -32,7 +32,8 @@ describe("Partner landing", () => {
     ]);
     expect(destinations).toContainEqual([Routes.auth.login, login]);
     if (locale === "ar") {
-      expect(html.match(/<bdi dir="ltr"[^>]*>Tender Paws<\/bdi>/g)).toHaveLength(2);
+      expect(html).toContain("<bdi>تندر باوز للشركاء</bdi>");
+      expect(html).not.toContain("Tender Paws");
     }
     expect(copy.proof).toHaveLength(3);
     for (const point of copy.proof) expect(html).toContain(`<li>${point}</li>`);

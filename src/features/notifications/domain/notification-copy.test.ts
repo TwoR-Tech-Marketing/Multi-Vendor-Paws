@@ -181,7 +181,7 @@ describe("resolveNotificationCopy cancellations", () => {
     });
     expect(resolveNotificationCopy(orderCancelled, ar, "ar")).toEqual({
       title: "تم إلغاء الطلب",
-      body: "ألغى فريق دعم Tender Paws الطلب #ORD12345.",
+      body: "ألغى فريق دعم تندر باوز الطلب #ORD12345.",
     });
   });
 
@@ -197,7 +197,7 @@ describe("resolveNotificationCopy cancellations", () => {
     });
     expect(resolveNotificationCopy(appt, ar, "ar")).toEqual({
       title: "تم إلغاء الموعد",
-      body: "ألغى فريق دعم Tender Paws الموعد #ABCD1234.",
+      body: "ألغى فريق دعم تندر باوز الموعد #ABCD1234.",
     });
   });
 

@@ -11,7 +11,7 @@ export function BrandText({ text }: { text: string }) {
   return (
     <span>
       {text.slice(0, start)}
-      <bdi dir="ltr" className={styles.name}>{name}</bdi>
+      <bdi className={styles.name}>{name}</bdi>
       {text.slice(start + name.length)}
     </span>
   );

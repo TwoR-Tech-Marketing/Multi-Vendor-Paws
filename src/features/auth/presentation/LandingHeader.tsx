@@ -1,8 +1,7 @@
 import Link from "next/link";
 
-import { ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
 import { Routes } from "@/constants/routes";
-import { portalNavAssets } from "@/features/vendor/presentation/portal-assets";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./landing.module.css";
@@ -16,8 +15,8 @@ export function LandingHeader() {
   return (
     <header className={styles.header}>
       <Link href={Routes.home}>
-        <ThemedSvgIcon src={portalNavAssets.logo} tone="accent" width={46} height={46} />
-        <bdi dir="ltr">{copy.brand}</bdi>
+        <BrandMark />
+        <bdi>{copy.brand}</bdi>
       </Link>
       <nav>
         <a href="#tools">{copy.features}</a>

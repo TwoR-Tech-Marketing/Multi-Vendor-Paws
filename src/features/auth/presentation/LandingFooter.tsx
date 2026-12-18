@@ -23,7 +23,7 @@ export function LandingFooter() {
         </div>
       </div>
       <div className={styles.legal}>
-        <strong dir="ltr">{copy.brand}</strong>
+        <strong>{copy.brand}</strong>
         <a href={storeUrl} dir="ltr">{new URL(storeUrl).hostname}</a>
         {privacyUrl ? (
           <a href={privacyUrl}>{settings.privacyPolicy}</a>

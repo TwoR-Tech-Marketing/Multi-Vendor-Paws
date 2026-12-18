@@ -16,7 +16,7 @@ export function AccountDeletionPublicPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <BrandLockup size={40} />
+        <BrandLockup />
         <button
           type="button"
           className={styles.langSwitch}

@@ -57,15 +57,8 @@
 }
 
 .logo {
-  width: calc(var(--tp-space-12) - var(--tp-space-1));
-  height: calc(var(--tp-space-12) - var(--tp-space-1));
-  margin-bottom: var(--tp-space-3);
+  margin-block-end: var(--tp-space-3);
   flex-shrink: 0;
-  background: transparent;
-}
-
-.logoImage {
-  display: block;
 }
 
 .navScroll {
