@@ -1,168 +1,115 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
-import { useStrings } from "@/shared/preferences/PreferencesContext";
-
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
+import { TP_COLOR_VALUES } from "@/shared/theme/tokens.generated";
+import { connectCoverageMap } from "../application/coverage-map";
+import type { Zone } from "../domain/form";
+import { MapSkeleton } from "./CoverageSkeleton";
 import styles from "./coverage.module.css";
 
-type CoverageMapProps = {
-  lat: number;
-  lng: number;
-  radiusMeters: number;
+type Props = Zone & {
+  deliveryControls?: boolean;
   onPick: (lat: number, lng: number) => void;
 };
 
-type GoogleMapsNamespace = {
-  maps: {
-    Map: new (
-      el: HTMLElement,
-      opts: { center: { lat: number; lng: number }; zoom: number },
-    ) => {
-      addListener: (event: string, handler: (e: { latLng: { lat: () => number; lng: () => number } | null }) => void) => void;
-      setCenter: (c: { lat: number; lng: number }) => void;
-    };
-    Marker: new (opts: {
-      map: unknown;
-      position: { lat: number; lng: number };
-      draggable: boolean;
-    }) => {
-      setPosition: (p: { lat: number; lng: number }) => void;
-      addListener: (event: string, handler: () => void) => void;
-      getPosition: () => { lat: () => number; lng: () => number } | null;
-    };
-    Circle: new (opts: {
-      map: unknown;
-      center: { lat: number; lng: number };
-      radius: number;
-      fillOpacity: number;
-      strokeWeight: number;
-    }) => {
-      setCenter: (c: { lat: number; lng: number }) => void;
-      setRadius: (r: number) => void;
-    };
-  };
-};
-
-declare global {
-  interface Window {
-    google?: GoogleMapsNamespace;
-    __tpMapsReady?: () => void;
-  }
-}
-
-function getMapsKey(): string | null {
-  const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  if (!key || !key.trim()) return null;
-  return key.trim();
-}
-
-function loadMapsScript(apiKey: string): Promise<void> {
-  if (window.google?.maps) return Promise.resolve();
-  const existing = document.querySelector<HTMLScriptElement>("script[data-tp-maps]");
-  if (existing) {
-    return new Promise((resolve, reject) => {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () => reject(new Error("maps_load_failed")));
-    });
-  }
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
-    script.async = true;
-    script.dataset.tpMaps = "1";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("maps_load_failed"));
-    document.head.appendChild(script);
-  });
-}
-
-export function CoverageMap({ lat, lng, radiusMeters, onPick }: CoverageMapProps) {
+export function CoverageMap({ lat, lng, radiusMeters, deliveryControls = false, onPick }: Props) {
   const strings = useStrings();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const mapRef = useRef<{
-    map: InstanceType<GoogleMapsNamespace["maps"]["Map"]>;
-    marker: InstanceType<GoogleMapsNamespace["maps"]["Marker"]>;
-    circle: InstanceType<GoogleMapsNamespace["maps"]["Circle"]>;
-  } | null>(null);
+  const t = strings.coverage;
+  const { theme, resolvedMode, locale, dir } = usePreferences();
+  const host = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLDivElement>(null);
+  const update = useRef<((zone: Zone) => void) | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [searchError, setSearchError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [location, setLocation] = useState<"locating" | "denied" | "unavailable" | null>(null);
+  const request = useRef(0);
+  const sync = useEffectEvent(() => update.current?.({ lat, lng, radiusMeters }));
+  const pick = useEffectEvent((lat: number, lng: number) => {
+    request.current++;
+    setLocation(null);
+    onPick(lat, lng);
+  });
 
   useEffect(() => {
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      const key = getMapsKey();
-      if (!key) {
-        setError(strings.coverage.mapsKeyMissing);
-        return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    function fail() {
+      if (!signal.aborted) {
+        update.current = null;
+        setStatus("error");
+        controller.abort();
       }
-
-      void (async () => {
-        try {
-          await loadMapsScript(key);
-          if (cancelled || !containerRef.current || !window.google?.maps) return;
-
-          const center = { lat, lng };
-          const map = new window.google.maps.Map(containerRef.current, {
-            center,
-            zoom: 12,
-          });
-          const marker = new window.google.maps.Marker({
-            map,
-            position: center,
-            draggable: true,
-          });
-          const circle = new window.google.maps.Circle({
-            map,
-            center,
-            radius: radiusMeters,
-            fillOpacity: 0.15,
-            strokeWeight: 1,
-          });
-
-          map.addListener("click", (e) => {
-            const pos = e.latLng;
-            if (!pos) return;
-            onPick(pos.lat(), pos.lng());
-          });
-          marker.addListener("dragend", () => {
-            const pos = marker.getPosition();
-            if (!pos) return;
-            onPick(pos.lat(), pos.lng());
-          });
-
-          mapRef.current = { map, marker, circle };
-          setError(null);
-        } catch {
-          if (!cancelled) setError(strings.coverage.mapsLoadError);
-        }
-      })();
-    }, 0);
-
+    }
+    void connectCoverageMap(host.current!, deliveryControls ? search.current : null, {
+      colors: TP_COLOR_VALUES[theme][resolvedMode], locale, placeholder: t.address,
+      onPick: (lat, lng) => pick(lat, lng),
+      onSearchError: () => setSearchError(true),
+      onSearchReady: () => setSearchError(false),
+      onMapError: fail,
+    }, signal).then(render => {
+      if (signal.aborted) return;
+      update.current = render;
+      sync();
+      setStatus("ready");
+    }).catch(fail);
     return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
+      controller.abort();
+      update.current = null;
     };
-    // Mount once; position updates handled below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-only load
-  }, [strings.coverage.mapsKeyMissing, strings.coverage.mapsLoadError]);
+  }, [attempt, deliveryControls, theme, resolvedMode, locale, t.address]);
 
-  useEffect(() => {
-    const refs = mapRef.current;
-    if (!refs) return;
-    const center = { lat, lng };
-    refs.map.setCenter(center);
-    refs.marker.setPosition(center);
-    refs.circle.setCenter(center);
-    refs.circle.setRadius(radiusMeters);
-  }, [lat, lng, radiusMeters]);
+  useEffect(() => { update.current?.({ lat, lng, radiusMeters }); }, [lat, lng, radiusMeters]);
+  useEffect(() => () => { request.current++; }, []);
 
-  if (error) {
-    return (
-      <div className={styles.mapFallback} role="status">
-        <p className={styles.hint}>{error}</p>
-      </div>
-    );
+  function locate() {
+    if (!navigator.geolocation) return setLocation("unavailable");
+    const id = ++request.current;
+    setLocation("locating");
+    try {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (id !== request.current) return;
+          setLocation(null);
+          onPick(coords.latitude, coords.longitude);
+        },
+        error => {
+          if (id === request.current) setLocation(error.code === 1 ? "denied" : "unavailable");
+        },
+        { timeout: 10000 },
+      );
+    } catch {
+      setLocation("unavailable");
+    }
   }
 
-  return <div ref={containerRef} className={styles.mapFrame} role="application" />;
+  return (
+    <div className={styles.mapBlock}>
+      {status === "loading" && <MapSkeleton controls={deliveryControls} />}
+      <div hidden={status === "loading" || (!deliveryControls && status === "ready")}>
+        <div className={styles.toolbar} hidden={!deliveryControls}>
+          <div ref={search} className={styles.search} dir={dir} hidden={status === "error"} />
+          <button type="button" className={styles.modeButton} disabled={location === "locating"} onClick={locate}>
+            {location === "locating" ? t.locating : t.location}
+          </button>
+        </div>
+        {location && location !== "locating" && <p role="alert" className={styles.hint}>{t[location]}</p>}
+        {status === "error" ? (
+          <div className={styles.mapFallback} role="alert">
+            <p className={styles.hint}>{t.mapsLoadError}</p>
+            <button type="button" className={styles.modeButton} onClick={() => {
+              setStatus("loading");
+              setSearchError(false);
+              setAttempt(value => value + 1);
+            }}>{strings.common.retry}</button>
+          </div>
+        ) : (
+          <p className={styles.hint} role="status">{searchError ? t.placesError : t.mapHint}</p>
+        )}
+      </div>
+      <div ref={host} className={styles.mapFrame} hidden={status === "error"}
+        data-loading={status === "loading"} role="region" aria-label={t.modeZone} />
+    </div>
+  );
 }
