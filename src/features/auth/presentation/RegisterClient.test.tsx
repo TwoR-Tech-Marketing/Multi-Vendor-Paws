@@ -12,7 +12,10 @@ vi.mock("@/features/auth/infrastructure/vendor-signup.service", () => ({
 }));
 vi.mock("@/shared/preferences/PreferencesContext", async () => {
   const { getStrings: load } = await import("@/shared/i18n/get-strings");
-  return { useStrings: () => load(locale.current) };
+  return {
+    useStrings: () => load(locale.current),
+    usePreferences: () => ({ locale: locale.current, strings: load(locale.current) }),
+  };
 });
 
 import { RegisterClient } from "@/features/auth/presentation/RegisterClient";
@@ -23,7 +26,7 @@ describe("RegisterClient", () => {
     const strings = getStrings(lang);
     const html = renderToStaticMarkup(<RegisterClient />);
 
-    expect(html).toContain(strings.signup.title);
+    expect(html.replace(/<[^>]+>/g, "")).toContain(strings.signup.title);
     expect(html).toContain(strings.signup.steps.account);
     expect(html).toContain(strings.signup.steps.business);
     expect(html).toContain(strings.signup.sections.account);
@@ -47,7 +50,11 @@ describe("RegisterClient", () => {
       expect(strings.deals.branch.hint).toContain("Tender Paws");
       expect(strings.earnings.emptyDescriptionProvider).toContain("Tender Paws");
       const html = renderToStaticMarkup(<RegisterClient />);
-      expect(html).toContain(expected[lang].title);
+      if (lang === "ar") {
+        expect(html).toMatch(/انضم إلى <bdi dir="ltr"[^>]*>Tender Paws<\/bdi> كشريك/);
+      } else {
+        expect(html).toContain(expected[lang].title);
+      }
       expect(html).toContain('data-testid="brand-mark"');
     }
   });

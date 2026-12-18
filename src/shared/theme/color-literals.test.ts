@@ -5,15 +5,10 @@ import { describe, expect, it } from "vitest";
 
 const SRC = path.resolve(__dirname, "../..");
 
-/**
- * Files that may contain colour literals. Generated token files carry the
- * theme values; brand-art.css holds the fixed colours of the landing artwork.
- */
 const ALLOWLIST = new Set([
   "shared/theme/tokens.generated.css",
   "shared/theme/tokens.generated.ts",
   "shared/theme/tokens.tailwind.generated.css",
-  "shared/theme/brand-art.css",
 ]);
 
 const LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab)\(/g;

@@ -1,4 +1,5 @@
 export const VendorPortalLinks = {
+  storeUrl: "https://tenderpaws.store",
   supportEmail:
     process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "support@tenderpaws.app",
   sellerGuideUrl: process.env.NEXT_PUBLIC_SELLER_GUIDE_URL?.trim() || "",
