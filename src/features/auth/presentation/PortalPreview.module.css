@@ -1,0 +1,103 @@
+.laptop {
+  inline-size: 100%;
+  max-inline-size: calc(10 * var(--space-16));
+  justify-self: center;
+  container-type: inline-size;
+  padding-inline: 4%;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen {
+  --inset: clamp(var(--space-2), 3cqi, var(--tp-space-5));
+  display: grid;
+  gap: var(--inset);
+  padding: var(--inset);
+  background: var(--panel);
+  border: var(--space-2) solid var(--partner-ink);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  outline: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow);
+  font-size: clamp(var(--text-xs), 2.6cqi, var(--text-base));
+}
+
+.laptop::after {
+  content: "";
+  display: block;
+  margin-inline: -4.35%;
+  block-size: var(--space-3);
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background: var(--tp-color-border-input);
+  border-block-end: var(--space-1) solid var(--color-text-secondary);
+  box-shadow: var(--shadow-lg);
+}
+
+.heading, .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.heading strong, .stats strong {
+  display: block;
+  font-size: clamp(var(--text-sm), 3.8cqi, var(--text-2xl));
+}
+
+.screen span {
+  color: var(--color-text-secondary);
+}
+
+.stats, .panels {
+  display: grid;
+  gap: calc(var(--inset) * 0.75);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.panels {
+  grid-template-columns: 1.2fr 1fr;
+}
+
+.stats > div, .panels > div {
+  padding: calc(var(--inset) * 0.75);
+  background: var(--tp-color-surface-overlay);
+  border: 1px solid var(--color-border);
+  border-radius: var(--tp-radius-control);
+}
+
+.row {
+  border-block-start: 1px solid var(--color-border);
+  margin-block-start: var(--inset);
+  padding-block-start: calc(var(--inset) * 0.65);
+}
+
+.row span {
+  background: var(--panel);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.map {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.map svg {
+  inline-size: 100%;
+  align-self: center;
+  background: var(--panel);
+  border-radius: var(--radius-sm);
+}
+
+@container (max-width: 22rem) {
+  .stats strong {
+    font-size: var(--text-xs);
+  }
+
+  .panels {
+    grid-template-columns: 1.25fr 1fr;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+}

@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 
 import "@/shared/theme/tokens.generated.css";
 import "@/shared/theme/colors.css";
-import "@/shared/theme/brand-art.css";
 import "./globals.css";
 
 import { getStrings } from "@/shared/i18n/get-strings";
-import { PreferencesBootstrap } from "@/shared/preferences/PreferencesBootstrap";
+import { buildPreferencesBootstrapScript } from "@/shared/preferences/domain/bootstrap-script";
 import { plexSans, plexSansArabic } from "@/shared/theme/fonts";
 
 const brand = getStrings("en").brand;
@@ -25,7 +24,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <PreferencesBootstrap />
+        <script dangerouslySetInnerHTML={{ __html: buildPreferencesBootstrapScript() }} />
       </head>
       <body className={`${plexSans.variable} ${plexSansArabic.variable}`} suppressHydrationWarning>
         {children}

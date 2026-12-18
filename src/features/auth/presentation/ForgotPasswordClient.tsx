@@ -6,10 +6,11 @@ import { sendPasswordResetEmail } from "firebase/auth";
 
 import { firebaseAuth } from "@/lib/firebase";
 import { Routes } from "@/constants/routes";
-import { BrandMark } from "@/shared/components/BrandLogo";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import { authErrorMessage } from "./auth-copy";
+import { PartnerHomeLink } from "./PartnerHomeLink";
+import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
 export function ForgotPasswordClient() {
@@ -37,10 +38,10 @@ export function ForgotPasswordClient() {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={publicPalette}>
       <section className={styles.card}>
         <div className={styles.brand}>
-          <BrandMark className={styles.logoMark} />
+          <PartnerHomeLink className={styles.logoMark} />
           <h1>{t.resetTitle}</h1>
           <p>{t.resetSubtitle}</p>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -27,8 +28,10 @@ import {
   submitVendorSignupRequest,
   uploadSignupLogo,
 } from "@/features/auth/infrastructure/vendor-signup.service";
-import { BrandMark } from "@/shared/components/BrandLogo";
 import { RegisterErrorAlert } from "./RegisterErrorAlert";
+import { PartnerHomeLink } from "./PartnerHomeLink";
+import { BrandText } from "./BrandText";
+import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
 type FormState = Omit<VendorSignupPayload, "logoUrl" | "vendorType" | "providerProfile"> & {
@@ -161,11 +164,11 @@ export function RegisterClient() {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={publicPalette}>
       <section className={`${styles.card} ${styles.cardWide}`}>
         <div className={styles.brand}>
-          <BrandMark className={styles.logoMark} />
-          <h2>{signupStrings.title}</h2>
+          <PartnerHomeLink className={styles.logoMark} />
+          <h1><BrandText text={signupStrings.title} /></h1>
           <p>{signupStrings.subtitle}</p>
         </div>
 
@@ -196,7 +199,7 @@ export function RegisterClient() {
         <form onSubmit={onSubmit}>
           {step === 1 ? (
             <>
-              <h3 className={styles.panelTitle}>{signupStrings.sections.account}</h3>
+              <h2 className={styles.panelTitle}>{signupStrings.sections.account}</h2>
               <div className={styles.formGrid}>
                 <label className={`${styles.field} ${styles.span2}`}>
                   {signupStrings.fields.ownerName} *
@@ -258,7 +261,7 @@ export function RegisterClient() {
                 </label>
               </div>
               <div className={styles.actions}>
-                <Link href="/" className={styles.btnSecondary}>
+                <Link href={Routes.home} className={styles.btnSecondary}>
                   {strings.common.cancel}
                 </Link>
                 <button
@@ -282,7 +285,7 @@ export function RegisterClient() {
 
           {step === 2 ? (
             <>
-              <h3 className={styles.panelTitle}>{signupStrings.sections.business}</h3>
+              <h2 className={styles.panelTitle}>{signupStrings.sections.business}</h2>
               <VendorTypePicker strings={strings} value={vendorType} onChange={setVendorType} />
               <div className={styles.formGrid}>
                 <label className={`${styles.field} ${styles.span2}`}>
@@ -317,14 +320,19 @@ export function RegisterClient() {
                     <input
                       type="file"
                       accept="image/*"
-                      hidden
                       onChange={(e) => onLogoChange(e.target.files?.[0] ?? null)}
                     />
                     {signupStrings.logoUpload}
                   </label>
                   {logoPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logoPreview} alt={signupStrings.logoPreviewAlt} className={styles.logoPreview} />
+                    <Image
+                      unoptimized
+                      width={120}
+                      height={120}
+                      src={logoPreview}
+                      alt={signupStrings.logoPreviewAlt}
+                      className={styles.logoPreview}
+                    />
                   ) : null}
                 </div>
                 <label className={styles.field}>
@@ -386,7 +394,7 @@ export function RegisterClient() {
 
           {step === 3 ? (
             <>
-              <h3 className={styles.panelTitle}>{signupStrings.sections.review}</h3>
+              <h2 className={styles.panelTitle}>{signupStrings.sections.review}</h2>
               <div className={styles.reviewGrid}>
                 {reviewRows.map(([label, value]) => (
                   <div key={label} className={styles.reviewRow}>
@@ -402,7 +410,7 @@ export function RegisterClient() {
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
                   required
                 />
-                {signupStrings.terms}
+                <BrandText text={signupStrings.terms} />
               </label>
               <div className={styles.actions}>
                 <button type="button" className={styles.btnSecondary} onClick={() => setStep(2)}>

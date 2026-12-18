@@ -1,0 +1,20 @@
+.surface {
+  --panel: var(--tp-color-surface-sunken);
+  --color-icon-accent: var(--partner-orange);
+  --color-primary: var(--partner-orange);
+  --color-primary-hairline: var(--color-border);
+  --color-link: var(--color-text);
+  --tp-color-action-primary: var(--partner-orange);
+  --tp-color-action-primary-hover: var(--partner-orange);
+  --tp-color-action-on-primary: var(--partner-ink);
+  --tp-color-focus: var(--color-text);
+  --tp-color-selected-bg: var(--panel);
+  --tp-color-selected-fg: var(--color-text);
+  --tp-color-text-muted: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-secondary);
+  --tp-color-surface-input: var(--color-bg);
+}
+
+:global([data-theme="dark"]) .surface {
+  --panel: var(--tp-color-surface-raised);
+}

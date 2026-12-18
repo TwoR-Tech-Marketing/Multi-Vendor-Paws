@@ -8,10 +8,11 @@ import { Routes } from "@/constants/routes";
 import { portalPostLoginHref } from "@/features/auth/domain/portal-account-gate";
 import { createServerSession } from "@/lib/auth-client";
 import { signInVendorForIdToken, signOutVendor } from "@/lib/auth";
-import { BrandMark } from "@/shared/components/BrandLogo";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import { authErrorMessage } from "./auth-copy";
+import { PartnerHomeLink } from "./PartnerHomeLink";
+import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
 export function LoginClient() {
@@ -53,10 +54,10 @@ export function LoginClient() {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={publicPalette}>
       <section className={styles.card}>
         <div className={styles.brand}>
-          <BrandMark className={styles.logoMark} />
+          <PartnerHomeLink className={styles.logoMark} />
           <h1>{t.loginTitle}</h1>
           <p>{t.loginSubtitle}</p>
         </div>

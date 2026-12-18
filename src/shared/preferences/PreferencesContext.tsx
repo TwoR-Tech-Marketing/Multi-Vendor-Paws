@@ -14,6 +14,7 @@ import {
 import { getStrings } from "@/shared/i18n/get-strings";
 import type { AppStrings } from "@/shared/i18n/types";
 import {
+  DEFAULT_VENDOR_PREFERENCES,
   resolveThemeMode,
   type AppLocale,
   type ModePreference,
@@ -50,18 +51,25 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 type PreferencesProviderProps = {
   children: ReactNode;
+  hydrationFallback?: ReactNode;
 };
 
-function getServerPrefersDark(): boolean {
+function getServerSnapshot(): boolean {
   return false;
 }
 
-export function PreferencesProvider({ children }: PreferencesProviderProps) {
-  const [prefs, setPrefs] = useState<VendorPreferences>(() => readCachedPreferences());
+const subscribeHydration = () => () => {};
+const getClientSnapshot = () => true;
+
+export function PreferencesProvider({ children, hydrationFallback }: PreferencesProviderProps) {
+  // React uses the server snapshot during hydration, even with cached device settings.
+  const ready = useSyncExternalStore(subscribeHydration, getClientSnapshot, getServerSnapshot);
+  const [devicePrefs, setPrefs] = useState<VendorPreferences>(() => readCachedPreferences());
+  const prefs = ready ? devicePrefs : DEFAULT_VENDOR_PREFERENCES;
   const prefersDark = useSyncExternalStore(
     subscribePrefersDark,
     readPrefersDark,
-    getServerPrefersDark,
+    getServerSnapshot,
   );
   const resolvedMode = resolveThemeMode(prefs.mode, prefersDark);
 
@@ -79,8 +87,9 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   );
 
   useEffect(() => {
+    if (!ready) return;
     applyDocumentPreferences(document.documentElement, prefs, resolvedMode);
-  }, [prefs, resolvedMode]);
+  }, [ready, prefs, resolvedMode]);
 
   const value = useMemo<PreferencesContextValue>(
     () => ({
@@ -99,7 +108,9 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
   );
 
   return (
-    <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>
+    <PreferencesContext.Provider value={value}>
+      {ready ? children : hydrationFallback ?? children}
+    </PreferencesContext.Provider>
   );
 }
 

@@ -39,13 +39,20 @@ describe("PreferencesProvider", () => {
     expect(render()).toContain("tenderpaws|system|light|en|ltr|Mode");
   });
 
-  it("starts from the device cache", () => {
+  it("keeps the hydration snapshot independent of cached language and theme", () => {
+    const server = render();
     stubCache({
       [PREFERENCE_STORAGE_KEYS.theme]: "nile",
       [PREFERENCE_STORAGE_KEYS.mode]: "dark",
       [PREFERENCE_STORAGE_KEYS.locale]: "ar",
     });
-    expect(render()).toContain("nile|dark|dark|ar|rtl|الوضع");
+    expect(render()).toBe(server);
+    const html = renderToStaticMarkup(
+      <PreferencesProvider hydrationFallback={<div aria-busy="true" />}>
+        <Probe />
+      </PreferencesProvider>,
+    );
+    expect(html).toBe('<div aria-busy="true"></div>');
   });
 
   it("resolves system mode to light before the device is known", () => {
