@@ -14,9 +14,9 @@ export const Strings = {
     save: "Save changes",
   },
   brand: {
-    name: "TenderPaws Partner",
-    metaTitle: "TenderPaws Partner, vendor portal",
-    metaDescription: "Sell on TenderPaws. Manage your store, orders and earnings.",
+    name: "Tender Paws Partner",
+    metaTitle: "Tender Paws Partner, vendor portal",
+    metaDescription: "Sell on Tender Paws. Manage your store, orders and earnings.",
   },
   configError: {
     title: "We'll be right back",
@@ -28,7 +28,7 @@ export const Strings = {
     devDemoHint: "To try the portal against the local emulators, run npm run dev:demo.",
   },
   portal: {
-    brandName: "TenderPaws Partner",
+    brandName: "Tender Paws Partner",
     brandTagline: "Vendor Portal",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -115,7 +115,7 @@ export const Strings = {
     },
   },
   signup: {
-    title: "Become a TenderPaws Partner",
+    title: "Become a Tender Paws Partner",
     subtitle: "Complete all steps. Your store will be reviewed before activation.",
     steps: {
       account: "Account",
@@ -154,7 +154,7 @@ export const Strings = {
     },
     logoUpload: "Click to upload logo",
     logoPreviewAlt: "Logo preview",
-    terms: "I confirm the information is accurate and agree to the TenderPaws Partner terms.",
+    terms: "I confirm the information is accurate and agree to the Tender Paws Partner terms.",
     termsRequired: "Please accept the vendor terms to continue.",
     continue: "Continue to store setup",
     reviewApplication: "Review application",
@@ -279,7 +279,7 @@ export const Strings = {
     documentsLoadError: "Could not load documents. Please try again.",
     documentsSubmitError: "Could not upload that document. Please try again.",
     pendingProductsMessage:
-      "You will be able to access products and orders once an admin approves your application in the TenderPaws admin panel.",
+      "You will be able to access products and orders once an admin approves your application in the Tender Paws admin panel.",
     rejectedTitle: "Application not approved",
     rejectedMessage:
       "Your application was not approved. Review the reason below, update your details, and apply again.",
@@ -308,7 +308,7 @@ export const Strings = {
     currentProfileTitle: "Current profile",
     requestChangesTitle: "Request store info changes",
     requestChangesHint:
-      "Updates are reviewed by the TenderPaws admin team before they go live.",
+      "Updates are reviewed by the Tender Paws admin team before they go live.",
     signInEmailNote: "Sign-in email cannot be changed here. Contact support if needed.",
     uploadLogo: "Click to upload a new logo",
     noLogo: "No logo",
@@ -477,11 +477,11 @@ export const Strings = {
       },
       orderCancelledByAdmin: {
         title: "Order cancelled",
-        body: "Order {orderNumber} was cancelled by TenderPaws support.",
+        body: "Order {orderNumber} was cancelled by Tender Paws support.",
       },
       appointmentCancelledByAdmin: {
         title: "Appointment cancelled",
-        body: "Appointment {appointmentNumber} was cancelled by TenderPaws support.",
+        body: "Appointment {appointmentNumber} was cancelled by Tender Paws support.",
       },
       refundRecordedOrder: {
         title: "Refund recorded",
@@ -521,7 +521,7 @@ export const Strings = {
     appearanceTitle: "Appearance and language",
     themeLabel: "Theme",
     themeNames: {
-      tenderpaws: "TenderPaws",
+      tenderpaws: "Tender Paws",
       nile: "Nile",
       cobalt: "Cobalt",
       signal: "Signal",
@@ -558,7 +558,7 @@ export const Strings = {
     shortcutsEarnings: "Check earnings",
     shortcutsProfile: "Edit store profile",
     helpTitle: "Help & support",
-    helpDescription: "Questions about selling on TenderPaws? Our team is here to help.",
+    helpDescription: "Questions about selling on Tender Paws? Our team is here to help.",
     contactSupport: "Contact support",
     sellerGuide: "Seller guide",
     legalTitle: "Legal",
@@ -1280,7 +1280,7 @@ export const Strings = {
       fixed: "{amount} per order",
       percentage: "{percent}% per order",
       both: "{amount} plus {percent}% per order",
-      hint: "Deals are set by the TenderPaws team. Contact support to discuss changes.",
+      hint: "Deals are set by the Tender Paws team. Contact support to discuss changes.",
     },
     title: "Your deal",
     current: "Current fee",
@@ -1470,7 +1470,7 @@ export const Strings = {
         no: "No",
       },
       instructions: [
-        "TenderPaws product import guide",
+        "Tender Paws product import guide",
         "",
         "1. Fill in the Products sheet. Columns marked with * are required.",
         "2. Use category names exactly as listed on the Categories sheet (English or Arabic).",
@@ -1616,7 +1616,7 @@ export const Strings = {
     emptyDescription:
       "Earnings appear here when you mark orders as delivered. Commission is calculated automatically.",
     emptyDescriptionProvider:
-      "Your earnings will appear here once you start serving customers on TenderPaws. Commission is calculated automatically.",
+      "Your earnings will appear here once you start serving customers on Tender Paws. Commission is calculated automatically.",
     goToOrders: "View orders",
     viewOrder: "View order",
     loadError: "We couldn't load your earnings. Please try again.",
@@ -1789,7 +1789,7 @@ export const Strings = {
     formTitle: "Your request",
     reasonLabel: "Why are you leaving?",
     reasons: {
-      not_using: "I no longer use TenderPaws",
+      not_using: "I no longer use Tender Paws",
       privacy: "Privacy concerns",
       closing_business: "I am closing my business",
       switching_service: "I am moving to another service",
@@ -1864,19 +1864,19 @@ export const Strings = {
     backToSettings: "Back to settings",
   },
   accountDeletionPublic: {
-    metaTitle: "Delete your TenderPaws account",
+    metaTitle: "Delete your Tender Paws account",
     metaDescription:
-      "How to request deletion of your TenderPaws or TenderPaws Partner account, what we delete, what we keep and for how long.",
-    title: "Delete your TenderPaws account",
+      "How to request deletion of your Tender Paws or Tender Paws Partner account, what we delete, what we keep and for how long.",
+    title: "Delete your Tender Paws account",
     intro:
       "You can ask us to delete your account at any time from inside the app. This page explains how, what we delete, what we keep and for how long.",
     inAppTitle: "Request deletion in the app",
-    buyerTitle: "TenderPaws app",
-    buyerStep1: "Sign in to the TenderPaws app.",
+    buyerTitle: "Tender Paws app",
+    buyerStep1: "Sign in to the Tender Paws app.",
     buyerStep2: "Open More.",
     buyerStep3: "Choose Delete account, pick a reason and confirm.",
-    partnerTitle: "TenderPaws Partner app and web portal",
-    partnerStep1: "Sign in to TenderPaws Partner.",
+    partnerTitle: "Tender Paws Partner app and web portal",
+    partnerStep1: "Sign in to Tender Paws Partner.",
     partnerStep2: "Open Settings.",
     partnerStep3: "Choose Delete my account, pick a reason and confirm.",
     deletedTitle: "What we delete",
@@ -1898,9 +1898,9 @@ export const Strings = {
       "Some pet and ID photos uploaded with older versions of the app are stored in shared folders and are not removed at the moment of deletion. A separate cleanup removes them later. A file that another account also uses is reviewed by our team instead of being removed automatically.",
     timingTitle: "How long it takes",
     timingCustomer:
-      "TenderPaws app: your account is deleted as soon as you have no open orders, bookings, consultations or refunds, and no later than 30 days after your request. You can cancel until the deletion is done.",
+      "Tender Paws app: your account is deleted as soon as you have no open orders, bookings, consultations or refunds, and no later than 30 days after your request. You can cancel until the deletion is done.",
     timingPartner:
-      "TenderPaws Partner: our team reviews every request within 30 days. You can cancel until we approve it. Open orders, bookings and consultations must be completed first.",
+      "Tender Paws Partner: our team reviews every request within 30 days. You can cancel until we approve it. Open orders, bookings and consultations must be completed first.",
     timingBalance: "Partners with a balance are paid out or settled first, then the deletion is completed.",
     subscriptionNote:
       "Deleting your account does not cancel an App Store or Google Play subscription. Cancel it in the store first.",
@@ -1909,14 +1909,14 @@ export const Strings = {
     switchLanguage: "العربية",
   },
   landing: {
-    brand: "TenderPaws Partner",
+    brand: "Tender Paws Partner",
     navStores: "For stores",
     navClinics: "For clinics",
     navGroomers: "For groomers",
     languageSwitch: "العربية",
     languageSwitchToEnglish: "English",
     signIn: "Sign in",
-    join: "Join TenderPaws",
+    join: "Join Tender Paws",
     headline: "Your pet business, on the street every pet owner walks.",
     headlinePair: "نشاطك في الشارع اللي كل صاحب حيوان أليف بيمشي فيه",
     lead: "Stores, clinics and groomers on one app. Pet owners pay in the app before they arrive, and every business is reviewed by our team before it goes live.",

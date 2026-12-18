@@ -41,7 +41,7 @@ function runBootstrap({ stored = {}, prefersDark = false, storageThrows = false 
 }
 
 describe("preferences bootstrap script", () => {
-  it("applies the defaults when nothing is cached (TenderPaws, system, English)", () => {
+  it("applies the defaults when nothing is cached (Tender Paws, system, English)", () => {
     const result = runBootstrap({});
     expect(result.attributes["data-tp-theme"]).toBe("tenderpaws");
     expect(result.attributes["data-theme"]).toBe("light");

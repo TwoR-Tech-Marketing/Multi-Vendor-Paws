@@ -39,7 +39,7 @@ describe("SettingsAppearancePanel", () => {
     expect(language).toBeGreaterThan(mode);
   });
 
-  it("lists four themes with TenderPaws first and marked as the default", () => {
+  it("lists four themes with Tender Paws first and marked as the default", () => {
     const html = render();
     const ids = [...html.matchAll(/data-theme-id="([a-z]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(["tenderpaws", "nile", "cobalt", "signal"]);
@@ -72,12 +72,12 @@ describe("SettingsAppearancePanel", () => {
     expect(render("en", { scope: "local" })).toContain(en.settings.savedHint);
   });
 
-  it("keeps the TenderPaws name in Latin letters and the Arabic default label", () => {
+  it("keeps the Tender Paws name in Latin letters and the Arabic default label", () => {
     const ar = getStrings("ar");
-    expect(ar.settings.themeNames.tenderpaws).toBe("TenderPaws");
+    expect(ar.settings.themeNames.tenderpaws).toBe("Tender Paws");
     expect(ar.settings.themeDefault).toBe("الافتراضية");
     const html = render("ar", { scope: "local" });
-    expect(html).toContain(">TenderPaws<");
+    expect(html).toContain(">Tender Paws<");
     expect(html).toContain(ar.settings.savedHint);
     expect(render("ar", { scope: "account" })).toContain(ar.settings.savedHintAccount);
   });
