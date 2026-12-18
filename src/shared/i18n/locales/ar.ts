@@ -16,9 +16,9 @@ export const arStrings: AppStrings = {
     save: "حفظ التغييرات",
   },
   brand: {
-    name: "TenderPaws Partner",
-    metaTitle: "TenderPaws Partner، بوابة الشركاء",
-    metaDescription: "بِع على TenderPaws. أدر متجرك وطلباتك وأرباحك.",
+    name: "Tender Paws Partner",
+    metaTitle: "Tender Paws Partner، بوابة الشركاء",
+    metaDescription: "بِع على Tender Paws. أدر متجرك وطلباتك وأرباحك.",
   },
   configError: {
     title: "سنعود قريباً",
@@ -30,7 +30,7 @@ export const arStrings: AppStrings = {
     devDemoHint: "لتجربة البوابة مع المحاكيات المحلية، شغّل npm run dev:demo.",
   },
   portal: {
-    brandName: "TenderPaws Partner",
+    brandName: "Tender Paws Partner",
     brandTagline: "بوابة البائع",
     openMenu: "فتح القائمة",
     closeMenu: "إغلاق القائمة",
@@ -117,7 +117,7 @@ export const arStrings: AppStrings = {
     },
   },
   signup: {
-    title: "انضم إلى TenderPaws كشريك",
+    title: "انضم إلى Tender Paws كشريك",
     subtitle: "أكمل كل الخطوات. ستتم مراجعة متجرك قبل التفعيل.",
     steps: {
       account: "الحساب",
@@ -156,7 +156,7 @@ export const arStrings: AppStrings = {
     },
     logoUpload: "انقر لرفع الشعار",
     logoPreviewAlt: "معاينة الشعار",
-    terms: "أؤكد أن المعلومات صحيحة وأوافق على شروط شركاء TenderPaws.",
+    terms: "أؤكد أن المعلومات صحيحة وأوافق على شروط شركاء Tender Paws.",
     termsRequired: "يرجى الموافقة على شروط الشركاء للمتابعة.",
     continue: "متابعة إلى إعداد المتجر",
     reviewApplication: "مراجعة الطلب",
@@ -309,7 +309,7 @@ export const arStrings: AppStrings = {
     currentProfileTitle: "الملف الحالي",
     requestChangesTitle: "طلب تعديل بيانات المتجر",
     requestChangesHint:
-      "تتم مراجعة التحديثات من فريق إدارة TenderPaws قبل نشرها.",
+      "تتم مراجعة التحديثات من فريق إدارة Tender Paws قبل نشرها.",
     signInEmailNote: "لا يمكن تغيير بريد تسجيل الدخول هنا. تواصل مع الدعم عند الحاجة.",
     uploadLogo: "انقر لرفع شعار جديد",
     noLogo: "لا يوجد شعار",
@@ -478,11 +478,11 @@ export const arStrings: AppStrings = {
       },
       orderCancelledByAdmin: {
         title: "تم إلغاء الطلب",
-        body: "ألغى فريق دعم TenderPaws الطلب {orderNumber}.",
+        body: "ألغى فريق دعم Tender Paws الطلب {orderNumber}.",
       },
       appointmentCancelledByAdmin: {
         title: "تم إلغاء الموعد",
-        body: "ألغى فريق دعم TenderPaws الموعد {appointmentNumber}.",
+        body: "ألغى فريق دعم Tender Paws الموعد {appointmentNumber}.",
       },
       refundRecordedOrder: {
         title: "تم تسجيل الاسترداد",
@@ -522,7 +522,7 @@ export const arStrings: AppStrings = {
     appearanceTitle: "المظهر واللغة",
     themeLabel: "السمة",
     themeNames: {
-      tenderpaws: "TenderPaws",
+      tenderpaws: "Tender Paws",
       nile: "النيل",
       cobalt: "كوبالت",
       signal: "سيجنال",
@@ -559,7 +559,7 @@ export const arStrings: AppStrings = {
     shortcutsEarnings: "مراجعة الأرباح",
     shortcutsProfile: "تعديل ملف المتجر",
     helpTitle: "المساعدة والدعم",
-    helpDescription: "لديك أسئلة عن البيع على TenderPaws؟ فريقنا هنا لمساعدتك.",
+    helpDescription: "لديك أسئلة عن البيع على Tender Paws؟ فريقنا هنا لمساعدتك.",
     contactSupport: "تواصل مع الدعم",
     sellerGuide: "دليل البائع",
     legalTitle: "قانوني",
@@ -1280,7 +1280,7 @@ export const arStrings: AppStrings = {
       fixed: "{amount} لكل طلب",
       percentage: "{percent}% لكل طلب",
       both: "{amount} بالإضافة إلى {percent}% لكل طلب",
-      hint: "يحدد فريق TenderPaws الاتفاقات. تواصل مع الدعم لمناقشة أي تغيير.",
+      hint: "يحدد فريق Tender Paws الاتفاقات. تواصل مع الدعم لمناقشة أي تغيير.",
     },
     title: "اتفاقك",
     current: "الرسوم الحالية",
@@ -1470,7 +1470,7 @@ export const arStrings: AppStrings = {
         no: "لا",
       },
       instructions: [
-        "دليل استيراد منتجات TenderPaws",
+        "دليل استيراد منتجات Tender Paws",
         "",
         "1. املأ ورقة Products. الأعمدة المعلمة بـ * مطلوبة.",
         "2. استخدم أسماء الفئات كما في ورقة Categories (بالإنجليزية أو العربية).",
@@ -1616,7 +1616,7 @@ export const arStrings: AppStrings = {
     emptyDescription:
       "تظهر الأرباح هنا عند تحديد الطلبات كـ «تم التسليم». تُحسب العمولة تلقائياً.",
     emptyDescriptionProvider:
-      "ستظهر أرباحك هنا بمجرد أن تبدأ في خدمة العملاء على TenderPaws. تُحسب العمولة تلقائياً.",
+      "ستظهر أرباحك هنا بمجرد أن تبدأ في خدمة العملاء على Tender Paws. تُحسب العمولة تلقائياً.",
     goToOrders: "عرض الطلبات",
     viewOrder: "عرض الطلب",
     loadError: "تعذر تحميل أرباحك. يرجى المحاولة مرة أخرى.",
@@ -1789,7 +1789,7 @@ export const arStrings: AppStrings = {
     formTitle: "طلبك",
     reasonLabel: "لماذا تغادر؟",
     reasons: {
-      not_using: "لم أعد أستخدم TenderPaws",
+      not_using: "لم أعد أستخدم Tender Paws",
       privacy: "مخاوف تتعلق بالخصوصية",
       closing_business: "سأغلق نشاطي التجاري",
       switching_service: "سأنتقل إلى خدمة أخرى",
@@ -1864,19 +1864,19 @@ export const arStrings: AppStrings = {
     backToSettings: "العودة إلى الإعدادات",
   },
   accountDeletionPublic: {
-    metaTitle: "حذف حسابك في TenderPaws",
+    metaTitle: "حذف حسابك في Tender Paws",
     metaDescription:
-      "كيف تطلب حذف حسابك في TenderPaws أو TenderPaws Partner، وما نحذفه وما نحتفظ به وإلى متى.",
-    title: "حذف حسابك في TenderPaws",
+      "كيف تطلب حذف حسابك في Tender Paws أو Tender Paws Partner، وما نحذفه وما نحتفظ به وإلى متى.",
+    title: "حذف حسابك في Tender Paws",
     intro:
       "يمكنك أن تطلب منا حذف حسابك في أي وقت من داخل التطبيق. توضح هذه الصفحة الطريقة، وما نحذفه، وما نحتفظ به وإلى متى.",
     inAppTitle: "اطلب الحذف من التطبيق",
-    buyerTitle: "تطبيق TenderPaws",
-    buyerStep1: "سجّل الدخول إلى تطبيق TenderPaws.",
+    buyerTitle: "تطبيق Tender Paws",
+    buyerStep1: "سجّل الدخول إلى تطبيق Tender Paws.",
     buyerStep2: "افتح المزيد.",
     buyerStep3: "اختر حذف الحساب، ثم اختر السبب وأكّد.",
-    partnerTitle: "تطبيق وبوابة TenderPaws Partner",
-    partnerStep1: "سجّل الدخول إلى TenderPaws Partner.",
+    partnerTitle: "تطبيق وبوابة Tender Paws Partner",
+    partnerStep1: "سجّل الدخول إلى Tender Paws Partner.",
     partnerStep2: "افتح الإعدادات.",
     partnerStep3: "اختر حذف حسابي، ثم اختر السبب وأكّد.",
     deletedTitle: "ما نحذفه",
@@ -1898,9 +1898,9 @@ export const arStrings: AppStrings = {
       "بعض صور الحيوانات الأليفة وصور الهوية التي رُفعت من إصدارات أقدم من التطبيق محفوظة في مجلدات مشتركة، ولا تُحذف لحظة حذف الحساب. تحذفها عملية تنظيف منفصلة لاحقاً. والملف الذي يستخدمه حساب آخر أيضاً يراجعه فريقنا بدلاً من حذفه تلقائياً.",
     timingTitle: "كم يستغرق ذلك",
     timingCustomer:
-      "تطبيق TenderPaws: يُحذف حسابك بمجرد ألا تكون لديك طلبات أو حجوزات أو استشارات أو مبالغ مستردة مفتوحة، وفي موعد أقصاه 30 يوماً من طلبك. يمكنك الإلغاء حتى يكتمل الحذف.",
+      "تطبيق Tender Paws: يُحذف حسابك بمجرد ألا تكون لديك طلبات أو حجوزات أو استشارات أو مبالغ مستردة مفتوحة، وفي موعد أقصاه 30 يوماً من طلبك. يمكنك الإلغاء حتى يكتمل الحذف.",
     timingPartner:
-      "TenderPaws Partner: يراجع فريقنا كل طلب خلال 30 يوماً. يمكنك الإلغاء حتى نوافق عليه. يجب إكمال الطلبات والحجوزات والاستشارات المفتوحة أولاً.",
+      "Tender Paws Partner: يراجع فريقنا كل طلب خلال 30 يوماً. يمكنك الإلغاء حتى نوافق عليه. يجب إكمال الطلبات والحجوزات والاستشارات المفتوحة أولاً.",
     timingBalance: "يُصرف رصيد الشركاء أو تُسوّى المبالغ المستحقة أولاً، ثم يكتمل الحذف.",
     subscriptionNote:
       "حذف حسابك لا يلغي اشتراكاً في App Store أو Google Play. ألغِه من المتجر أولاً.",
@@ -1909,14 +1909,14 @@ export const arStrings: AppStrings = {
     switchLanguage: "English",
   },
   landing: {
-    brand: "TenderPaws Partner",
+    brand: "Tender Paws Partner",
     navStores: "للمتاجر",
     navClinics: "للعيادات",
     navGroomers: "لصالونات التجميل",
     languageSwitch: "العربية",
     languageSwitchToEnglish: "English",
     signIn: "تسجيل الدخول",
-    join: "انضم إلى TenderPaws",
+    join: "انضم إلى Tender Paws",
     headline: "نشاطك في الشارع اللي كل صاحب حيوان أليف بيمشي فيه",
     headlinePair: "Your pet business, on the street every pet owner walks.",
     lead: "متاجر وعيادات وصالونات تجميل على تطبيق واحد. صاحب الحيوان يدفع في التطبيق قبل ما يوصل، وكل نشاط بيتراجع من فريقنا قبل ما يظهر.",

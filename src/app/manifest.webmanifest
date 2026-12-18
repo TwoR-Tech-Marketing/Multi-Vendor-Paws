@@ -1,7 +1,7 @@
 {
-  "name": "TenderPaws Partner",
-  "short_name": "TenderPaws Partner",
-  "description": "Sell on TenderPaws. Manage your store, orders and earnings.",
+  "name": "Tender Paws Partner",
+  "short_name": "Tender Paws Partner",
+  "description": "Sell on Tender Paws. Manage your store, orders and earnings.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

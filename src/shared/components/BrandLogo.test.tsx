@@ -32,7 +32,7 @@ describe("BrandLockup", () => {
   it.each(["en", "ar"] as const)("shows the wordmark from %s strings", (locale) => {
     prefs.locale = locale;
     const html = renderToStaticMarkup(<BrandLockup />);
-    expect(getStrings(locale).brand.name).toBe("TenderPaws Partner");
+    expect(getStrings(locale).brand.name).toBe("Tender Paws Partner");
     expect(html).toContain(getStrings(locale).brand.name);
     expect(html).toContain('data-testid="brand-mark"');
   });

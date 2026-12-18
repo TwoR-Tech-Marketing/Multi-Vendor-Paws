@@ -31,7 +31,7 @@ describe("brand name guard", () => {
   it("detects the old name in any case and in Arabic", () => {
     expect(OLD_NAME.test("PAWLIO")).toBe(true);
     expect(OLD_NAME.test("انضم إلى باوليو")).toBe(true);
-    expect(OLD_NAME.test("TenderPaws Partner")).toBe(false);
+    expect(OLD_NAME.test("Tender Paws Partner")).toBe(false);
   });
 
   it("finds no old brand name in src or public file names or contents", () => {

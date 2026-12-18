@@ -177,11 +177,11 @@ describe("resolveNotificationCopy cancellations", () => {
   it("renders a cancelled order in English and Arabic", () => {
     expect(resolveNotificationCopy(orderCancelled, en, "en")).toEqual({
       title: "Order cancelled",
-      body: "Order #ORD12345 was cancelled by TenderPaws support.",
+      body: "Order #ORD12345 was cancelled by Tender Paws support.",
     });
     expect(resolveNotificationCopy(orderCancelled, ar, "ar")).toEqual({
       title: "تم إلغاء الطلب",
-      body: "ألغى فريق دعم TenderPaws الطلب #ORD12345.",
+      body: "ألغى فريق دعم Tender Paws الطلب #ORD12345.",
     });
   });
 
@@ -193,11 +193,11 @@ describe("resolveNotificationCopy cancellations", () => {
     };
     expect(resolveNotificationCopy(appt, en, "en")).toEqual({
       title: "Appointment cancelled",
-      body: "Appointment #ABCD1234 was cancelled by TenderPaws support.",
+      body: "Appointment #ABCD1234 was cancelled by Tender Paws support.",
     });
     expect(resolveNotificationCopy(appt, ar, "ar")).toEqual({
       title: "تم إلغاء الموعد",
-      body: "ألغى فريق دعم TenderPaws الموعد #ABCD1234.",
+      body: "ألغى فريق دعم Tender Paws الموعد #ABCD1234.",
     });
   });
 

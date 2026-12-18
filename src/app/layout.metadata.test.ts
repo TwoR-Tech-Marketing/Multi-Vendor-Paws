@@ -14,11 +14,11 @@ import { getStrings } from "@/shared/i18n/get-strings";
 const APP = path.resolve(__dirname);
 
 describe("root layout metadata", () => {
-  it("uses the TenderPaws Partner title and description", () => {
+  it("uses the Tender Paws Partner title and description", () => {
     const brand = getStrings("en").brand;
     expect(metadata.title).toBe(brand.metaTitle);
     expect(metadata.description).toBe(brand.metaDescription);
-    expect(String(metadata.title)).toContain("TenderPaws Partner");
+    expect(String(metadata.title)).toContain("Tender Paws Partner");
   });
 
   it("has no em dash", () => {

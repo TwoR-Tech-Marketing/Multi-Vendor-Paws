@@ -35,7 +35,7 @@ describe("normalizeVendorPreferences", () => {
     });
   });
 
-  it("defaults to TenderPaws, system and English", () => {
+  it("defaults to Tender Paws, system and English", () => {
     expect(DEFAULT_VENDOR_PREFERENCES).toEqual({ theme: "tenderpaws", mode: "system", language: "en" });
   });
 });
