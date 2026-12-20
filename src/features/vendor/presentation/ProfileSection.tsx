@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView } from "@/components/ui/error-state/load-error";
+import { MissingCoverageBanner } from "@/features/coverage/presentation/MissingCoverageBanner";
 import { PendingBranchesHint } from "@/features/branches/presentation/PendingBranchesHint";
 import {
   fetchVendorProfileFromApi,
@@ -111,6 +112,7 @@ export function ProfileSection() {
     const view = toLoadErrorView(loadFailure, strings, loadError ?? strings.errors.generic);
     return (
       <div className={portalStyles.panel}>
+        {sessionKind === "pending" && <MissingCoverageBanner />}
         <LoadErrorState
           view={view}
           strings={strings}
@@ -126,6 +128,7 @@ export function ProfileSection() {
   return (
     <div className={styles.profileStack}>
       <AccountStatusBanner sessionKind={sessionKind} profile={profile} />
+      {sessionKind === "pending" && <MissingCoverageBanner />}
       <PendingBranchesHint showLink />
 
       <ProfileStoreForm

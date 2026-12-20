@@ -8,7 +8,10 @@ const state = vi.hoisted(() => ({ locale: "en" as "en" | "ar" }));
 
 vi.mock("@/shared/preferences/PreferencesContext", async () => {
   const { getStrings: load } = await import("@/shared/i18n/get-strings");
-  return { useStrings: () => load(state.locale) };
+  return {
+    useStrings: () => load(state.locale),
+    usePreferences: () => ({ locale: state.locale, dir: state.locale === "ar" ? "rtl" : "ltr" }),
+  };
 });
 
 import { BranchForm, initialBranchValues } from "@/features/branches/presentation/BranchForm";
@@ -33,7 +36,7 @@ describe("BranchForm", () => {
       expect(html).toContain(label);
     }
     expect(html).toContain('value="30.0444"');
-    expect(html).toContain('role="application"');
+    expect(html).toContain(`role="region" aria-label="${en.coverage.modeZone}"`);
     expect(html).not.toContain(en.branches.fields.homeVisitFee);
   });
 

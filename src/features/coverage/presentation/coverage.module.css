@@ -1,7 +1,6 @@
 .panel,
 .mapBlock {
   position: relative;
-  --coverage-height: clamp(calc(4 * var(--tp-space-16)), 40vh, calc(7 * var(--tp-space-16)));
 }
 
 .panel {
@@ -96,7 +95,7 @@
 .mapFrame {
   box-sizing: border-box;
   inline-size: 100%;
-  block-size: var(--coverage-height);
+  block-size: clamp(calc(4 * var(--tp-space-16)), 40vh, calc(7 * var(--tp-space-16)));
   border-radius: var(--tp-radius-control);
   border: 1px solid var(--tp-color-border-default);
   margin-block-end: var(--tp-space-4);

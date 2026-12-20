@@ -1,8 +1,8 @@
 import { httpsCallable } from "firebase/functions";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
-import { firebaseFunctions } from "@/lib/firebase";
-import { firebaseStorage } from "@/lib/firebase";
+import type { GovernorateOption } from "@/features/coverage/domain/types";
+import { firebaseFunctions, firebaseStorage } from "@/lib/firebase";
 import { StoragePaths } from "@/lib/storage-paths";
 import type { VendorSignupPayload } from "@/features/auth/domain/types";
 
@@ -49,4 +49,13 @@ export async function submitVendorSignupRequest(
 
   const result = await callable(payload);
   return result.data;
+}
+
+export async function listSignupGovernorates(): Promise<GovernorateOption[]> {
+  const list = httpsCallable<Record<string, never>, { ok: boolean; items: GovernorateOption[] }>(
+    firebaseFunctions,
+    "vendors-listGovernoratesForCoverage",
+  );
+  const { data } = await list({});
+  return data.ok && Array.isArray(data.items) ? data.items : [];
 }
