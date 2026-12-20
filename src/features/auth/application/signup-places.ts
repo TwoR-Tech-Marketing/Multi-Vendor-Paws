@@ -1,1 +1,1 @@
-export { attachAddressSearch, lookupCenter } from "../infrastructure/signup-places";
+export { createAddressSearch, locateBusiness, lookupCenter } from "../infrastructure/signup-places";

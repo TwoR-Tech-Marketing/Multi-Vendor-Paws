@@ -1,44 +1,36 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { attachAddressSearch, lookupCenter } from "./signup-places";
+import { createAddressSearch, lookupCenter } from "./signup-places";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("uses the shared Places widget and ignores a late selection after a manual edit", async () => {
-  class Search extends EventTarget {
-    setAttribute = vi.fn();
-    remove = vi.fn();
-  }
-  const maps = {
-    Map: class {},
-    importLibrary: vi.fn(async () => ({ PlaceAutocompleteElement: Search })),
-  };
-  vi.stubGlobal("window", { google: { maps } });
-  const replaceChildren = vi.fn();
-  const host = { replaceChildren } as unknown as HTMLElement;
-  const controller = new AbortController();
-  const select = vi.fn();
-  const cancel = await attachAddressSearch(host, "ar", "", controller.signal, select, vi.fn());
-  expect(maps.importLibrary).toHaveBeenCalledWith("places");
-  const widget: Search = replaceChildren.mock.calls[0][0];
+it("restricts suggestions to Egypt, reuses the session and resolves the selected place", async () => {
   const point = { lat: 30, lng: 31 };
   const place = {
     id: "id", formattedAddress: "القاهرة", location: { toJSON: () => point },
     fetchFields: vi.fn(async () => ({})),
   };
-  function pick() {
-    widget.dispatchEvent(Object.assign(new Event("gmp-select"), {
-      placePrediction: { toPlace: () => place },
-    }));
-  }
-  pick();
-  await Promise.resolve();
-  expect(select).toHaveBeenCalledWith({ ...point, placeId: place.id, formattedAddress: place.formattedAddress });
-  pick();
-  cancel();
-  await Promise.resolve();
-  expect(select).toHaveBeenCalledOnce();
-  controller.abort();
-  expect(widget.remove).toHaveBeenCalledOnce();
+  const fetchAutocompleteSuggestions = vi.fn(async (request: { sessionToken: object }) => ({
+    token: request.sessionToken,
+    suggestions: [{ placePrediction: { text: "القاهرة", toPlace: () => place } }],
+  }));
+  const maps = {
+    Map: class {},
+    importLibrary: vi.fn(async () => ({
+      AutocompleteSessionToken: class {},
+      AutocompleteSuggestion: { fetchAutocompleteSuggestions },
+    })),
+  };
+  vi.stubGlobal("window", { google: { maps } });
+  const search = createAddressSearch();
+  await search("ال", "ar");
+  const [option] = await search("الق", "ar");
+  expect(maps.importLibrary).toHaveBeenCalledWith("places");
+  const calls = fetchAutocompleteSuggestions.mock.calls;
+  expect(calls[1][0]).toMatchObject({ input: "الق", language: "ar", includedRegionCodes: ["eg"] });
+  expect(calls[1][0].sessionToken).toBe(calls[0][0].sessionToken);
+  expect(await option.resolve()).toEqual({ ...point, placeId: place.id, formattedAddress: place.formattedAddress });
+  await search("ال", "ar");
+  expect(calls[2][0].sessionToken).not.toBe(calls[0][0].sessionToken);
 });
 
 it("looks up the review address for the selected center in the current language", async () => {

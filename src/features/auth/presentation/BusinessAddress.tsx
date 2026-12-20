@@ -1,52 +1,76 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { SkeletonField } from "@/components/ui/skeleton";
+import { CoverageMap } from "@/features/coverage/presentation/CoverageMap";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
-import { attachAddressSearch } from "../application/signup-places";
 import type { ContactAddressLocation } from "../domain/types";
+import { invalidProps, SignupFieldError } from "./SignupFieldError";
+import { useBusinessAddress } from "./useBusinessAddress";
 import styles from "./auth.module.css";
 
 type Props = {
   value: string;
+  location?: ContactAddressLocation;
+  error?: string;
+  setPending: (pending: boolean) => void;
   change: (address: string, location?: ContactAddressLocation) => void;
 };
 
-export function BusinessAddress({ value, change }: Props) {
-  const strings = useStrings();
-  const t = strings.signup;
+export function BusinessAddress({ value, location, error, setPending, change }: Props) {
+  const { signup: t, coverage } = useStrings();
   const { locale, dir } = usePreferences();
-  const host = useRef<HTMLDivElement>(null);
-  const cancel = useRef<() => void>(undefined);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const select = useEffectEvent((location: ContactAddressLocation) => change(location.formattedAddress, location));
+  const { options, active, setActive, status, edit, pick, dismiss, move } = useBusinessAddress(locale, change, setPending);
+  const open = options.length > 0;
+  const busy = status === "locating" || status === "selecting";
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const fail = () => {
-      if (!signal.aborted) setStatus("error");
-    };
-    void attachAddressSearch(host.current!, locale, t.addressSearch, signal, select, fail)
-      .then(invalidate => {
-        if (signal.aborted) return;
-        cancel.current = invalidate;
-        setStatus("ready");
-      }).catch(fail);
-    return () => controller.abort();
-  }, [locale, t.addressSearch]);
+  function navigate(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (!open || event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") dismiss();
+    else if (event.key === "Enter" && options[active]) void pick(options[active]);
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const next = event.key === "ArrowDown" ? (active + 1) % options.length :
+        active <= 0 ? options.length - 1 : active - 1;
+      setActive(next);
+      document.getElementById("address-option-" + next)?.scrollIntoView({ block: "nearest" });
+    } else return;
+    event.preventDefault();
+  }
 
   return (
-    <div className={styles.field}>
-      {status === "loading" && (
-        <div role="status" aria-busy="true" aria-label={strings.common.loading}><SkeletonField /></div>
-      )}
-      <div ref={host} dir={dir} className={styles.addressSearch} hidden={status !== "ready"} />
-      {status === "error" && <span className={styles.fieldHint} role="status">{t.addressFallback}</span>}
+    <div className={styles.field} dir={dir}>
       <label htmlFor="contactAddress">{t.fields.contactAddress} *</label>
-      <input id="contactAddress" required value={value} placeholder={t.placeholders.contactAddress}
-        onChange={event => {
-          cancel.current?.();
-          change(event.target.value);
-        }} />
+      <div className={styles.addressSearch}>
+        <input id="contactAddress" required value={value} placeholder={t.placeholders.contactAddress}
+          {...invalidProps("contactAddress", error)}
+          role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={open}
+          aria-controls={open ? "address-options" : undefined} aria-busy={busy}
+          aria-activedescendant={active >= 0 ? "address-option-" + active : undefined}
+          onChange={event => edit(event.target.value)} onBlur={dismiss} onKeyDown={navigate} />
+        {open && (
+          <div className={styles.suggestions}>
+            <div id="address-options" role="listbox" aria-label={t.addressSuggestions}>
+              {options.map((option, index) => (
+                <div key={index} id={"address-option-" + index} role="option"
+                  aria-selected={active === index} onMouseDown={event => event.preventDefault()}
+                  onClick={() => void pick(option)}>
+                  {option.label}
+                </div>
+              ))}
+            </div>
+            <small translate="no">{t.mapsAttribution}</small>
+          </div>
+        )}
+      </div>
+      <SignupFieldError field="contactAddress" message={error} />
+      <button type="button" className={styles.btnSecondary} disabled={busy} onClick={() => void pick()}>
+        {status === "locating" ? coverage.locating : coverage.location}
+      </button>
+      {(status === "addressFallback" || status === "locationFailed") &&
+        <span className={styles.fieldHint} role="status">{t[status]}</span>}
+      {location && (
+        <>
+          <span className={styles.fieldHint}>{t.pinHint}</span>
+          <CoverageMap lat={location.lat} lng={location.lng} radiusMeters={0}
+            pinLabel={t.fields.contactAddress} onPick={(lat, lng) => move({ ...location, lat, lng })} />
+        </>
+      )}
     </div>
   );
 }

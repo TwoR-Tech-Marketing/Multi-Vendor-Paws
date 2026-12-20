@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   accountStepError,
-  contactStepError,
+  businessFieldErrors,
   logoFileError,
   signupSubmitError,
   type RegisterError,
@@ -56,11 +56,13 @@ describe("RegisterErrorAlert", () => {
     "shows localized terms, contact, logo and submit errors in %s",
     (lang) => {
       const strings = getStrings(lang);
-      const contact = contactStepError({
+      const contact = businessFieldErrors({
+        vendorType: "store", storeName: "Pets", storeDescription: "Shop", providerProfile: undefined,
+      }, {
         contactPhone: "0100",
         contactEmail: "x",
         contactAddress: "Cairo",
-      });
+      }).contactEmail ?? null;
       const logo = logoFileError({ size: 6 * 1024 * 1024, type: "image/png" });
 
       expect(render({ source: "terms" }, lang)).toContain(strings.signup.termsRequired);

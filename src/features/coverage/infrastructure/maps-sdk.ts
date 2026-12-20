@@ -30,10 +30,16 @@ type Maps = {
   };
   Geocoder: new () => {
     geocode(request: { location: Point; language: string }): Promise<{
-      results: { formatted_address: string }[];
+      results: { formatted_address: string; place_id: string }[];
     }>;
   };
   importLibrary(name: "places"): Promise<{
+    AutocompleteSessionToken: new () => object;
+    AutocompleteSuggestion: {
+      fetchAutocompleteSuggestions(request: {
+        input: string; language: string; includedRegionCodes: string[]; sessionToken: object;
+      }): Promise<{ suggestions: { placePrediction?: { text: { toString(): string }; toPlace(): Place } }[] }>;
+    };
     PlaceAutocompleteElement: new (options: {
       includedRegionCodes: string[];
       requestedLanguage: string;

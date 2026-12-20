@@ -9,14 +9,16 @@ import { MapSkeleton } from "./CoverageSkeleton";
 import styles from "./coverage.module.css";
 
 type Props = Zone & {
+  pinLabel?: string;
   deliveryControls?: boolean;
   onPick: (lat: number, lng: number) => void;
 };
 
-export function CoverageMap({ lat, lng, radiusMeters, deliveryControls = false, onPick }: Props) {
+export function CoverageMap({ lat, lng, radiusMeters, pinLabel, deliveryControls = false, onPick }: Props) {
   const strings = useStrings();
   const t = strings.coverage;
   const { theme, resolvedMode, locale, dir } = usePreferences();
+  const pinOnly = !!pinLabel;
   const host = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLDivElement>(null);
   const update = useRef<((zone: Zone) => void) | null>(null);
@@ -43,7 +45,7 @@ export function CoverageMap({ lat, lng, radiusMeters, deliveryControls = false, 
       }
     }
     void connectCoverageMap(host.current!, deliveryControls ? search.current : null, {
-      colors: TP_COLOR_VALUES[theme][resolvedMode], locale, placeholder: t.address,
+      pinOnly, colors: TP_COLOR_VALUES[theme][resolvedMode], locale, placeholder: t.address,
       onPick: (lat, lng) => pick(lat, lng),
       onSearchError: () => setSearchError(true),
       onSearchReady: () => setSearchError(false),
@@ -58,7 +60,7 @@ export function CoverageMap({ lat, lng, radiusMeters, deliveryControls = false, 
       controller.abort();
       update.current = null;
     };
-  }, [attempt, deliveryControls, theme, resolvedMode, locale, t.address]);
+  }, [attempt, pinOnly, deliveryControls, theme, resolvedMode, locale, t.address]);
 
   useEffect(() => { update.current?.({ lat, lng, radiusMeters }); }, [lat, lng, radiusMeters]);
   useEffect(() => () => { request.current++; }, []);
@@ -85,15 +87,15 @@ export function CoverageMap({ lat, lng, radiusMeters, deliveryControls = false, 
   }
 
   return (
-    <div className={styles.mapBlock}>
+    <div className={styles.mapBlock} data-preview={pinOnly}>
       {status === "loading" && <MapSkeleton controls={deliveryControls} />}
       <div hidden={status === "loading" || (!deliveryControls && status === "ready")}>
-        <div className={styles.toolbar} hidden={!deliveryControls}>
+        {deliveryControls && <div className={styles.toolbar}>
           <div ref={search} className={styles.search} dir={dir} hidden={status === "error"} />
           <button type="button" className={styles.modeButton} disabled={location === "locating"} onClick={locate}>
             {location === "locating" ? t.locating : t.location}
           </button>
-        </div>
+        </div>}
         {location && location !== "locating" && <p role="alert" className={styles.hint}>{t[location]}</p>}
         {status === "error" ? (
           <div className={styles.mapFallback} role="alert">
@@ -109,7 +111,7 @@ export function CoverageMap({ lat, lng, radiusMeters, deliveryControls = false, 
         )}
       </div>
       <div ref={host} className={styles.mapFrame} hidden={status === "error"}
-        data-loading={status === "loading"} role="region" aria-label={t.modeZone} />
+        data-loading={status === "loading"} role="region" aria-label={pinLabel ?? t.modeZone} />
     </div>
   );
 }
