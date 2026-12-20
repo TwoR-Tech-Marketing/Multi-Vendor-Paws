@@ -1,5 +1,8 @@
 const keys = [
   "suggestionTooLong",
+  "hotel_missing_location",
+  "hotel_missing_times",
+  "hotel_missing_units",
   "walker_home_visit_only",
   "vendor_type_immutable",
   "signup_request_changed",

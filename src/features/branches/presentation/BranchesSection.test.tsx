@@ -72,6 +72,12 @@ describe("BranchesSection", () => {
 });
 
 describe("BranchList", () => {
+  it("limits hotels to one active location without service counts", () => {
+    const html = renderList({ hotel: true, branches: [makeBranch({ serviceCount: 1 })] });
+    expect(html).toContain(en.hotel.location.title);
+    expect(html).not.toContain(en.branches.add);
+    expect(html).not.toContain(en.branches.serviceCountOne);
+  });
   it("shows the empty state and the add button", () => {
     const html = renderList();
     expect(html).toContain(en.branches.emptyTitle);

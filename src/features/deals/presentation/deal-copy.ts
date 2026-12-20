@@ -4,6 +4,21 @@ import { formatEgp } from "@/features/products/domain/currency";
 import type { AppStrings } from "@/shared/i18n/types";
 import type { AppLocale } from "@/shared/preferences/domain/types";
 
+/** Keep the existing deal cards and use the fee basis for stays throughout. */
+export function stayDealStrings(strings: AppStrings): AppStrings {
+  const { deals, hotel } = strings;
+  return {
+    ...strings,
+    deals: {
+      ...deals,
+      branch: { ...deals.branch, ...hotel.fees },
+      fixedFee: hotel.fixedFee,
+      itemsOnlyNote: hotel.feeNote,
+      legacyNote: hotel.feeNote,
+    },
+  };
+}
+
 type SourceKey = keyof AppStrings["deals"]["source"];
 
 const SOURCE_KEYS: Record<BranchDealSource, SourceKey> = {

@@ -31,6 +31,15 @@ function lastCall() {
 }
 
 describe("review mapping", () => {
+  it("uses stay review ids for hotel lists and replies", async () => {
+    const review = { stayId: "stay1", tags: ["safety", "pet_updates", "cleanliness"] };
+    mocks.callableFn.mockResolvedValue({ data: { items: [review], review } });
+    const result = await listMyVendorReviews({ filter: "all" }, true);
+    expect(lastCall()).toEqual({ name: "stay_reviews-listMyVendorReviews", payload: { filter: "all" } });
+    expect(result.items[0]).toMatchObject({ appointmentId: "stay1", tags: review.tags });
+    await replyToReview("stay1", "Thanks", true);
+    expect(lastCall()).toEqual({ name: "stay_reviews-replyToReview", payload: { stayId: "stay1", text: "Thanks" } });
+  });
   it("maps a vendor review and keeps only the first name of the buyer", () => {
     const review = mapVendorReview({ ...RAW_REVIEW, buyerUid: "u1", phone: "010", deletedBy: "admin" });
     expect(review).toEqual({

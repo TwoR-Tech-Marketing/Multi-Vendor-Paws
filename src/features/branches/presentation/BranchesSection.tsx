@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import { LogoutConfirmDialog } from "@/components/ui/LogoutConfirmDialog";
 import { EmptyState } from "@/components/ui/empty-state/EmptyState";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
@@ -36,6 +37,7 @@ type BranchListProps = {
   deals: Record<string, BranchDeal>;
   strings: AppStrings;
   locale: AppLocale;
+  hotel?: boolean;
   readOnly: boolean;
   onAdd: () => void;
   onEdit: (branch: Branch) => void;
@@ -49,6 +51,7 @@ export function BranchList({
   deals,
   strings,
   locale,
+  hotel = false,
   readOnly,
   onAdd,
   onEdit,
@@ -58,16 +61,17 @@ export function BranchList({
   const t = strings.branches;
   const active = branches.filter((b) => b.status === "active");
   const archived = branches.filter((b) => b.status === "archived");
-  const atLimit = active.length >= BRANCH_LIMITS.maxActiveBranches;
+  const atLimit = active.length >= (hotel ? 1 : BRANCH_LIMITS.maxActiveBranches);
 
   const card = (branch: Branch) => (
     <BranchCard
+      hotel={hotel}
       key={branch.branchId}
       branch={branch}
       deal={deals[branch.branchId] ?? null}
       strings={strings}
       locale={locale}
-      readOnly={readOnly}
+      readOnly={readOnly || (hotel && atLimit && branch.status === "archived")}
       onEdit={onEdit}
       onArchive={onArchive}
       onRestore={onRestore}
@@ -78,8 +82,8 @@ export function BranchList({
     <>
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
-          <h2 className={styles.panelTitle}>{t.title}</h2>
-          {!readOnly ? (
+          <h2 className={styles.panelTitle}>{hotel ? strings.hotel.location.title : t.title}</h2>
+          {!readOnly && !(hotel && atLimit) ? (
             <button
               type="button"
               className={styles.primaryButton}
@@ -91,12 +95,12 @@ export function BranchList({
           ) : null}
         </div>
         {readOnly ? <p className={styles.muted}>{t.readOnlyHint}</p> : null}
-        {!readOnly && atLimit ? <p className={styles.muted}>{t.limitReached}</p> : null}
+        {!hotel && !readOnly && atLimit ? <p className={styles.muted}>{t.limitReached}</p> : null}
         {active.length === 0 ? (
           <EmptyState
             headingLevel={3}
             title={t.emptyTitle}
-            description={t.emptyDescription}
+            description={hotel ? strings.vendorTypes.errors.hotel_missing_location : t.emptyDescription}
             action={
               !readOnly && !atLimit ? (
                 <button type="button" className={styles.primaryButton} onClick={onAdd}>
@@ -126,6 +130,7 @@ export function BranchesSection() {
   const { locale } = usePreferences();
   const t = strings.branches;
   const { sessionKind, profile } = usePortalSession();
+  const hotel = isScreenVisible(profile.vendorType, "stays");
   const readOnly = sessionKind === "suspended";
 
   const [isLoading, setIsLoading] = useState(true);
@@ -172,7 +177,7 @@ export function BranchesSection() {
       onDone?.();
       await load();
     } catch (error) {
-      setActionError(branchesErrorMessage(error, strings));
+      setActionError(branchesErrorMessage(error, strings, hotel));
     } finally {
       setIsSaving(false);
     }
@@ -234,6 +239,7 @@ export function BranchesSection() {
         />
       ) : (
         <BranchList
+          hotel={hotel}
           branches={branches}
           deals={deals}
           strings={strings}

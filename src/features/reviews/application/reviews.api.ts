@@ -81,7 +81,7 @@ export function mapVendorReview(value: unknown): VendorReview {
   const firstName = anonymous ? null : asNullableString(buyer.firstName);
   const reply = mapReply(raw.reply);
   return {
-    appointmentId: asString(raw.appointmentId),
+    appointmentId: asString(raw.appointmentId ?? raw.stayId),
     branchId: asString(raw.branchId),
     firstName,
     anonymous: firstName === null,
@@ -108,17 +108,19 @@ export function mapReviewPage(value: unknown): ReviewPage {
   };
 }
 
-export async function listMyVendorReviews(request: ReviewListRequest): Promise<ReviewPage> {
+export async function listMyVendorReviews(request: ReviewListRequest, stays = false): Promise<ReviewPage> {
   const payload: Record<string, unknown> = { filter: request.filter };
   if (request.branchId) payload.branchId = request.branchId;
   if (request.pageSize) payload.pageSize = request.pageSize;
   if (request.cursor) payload.cursor = request.cursor;
-  return mapReviewPage(await invokeReviewCallable(REVIEW_CALLABLES.list, payload));
+  return mapReviewPage(await invokeReviewCallable(stays ? REVIEW_CALLABLES.stayList : REVIEW_CALLABLES.list, payload));
 }
 
 /** Posts the one allowed reply. Throws on invalid text before calling the server. */
-export async function replyToReview(appointmentId: string, text: string): Promise<VendorReview> {
+export async function replyToReview(appointmentId: string, text: string, stays = false): Promise<VendorReview> {
   const input = replySchema.parse({ appointmentId, text });
-  const data = asObject(await invokeReviewCallable(REVIEW_CALLABLES.reply, input));
+  const data = asObject(await (stays
+    ? invokeReviewCallable(REVIEW_CALLABLES.stayReply, { stayId: input.appointmentId, text: input.text })
+    : invokeReviewCallable(REVIEW_CALLABLES.reply, input)));
   return mapVendorReview(data.review);
 }

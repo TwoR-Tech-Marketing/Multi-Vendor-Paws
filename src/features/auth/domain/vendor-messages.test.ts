@@ -3,6 +3,7 @@ import { getStrings } from "@/shared/i18n/get-strings";
 import { resolveRegisterError, signupSubmitError } from "./register-errors";
 
 it.each([
+  "hotel_missing_location", "hotel_missing_units", "hotel_missing_times",
   "walker_home_visit_only",
   "vendor_type_immutable",
   "signup_request_changed",

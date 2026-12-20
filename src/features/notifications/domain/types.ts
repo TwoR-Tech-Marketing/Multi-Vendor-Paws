@@ -8,6 +8,7 @@ export const VENDOR_NOTIFICATION_LINK_TARGETS = [
   "documents",
   "accountStatus",
   "appointment",
+  "stay",
   "review",
 ] as const;
 

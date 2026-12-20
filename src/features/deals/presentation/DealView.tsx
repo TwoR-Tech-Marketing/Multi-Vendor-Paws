@@ -3,6 +3,8 @@ import Link from "next/link";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
 import { Routes } from "@/constants/routes";
+import { stayDealStrings } from "./deal-copy";
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import { hasBranchDeals, hasUpcomingDeal, type VendorDealView } from "@/features/deals/domain/types";
 import { DealBranchesTable } from "@/features/deals/presentation/DealBranchesTable";
 import { DealCurrentCard } from "@/features/deals/presentation/DealCurrentCard";
@@ -39,7 +41,8 @@ function DealLinks({ strings }: { strings: AppStrings }) {
 }
 
 /** Read only deal: today's fee, any upcoming deal and per branch fees. */
-export function DealView({ strings, locale, deal, isLoading, error, onRetry, vendorType }: DealViewProps) {
+export function DealView({ strings: copy, locale, deal, isLoading, error, onRetry, vendorType }: DealViewProps) {
+  const strings = isScreenVisible(deal?.vendorType ?? vendorType, "stays") ? stayDealStrings(copy) : copy;
   const t = strings.deals;
   if (isLoading) {
     return (

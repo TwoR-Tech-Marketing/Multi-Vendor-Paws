@@ -4,7 +4,7 @@
  * `reviews.tags.<id>`. Buyer identity is a first name or anonymous only.
  */
 
-export const REVIEW_CATEGORY_SETS = ["clinic", "groomer", "walker", "trainer"] as const;
+export const REVIEW_CATEGORY_SETS = ["clinic", "groomer", "walker", "trainer", "hotel"] as const;
 
 export type ReviewCategorySet = (typeof REVIEW_CATEGORY_SETS)[number];
 
@@ -20,6 +20,7 @@ export const REVIEW_CATEGORY_IDS = [
 export type ReviewCategoryId = (typeof REVIEW_CATEGORY_IDS)[number];
 
 export const REVIEW_TAG_IDS = [
+  "cleanliness", "safety", "pet_updates",
   "friendly_doctor",
   "clean_clinic",
   "long_waiting_time",
@@ -35,6 +36,7 @@ export type ReviewTagId = (typeof REVIEW_TAG_IDS)[number];
 
 /** The three categories of each set, in display order. */
 export const CATEGORIES_BY_SET: Record<ReviewCategorySet, readonly ReviewCategoryId[]> = {
+  hotel: ["cleanliness", "care", "communication"],
   walker: ["punctuality", "care", "communication"],
   trainer: ["results", "patience", "communication"],
   clinic: ["cleanliness", "waiting_time", "doctor_efficiency"],

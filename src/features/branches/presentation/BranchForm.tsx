@@ -48,7 +48,7 @@ export function initialBranchValues(branch?: Branch | null, homeVisitOnly = fals
 
 export function BranchForm({ vendorType, branch, isSaving, serverError, onSubmit, onCancel }: BranchFormProps) {
   const strings = useStrings();
-  const { homeVisitOnly } = getProviderConfig(vendorType);
+  const { homeVisitOnly, screens } = getProviderConfig(vendorType);
   const t = strings.branches;
   const [values, setValues] = useState<BranchFormValues>(() => initialBranchValues(branch, homeVisitOnly));
   const [errors, setErrors] = useState<Partial<Record<BranchFormField, true>>>({});
@@ -182,7 +182,7 @@ export function BranchForm({ vendorType, branch, isSaving, serverError, onSubmit
         {fieldError("location")}
       </div>
 
-      {!homeVisitOnly && <label className={styles.checkboxRow}>
+      {screens.stays !== "visible" && !homeVisitOnly && <label className={styles.checkboxRow}>
         <input
           type="checkbox"
           checked={values.homeVisitEnabled}
@@ -191,7 +191,7 @@ export function BranchForm({ vendorType, branch, isSaving, serverError, onSubmit
         <span>{t.fields.homeVisit}</span>
       </label>}
 
-      {values.homeVisitEnabled ? (
+      {screens.stays !== "visible" && values.homeVisitEnabled ? (
         <div className={styles.fieldGrid}>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="branch-home-fee">

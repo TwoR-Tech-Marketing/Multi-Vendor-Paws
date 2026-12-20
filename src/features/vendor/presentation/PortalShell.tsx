@@ -1,5 +1,6 @@
 "use client";
 
+import { usePortalSession } from "./PortalSessionContext";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
@@ -22,7 +23,8 @@ export function PortalShell({ children }: PortalShellProps) {
   const canGoBack = usePortalCanGoBack();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const pageMeta = resolvePortalPageMeta(pathname, strings);
+  const { profile } = usePortalSession();
+  const pageMeta = resolvePortalPageMeta(pathname, strings, profile.vendorType);
 
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const openDrawer = useCallback(() => setIsDrawerOpen(true), []);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { stayDealStrings } from "@/features/deals/presentation/deal-copy";
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import { Routes } from "@/constants/routes";
 import type { Branch, BranchDeal } from "@/features/branches/domain/types";
@@ -14,6 +15,7 @@ type BranchCardProps = {
   deal: BranchDeal | null;
   strings: AppStrings;
   locale: AppLocale;
+  hotel?: boolean;
   readOnly: boolean;
   onEdit: (branch: Branch) => void;
   onArchive: (branch: Branch) => void;
@@ -25,6 +27,7 @@ export function BranchCard({
   deal,
   strings,
   locale,
+  hotel,
   readOnly,
   onEdit,
   onArchive,
@@ -48,7 +51,7 @@ export function BranchCard({
       <p className={styles.cardLine} title={branch.address}>
         {branch.address}
       </p>
-      <div className={styles.badgeRow}>
+      {!hotel && <div className={styles.badgeRow}>
         <StatusBadge
           tone="neutral"
           label={
@@ -58,10 +61,10 @@ export function BranchCard({
           }
         />
         {branch.homeVisit.enabled ? <StatusBadge tone="success" label={t.homeVisitBadge} /> : null}
-      </div>
+      </div>}
       {deal ? (
         <p className={styles.cardLine}>
-          {strings.deals.branch.source[deal.source]}: {formatDealTerms(deal, strings, locale)}
+          {strings.deals.branch.source[deal.source]}: {formatDealTerms(deal, hotel ? stayDealStrings(strings) : strings, locale)}
         </p>
       ) : null}
       <div className={styles.actions}>

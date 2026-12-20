@@ -30,6 +30,10 @@ export const Routes = {
       `/branches/${encodeURIComponent(branchId)}/availability`,
     coupons: "/coupons",
     couponDetail: (couponId: string) => `/coupons/${encodeURIComponent(couponId)}`,
+    stayUnits: (id: string) => `/branches/${encodeURIComponent(id)}/units`,
+    stayCalendar: (id: string) => `/branches/${encodeURIComponent(id)}/nights`,
+    stays: "/stays",
+    stayDetail: (id: string) => `/stays/${encodeURIComponent(id)}`,
     appointments: "/appointments",
     appointmentDetail: (appointmentId: string) =>
       `/appointments/${encodeURIComponent(appointmentId)}`,

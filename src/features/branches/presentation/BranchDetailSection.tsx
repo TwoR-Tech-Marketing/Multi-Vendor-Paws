@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { stayDealStrings } from "@/features/deals/presentation/deal-copy";
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
@@ -60,6 +62,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
   const { locale } = usePreferences();
   const { sessionKind, user, profile } = usePortalSession();
   const t = strings.branches;
+  const hotel = isScreenVisible(profile.vendorType, "stayUnits");
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<LoadErrorView | null>(null);
@@ -112,7 +115,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
       onDone?.();
       await load();
     } catch (error) {
-      setActionError(branchesErrorMessage(error, strings));
+      setActionError(branchesErrorMessage(error, strings, hotel));
     } finally {
       setIsSaving(false);
     }
@@ -130,7 +133,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
           ? await updateService(branchId, current.service.serviceId, payload)
           : await createService(branchId, payload);
     } catch (error) {
-      setActionError(branchesErrorMessage(error, strings));
+      setActionError(branchesErrorMessage(error, strings, hotel));
       setIsSaving(false);
       return;
     }
@@ -273,7 +276,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
           <p className={styles.cardLine}>
             <bdi dir="ltr">{branch.phone}</bdi>
           </p>
-          {branch.homeVisit.enabled ? (
+          {!hotel && branch.homeVisit.enabled ? (
             <div className={styles.badgeRow}>
               <StatusBadge tone="success" label={t.homeVisitBadge} />
             </div>
@@ -325,8 +328,20 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
         </section>
       )}
 
-      {deal ? <BranchDealCard deal={deal} strings={strings} locale={locale} /> : null}
+      {deal && <BranchDealCard deal={deal} strings={hotel ? stayDealStrings(strings) : strings} locale={locale} />}
 
+      {hotel ? (
+        !archived && <section className={styles.panel}>
+          <div className={styles.actions}>
+            <Link className={styles.primaryButton} href={Routes.vendor.stayUnits(branchId)}>
+              {strings.hotel.setup.title}
+            </Link>
+            <Link className={styles.linkButton} href={Routes.vendor.stayCalendar(branchId)}>
+              {strings.hotel.calendar.title}
+            </Link>
+          </div>
+        </section>
+      ) : <>
       {panel?.kind === "newService" || panel?.kind === "editService" ? (
         <ServiceForm
           key={panel.kind === "editService" ? panel.service.serviceId : "new"}
@@ -404,6 +419,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
         onClose={() => setDupOpen(false)}
       />
 
+      </>}
       <LogoutConfirmDialog
         open={confirm !== null}
         title={confirm?.kind === "service" ? strings.services.archive : t.archive}

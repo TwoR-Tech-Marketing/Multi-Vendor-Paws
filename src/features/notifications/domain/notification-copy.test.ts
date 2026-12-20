@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { resolveNotificationHref } from "./notification-link";
 import { resolveNotificationCopy } from "@/features/notifications/domain/notification-copy";
 import type { VendorNotification } from "@/features/notifications/domain/types";
 import { formatEgp } from "@/features/products/domain/currency";
@@ -21,6 +22,20 @@ function payout(amount: number): VendorNotification {
     createdAt: new Date(0),
   };
 }
+
+it.each(["stay_new", "stay_cancelled", "stay_arrivals_tomorrow", "stay_no_show_late",
+  "stay_no_show_review", "stay_no_show_resolved", "refund_recorded"])("localizes %s and scopes links", type => {
+  const link = { target: "stay", id: "abc123456" } as const;
+  const item = { ...payout(1), type, link, params: { checkInDate: "2026-12-20", checkOutDate: "2026-12-22",
+    nights: 2, count: 2, outcome: "confirmed" } };
+  const english = resolveNotificationCopy(item, en);
+  const arabic = resolveNotificationCopy(item, ar, "ar");
+  expect(english.title).not.toEqual(arabic.title);
+  expect(english.body).not.toMatch(/2026-12|\{|\}/);
+  expect(arabic.body).toContain(type === "stay_arrivals_tomorrow" ? "2" : "#ABC12345");
+  expect(resolveNotificationHref(link, "hotel")).toBe("/stays/abc123456");
+  expect(resolveNotificationHref(link, "clinic")).toBeNull();
+});
 
 describe("resolveNotificationCopy payout_recorded", () => {
   it("formats the payout amount in EGP in both languages", () => {

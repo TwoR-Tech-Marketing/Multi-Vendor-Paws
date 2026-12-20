@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { makeReview } from "@/features/reviews/presentation/test-fixtures";
 import { getStrings } from "@/shared/i18n/get-strings";
 
+vi.mock("@/features/vendor/presentation/PortalSessionContext", () => ({
+  usePortalSession: () => ({ profile: { vendorType: "clinic" } }),
+}));
 vi.mock("@/shared/preferences/PreferencesContext", async () => {
   const { getStrings: load } = await import("@/shared/i18n/get-strings");
   return { useStrings: () => load("en"), usePreferences: () => ({ locale: "en", dir: "ltr" }) };

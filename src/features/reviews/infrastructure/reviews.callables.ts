@@ -2,6 +2,8 @@ import { invokeCallable } from "@/lib/callable";
 
 /** Provider callables of the `appointment_reviews` export group. */
 export const REVIEW_CALLABLES = {
+  stayList: "stay_reviews-listMyVendorReviews",
+  stayReply: "stay_reviews-replyToReview",
   list: "appointment_reviews-listMyVendorReviews",
   reply: "appointment_reviews-replyToReview",
 } as const;

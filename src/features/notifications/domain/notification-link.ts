@@ -17,6 +17,9 @@ export function resolveNotificationHref(
       return link.id ? Routes.vendor.orderDetail(link.id) : Routes.vendor.orders;
     case "products":
       return isScreenVisible(vendorType, "products") ? Routes.vendor.products : null;
+    case "stay":
+      if (!isScreenVisible(vendorType, "stays")) return null;
+      return link.id ? Routes.vendor.stayDetail(link.id) : Routes.vendor.stays;
     case "appointment":
       if (!isScreenVisible(vendorType, "appointments")) return null;
       return link.id ? Routes.vendor.appointmentDetail(link.id) : Routes.vendor.appointments;

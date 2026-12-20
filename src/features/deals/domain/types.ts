@@ -53,7 +53,7 @@ export type VendorDealView = {
 };
 
 /** Vendor types whose deal can differ per branch. */
-const BRANCH_VENDOR_TYPES = new Set(["clinic", "groomer"]);
+const BRANCH_VENDOR_TYPES = new Set(["clinic", "groomer", "hotel"]);
 
 export function hasBranchDeals(vendorType: string): boolean {
   return BRANCH_VENDOR_TYPES.has(vendorType);

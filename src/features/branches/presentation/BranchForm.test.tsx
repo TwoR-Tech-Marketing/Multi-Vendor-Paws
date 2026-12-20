@@ -22,6 +22,13 @@ const ar = getStrings("ar");
 const noop = () => {};
 
 describe("BranchForm", () => {
+  it("keeps the map and hides home visits for hotels", () => {
+    const html = renderToStaticMarkup(
+      <BranchForm vendorType="hotel" isSaving={false} serverError={null} onSubmit={noop} onCancel={noop} />,
+    );
+    expect(html).toContain(en.branches.fields.location);
+    expect(html).not.toContain(en.branches.fields.homeVisit);
+  });
   it("renders the add form with every field label, the map and Cairo default", () => {
     const html = renderToStaticMarkup(
       <BranchForm isSaving={false} serverError={null} onSubmit={noop} onCancel={noop} />,

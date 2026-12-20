@@ -18,8 +18,9 @@ export function formatDealTerms(deal: DealTerms, strings: AppStrings, locale: Ap
 }
 
 /** Localized copy for any branches callable error. Never the raw message. */
-export function branchesErrorMessage(error: unknown, strings: AppStrings): string {
+export function branchesErrorMessage(error: unknown, strings: AppStrings, hotel = false): string {
   const key = mapBranchesError(error);
+  if (hotel && key === "limit") return strings.hotel.locationLimit;
   return key === "generic" ? strings.errors.generic : strings.errors.branches[key];
 }
 

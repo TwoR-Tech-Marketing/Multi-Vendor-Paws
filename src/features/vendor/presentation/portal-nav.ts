@@ -17,6 +17,7 @@ export type PortalNavId =
   | "branches"
   | "coupons"
   | "telehealth"
+  | "stays"
   | "appointments";
 
 export type PortalNavItem = {
@@ -57,6 +58,11 @@ const NAV_TARGETS: Partial<Record<VendorScreenKey, NavTarget>> = {
     href: Routes.vendor.branches,
     icon: portalNavAssets.navBranches,
     label: (s) => s.nav.branches,
+  },
+  stays: {
+    href: Routes.vendor.stays,
+    icon: portalNavAssets.navAppointments,
+    label: (s) => s.hotel.stays.title,
   },
   appointments: {
     href: Routes.vendor.appointments,
@@ -107,7 +113,8 @@ export function getPortalSidebarNavItems(
       {
         id,
         href: comingSoon ? null : target.href,
-        label: id === "branches" && config.homeVisitOnly ? strings.nav.serviceArea : target.label(strings),
+        label: id === "branches" && config.screens.stays === "visible" ? strings.hotel.location.title
+          : id === "branches" && config.homeVisitOnly ? strings.nav.serviceArea : target.label(strings),
         icon: target.icon,
         requiresActiveAccount: config.requiresActive.includes(id),
         comingSoon,
@@ -133,6 +140,7 @@ export function getPortalPageMeta(strings: AppStrings): Record<PortalNavId, Port
     branches: strings.pages.branches,
     coupons: strings.pages.coupons,
     telehealth: strings.pages.telehealth,
+    stays: strings.hotel.stays,
     appointments: strings.pages.appointments,
   };
 }
@@ -147,6 +155,7 @@ export function resolvePortalNavId(pathname: string): PortalNavId {
   if (pathname.startsWith(Routes.vendor.branches)) return "branches";
   if (pathname.startsWith(Routes.vendor.coupons)) return "coupons";
   if (pathname.startsWith(Routes.vendor.telehealth)) return "telehealth";
+  if (pathname.startsWith(Routes.vendor.stays)) return "stays";
   if (pathname.startsWith(Routes.vendor.appointments)) return "appointments";
   return "dashboard";
 }
@@ -159,8 +168,17 @@ const COUPON_DETAIL_PATH = /^\/coupons\/[^/]+\/?$/;
 const TELEHEALTH_CHAT_PATH = /^\/telehealth\/[^/]+\/?$/;
 const APPOINTMENT_DETAIL_PATH = /^\/appointments\/[^/]+\/?$/;
 
-export function resolvePortalPageMeta(pathname: string, strings: AppStrings): PortalPageMeta {
+export function resolvePortalPageMeta(pathname: string, strings: AppStrings, vendorType?: string): PortalPageMeta {
   const normalizedPath = pathname.replace(/\/$/, "") || "/";
+
+  if (getProviderConfig(vendorType).screens.stays === "visible") {
+    if (normalizedPath.startsWith(Routes.vendor.branches)) {
+      if (/^\/branches\/[^/]+\/units$/.test(normalizedPath)) return strings.hotel.setup;
+      if (/^\/branches\/[^/]+\/nights$/.test(normalizedPath)) return strings.hotel.calendar;
+      return strings.hotel.location;
+    }
+    if (normalizedPath.startsWith(Routes.vendor.stays + "/")) return strings.hotel.detail;
+  }
 
   if (normalizedPath === Routes.vendor.coverage) {
     return {

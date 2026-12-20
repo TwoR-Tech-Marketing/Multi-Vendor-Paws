@@ -4,8 +4,9 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { Routes } from "@/constants/routes";
+import { ActiveVendorGuard } from "./ActiveVendorGuard";
 import {
-  isScreenVisible,
+  getProviderConfig,
   type VendorScreenKey,
 } from "@/features/vendor/domain/vendor-type-config";
 import { PortalContentSkeleton } from "@/features/vendor/presentation/PortalContentSkeleton";
@@ -22,8 +23,9 @@ type VendorScreenGuardProps = {
  */
 export function VendorScreenGuard({ screen, children }: VendorScreenGuardProps) {
   const router = useRouter();
-  const { profile } = usePortalSession();
-  const allowed = isScreenVisible(profile.vendorType, screen);
+  const { profile, sessionKind } = usePortalSession();
+  const config = getProviderConfig(profile.vendorType);
+  const allowed = config.screens[screen] === "visible";
 
   useEffect(() => {
     if (!allowed) {
@@ -35,5 +37,9 @@ export function VendorScreenGuard({ screen, children }: VendorScreenGuardProps) 
     return <PortalContentSkeleton />;
   }
 
+  const suspendedCheckout = screen === "stays" && sessionKind === "suspended";
+  if (config.screens.stays === "visible" && config.requiresActive.includes(screen) && !suspendedCheckout) {
+    return <ActiveVendorGuard>{children}</ActiveVendorGuard>;
+  }
   return children;
 }

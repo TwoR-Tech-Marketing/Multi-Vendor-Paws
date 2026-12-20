@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
+import { HotelOverview } from "@/features/hotel/presentation/HotelOverview";
 import { ProviderDashboardSection } from "@/features/provider-dashboard/presentation/ProviderDashboardSection";
 import { MissingCoverageBanner } from "@/features/coverage/presentation/MissingCoverageBanner";
 import { fetchDashboardStatsFromApi } from "@/features/financials/application/earnings.api";
@@ -61,7 +62,8 @@ export function DashboardSection() {
         totalSales={totalSales}
         locale={locale}
       />
-      {isScreenVisible(profile.vendorType, "reviews") ? <ProviderDashboardSection vendorType={profile.vendorType} /> : null}
+      {isScreenVisible(profile.vendorType, "stays") ? <HotelOverview /> :
+        isScreenVisible(profile.vendorType, "reviews") ? <ProviderDashboardSection vendorType={profile.vendorType} /> : null}
     </section>
   );
 }

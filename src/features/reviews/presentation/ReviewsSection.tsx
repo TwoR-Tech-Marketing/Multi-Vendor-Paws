@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
+import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import { listBranches } from "@/features/branches/application/branches.api";
 import { listMyVendorReviews, replyToReview } from "@/features/reviews/application/reviews.api";
 import { mapReviewError } from "@/features/reviews/domain/errors";
@@ -32,6 +34,7 @@ export function ReviewsSection() {
   const strings = useStrings();
   const { locale } = usePreferences();
   const t = strings.reviews;
+  const stays = isScreenVisible(usePortalSession().profile.vendorType, "stays");
 
   const [query, setQuery] = useState<Query>({ filter: "all", branchId: "" });
   const [branches, setBranches] = useState<ReviewBranchOption[]>([]);
@@ -54,7 +57,7 @@ export function ReviewsSection() {
           filter: current.filter,
           branchId: current.branchId || undefined,
           pageSize: REVIEW_LIMITS.pageSize,
-        });
+        }, stays);
         if (id !== requestRef.current) return;
         setList(page);
         setError(null);
@@ -64,7 +67,7 @@ export function ReviewsSection() {
         if (id === requestRef.current) setIsListLoading(false);
       }
     },
-    [strings, t.loadError],
+    [strings, t.loadError, stays],
   );
 
   useEffect(() => {
@@ -96,7 +99,7 @@ export function ReviewsSection() {
         branchId: query.branchId || undefined,
         pageSize: REVIEW_LIMITS.pageSize,
         cursor: list.nextCursor,
-      });
+      }, stays);
       if (id !== requestRef.current) return;
       setList((prev) => ({ items: [...(prev?.items ?? []), ...page.items], nextCursor: page.nextCursor }));
     } catch (loadError) {
@@ -111,7 +114,7 @@ export function ReviewsSection() {
     setIsReplying(true);
     setReplyError(null);
     try {
-      const updated = await replyToReview(replyTarget.appointmentId, text);
+      const updated = await replyToReview(replyTarget.appointmentId, text, stays);
       setList((prev) =>
         prev ? { ...prev, items: applyReply(prev.items, replyTarget.appointmentId, updated, text) } : prev,
       );
