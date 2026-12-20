@@ -29,10 +29,10 @@ describe("VendorTypePicker", () => {
         <VendorTypePicker strings={en} value="store" signupTypes={types} onChange={noop} />,
       );
       for (const type of ["store", "clinic", "groomer", "doctor"]) expect(html).toContain(`value="${type}"`);
-      for (const type of ["walker", "trainer", "other"]) {
+      for (const type of ["walker", "trainer", "other", "hotel"]) {
         expect(html.includes(`value="${type}"`)).toBe(types.includes(type));
       }
-      expect(html).not.toContain('value="hotel"');
+      expect(html).not.toContain('value="unknown"');
     },
   );
 

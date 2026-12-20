@@ -48,7 +48,7 @@ describe("RejectedReapplyForm", () => {
 
   it("selects no type when the stored type is unknown", () => {
     const html = renderToStaticMarkup(
-      <RejectedReapplyForm profile={{ ...profile, vendorType: "hotel" }} />,
+      <RejectedReapplyForm profile={{ ...profile, vendorType: "future" }} />,
     );
     expect(html).not.toContain('checked=""');
     expect(html).toContain(en.vendorTypes.unknown.fields.storeName);

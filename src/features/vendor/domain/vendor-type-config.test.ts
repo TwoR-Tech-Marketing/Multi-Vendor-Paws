@@ -28,14 +28,18 @@ const CANONICAL = {
     walker: ["dashboard", "branches", "appointments", "earnings", "settings"],
     trainer: ["dashboard", "branches", "appointments", "earnings", "settings"],
     other: ["dashboard", "branches", "appointments", "earnings", "settings"],
+    hotel: ["dashboard", "branches", "stays", "earnings", "settings"],
     doctor: ["dashboard", "telehealth", "earnings", "settings"],
   },
   screens: {
-    products: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "hidden" },
-    orders: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "hidden" },
-    coverage: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "hidden" },
-    branches: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
-    services: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
+    ...Object.fromEntries(["stayUnits", "stayCalendar", "stays"].map(key => [
+      key, Object.fromEntries(VENDOR_TYPES.map(type => [type, type === "hotel" ? "visible" : "hidden"])),
+    ])),
+    products: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", hotel: "hidden", doctor: "hidden" },
+    orders: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", hotel: "hidden", doctor: "hidden" },
+    coverage: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", hotel: "hidden", doctor: "hidden" },
+    branches: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", hotel: "visible", doctor: "hidden" },
+    services: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", hotel: "hidden", doctor: "hidden" },
     appointments: {
       store: "hidden",
       clinic: "visible",
@@ -43,12 +47,12 @@ const CANONICAL = {
       walker: "visible",
       trainer: "visible",
       other: "visible",
-      doctor: "hidden",
+      hotel: "hidden", doctor: "hidden",
     },
-    availability: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
-    reviews: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
-    telehealth: { store: "hidden", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "visible" },
-    coupons: { store: "visible", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
+    availability: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", hotel: "hidden", doctor: "hidden" },
+    reviews: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", hotel: "visible", doctor: "hidden" },
+    telehealth: { store: "hidden", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", hotel: "hidden", doctor: "visible" },
+    coupons: { store: "visible", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", hotel: "visible", doctor: "hidden" },
   } as Record<string, Record<string, ScreenState>>,
   requiresActive: {
     store: ["products", "orders", "earnings", "coupons"],
@@ -57,11 +61,12 @@ const CANONICAL = {
     walker: ["appointments", "reviews", "earnings", "coupons"],
     trainer: ["appointments", "reviews", "earnings", "coupons"],
     other: ["appointments", "reviews", "earnings", "coupons"],
+    hotel: ["branches", "stayUnits", "stayCalendar", "stays", "reviews", "earnings"],
     doctor: ["earnings"],
   },
-  requiresDeliveryCoverage: { store: true, clinic: false, groomer: false, walker: false, trainer: false, other: false, doctor: false },
-  supportsHomeVisit: { store: false, clinic: true, groomer: true, walker: true, trainer: true, other: true, doctor: false },
-  reviewCategorySet: { store: null, clinic: "clinic", groomer: "groomer", walker: "walker", trainer: "trainer", other: null, doctor: null },
+  requiresDeliveryCoverage: { store: true, clinic: false, groomer: false, walker: false, trainer: false, other: false, hotel: false, doctor: false },
+  supportsHomeVisit: { store: false, clinic: true, groomer: true, walker: true, trainer: true, other: true, hotel: false, doctor: false },
+  reviewCategorySet: { store: null, clinic: "clinic", groomer: "groomer", walker: "walker", trainer: "trainer", other: null, hotel: "hotel", doctor: null },
   providerFields: {
     store: [],
     clinic: ["education", "experience", "photoUrls"],
@@ -69,6 +74,7 @@ const CANONICAL = {
     walker: ["photoUrls"],
     trainer: ["experience", "photoUrls"],
     other: ["photoUrls"],
+    hotel: ["photoUrls"],
     doctor: ["specialty"],
   },
 } as const;
@@ -106,7 +112,7 @@ describe("vendor type config", () => {
     expect(getProviderConfig(null).type).toBe("store");
     expect(getProviderConfig("").type).toBe("store");
 
-    const unknown = getProviderConfig("hotel");
+    const unknown = getProviderConfig("future");
     expect(unknown.type).toBe("unknown");
     expect(unknown.nav).toEqual(["dashboard", "settings"]);
     for (const key of VENDOR_SCREEN_KEYS) {

@@ -91,6 +91,12 @@ beforeEach(() => {
   state.vendorType = "clinic";
 });
 
+it("labels hotel fees per stay and omits delivery wording", () => {
+  const html = render({ deal: view({ vendorType: "hotel", branches: [branch()] }) });
+  expect(html).toContain("20.00 EGP per stay");
+  expect(html).not.toContain(en.deals.itemsOnlyNote);
+});
+
 describe("DealSection", () => {
   it("starts with the shimmer skeleton, not a spinner", () => {
     const html = renderToStaticMarkup(<DealSection />);

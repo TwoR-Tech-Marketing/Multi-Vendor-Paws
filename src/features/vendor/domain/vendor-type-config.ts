@@ -6,7 +6,7 @@
 
 export const BASE_VENDOR_TYPES = ["store", "clinic", "groomer", "doctor"] as const;
 
-export const VENDOR_TYPES = [...BASE_VENDOR_TYPES, "walker", "trainer", "other"] as const;
+export const VENDOR_TYPES = [...BASE_VENDOR_TYPES, "walker", "trainer", "other", "hotel"] as const;
 
 export type VendorType = (typeof VENDOR_TYPES)[number];
 
@@ -27,6 +27,9 @@ export const VENDOR_SCREEN_KEYS = [
   "reviews",
   "telehealth",
   "coupons",
+  "stayUnits",
+  "stayCalendar",
+  "stays",
 ] as const;
 
 export type VendorScreenKey = (typeof VENDOR_SCREEN_KEYS)[number];
@@ -49,7 +52,7 @@ export type ProviderConfig = {
   requiresDeliveryCoverage: boolean;
   supportsHomeVisit: boolean;
   homeVisitOnly?: boolean;
-  reviewCategorySet: "clinic" | "groomer" | "walker" | "trainer" | null;
+  reviewCategorySet: "clinic" | "groomer" | "walker" | "trainer" | "hotel" | null;
   providerFields: ProviderField[];
 };
 
@@ -137,6 +140,25 @@ const PROVIDER_CONFIGS: Record<VendorType, ProviderConfig> = {
   walker: serviceProvider("walker"),
   trainer: serviceProvider("trainer"),
   other: serviceProvider("other"),
+  hotel: {
+    type: "hotel",
+    labelKey: "vendorTypes.hotel.label",
+    fieldLabelKeys: fieldLabelKeys("hotel"),
+    nav: ["dashboard", "branches", "stays", "earnings", "settings"],
+    screens: buildScreens({
+      branches: "visible",
+      stayUnits: "visible",
+      stayCalendar: "visible",
+      stays: "visible",
+      reviews: "visible",
+      coupons: "visible",
+    }),
+    requiresActive: ["branches", "stayUnits", "stayCalendar", "stays", "reviews", "earnings"],
+    requiresDeliveryCoverage: false,
+    supportsHomeVisit: false,
+    reviewCategorySet: "hotel",
+    providerFields: ["photoUrls"],
+  },
   doctor: {
     type: "doctor",
     labelKey: "vendorTypes.doctor.label",

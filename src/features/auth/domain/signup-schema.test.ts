@@ -8,6 +8,9 @@ import {
 const base = { storeName: "Happy Tails", storeDescription: "Pet care" };
 
 describe("signupBusinessSchema", () => {
+  it("accepts hotel business details without a service category", () => {
+    expect(firstSignupBusinessError({ ...base, vendorType: "hotel" })).toBeNull();
+  });
   it("accepts a store with no provider fields", () => {
     expect(signupBusinessSchema.parse({ ...base, vendorType: "store" })).toEqual({
       ...base,
@@ -105,7 +108,7 @@ describe("signupBusinessSchema", () => {
   });
 
   it("refuses unknown types and missing names", () => {
-    expect(firstSignupBusinessError({ ...base, vendorType: "hotel" })).not.toBe(null);
+    expect(firstSignupBusinessError({ ...base, vendorType: "future" })).not.toBe(null);
     expect(firstSignupBusinessError({ ...base, vendorType: "store", storeName: " " })).toBe(
       "nameRequired",
     );

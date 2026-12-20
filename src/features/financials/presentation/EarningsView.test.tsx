@@ -54,6 +54,13 @@ function render(overrides: Partial<EarningsViewProps> = {}): string {
 }
 
 describe("EarningsView", () => {
+  it("links hotel sales to the stay in Arabic", () => {
+    const entries = [entry({ entryId: "sale_stay_abcde12345", vendorOrderId: null })];
+    const html = render({ entries, strings: ar, locale: "ar", vendorType: "hotel" });
+    expect(html).toContain("إقامة فندقية #ABCDE123");
+    expect(html).toContain("/stays/abcde12345");
+    expect(render({ entries })).not.toContain("/stays/");
+  });
   it("renders the shimmer skeleton on first load, not a spinner", () => {
     const html = render({ isLoading: true });
     expect(html).toContain('aria-busy="true"');

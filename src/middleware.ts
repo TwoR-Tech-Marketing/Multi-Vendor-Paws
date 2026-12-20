@@ -15,6 +15,7 @@ const PORTAL_PATHS = [
   Routes.vendor.branches,
   Routes.vendor.coupons,
   Routes.vendor.telehealth,
+  Routes.vendor.stays,
   Routes.vendor.appointments,
   Routes.vendor.reviews,
 ] as const;
@@ -66,6 +67,7 @@ export const config = {
     "/branches/:path*",
     "/coupons/:path*",
     "/telehealth/:path*",
+    "/stays/:path*",
     "/appointments/:path*",
     "/reviews/:path*",
     "/login",

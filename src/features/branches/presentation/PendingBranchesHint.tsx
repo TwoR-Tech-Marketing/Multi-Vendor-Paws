@@ -14,7 +14,7 @@ export function PendingBranchesHint({ showLink = false }: { showLink?: boolean }
   const strings = useStrings();
   const { profile, sessionKind } = usePortalSession();
   const applying = sessionKind === "pending" || sessionKind === "rejected";
-  if (!applying || !isScreenVisible(profile.vendorType, "branches")) return null;
+  if (!applying || isScreenVisible(profile.vendorType, "stays") || !isScreenVisible(profile.vendorType, "branches")) return null;
 
   return (
     <div className={styles.hint} role="status">

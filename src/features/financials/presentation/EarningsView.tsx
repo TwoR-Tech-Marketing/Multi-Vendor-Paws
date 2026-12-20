@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import type { LoadErrorView } from "@/components/ui/error-state/load-error";
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import { Routes } from "@/constants/routes";
 import type {
   EarningsEntryFilter,
@@ -66,12 +67,13 @@ function SummaryCard({ label, piastres, locale, highlight }: SummaryCardProps) {
 }
 
 type EntriesTableProps = {
+  stays: boolean;
   strings: AppStrings;
   locale: AppLocale;
   entries: VendorEarningsEntry[];
 };
 
-function EntriesTable({ strings, locale, entries }: EntriesTableProps) {
+function EntriesTable({ stays, strings, locale, entries }: EntriesTableProps) {
   return (
     <div className={styles.tableWrap}>
       <table className={styles.dataTable}>
@@ -91,7 +93,11 @@ function EntriesTable({ strings, locale, entries }: EntriesTableProps) {
               <td className={styles.dateCell}>{formatDateTime(entry.createdAt, locale)}</td>
               <td>{strings.earnings.typeLabels[entry.type]}</td>
               <td className={styles.nameCell}>
-                {entry.vendorOrderId ? (
+                {stays && entry.entryId.startsWith("sale_stay_") ? (
+                  <Link href={Routes.vendor.stayDetail(entry.entryId.slice(10))}>
+                    {strings.hotel.sale.replace("{stayNumber}", "#" + entry.entryId.slice(10, 18).toUpperCase())}
+                  </Link>
+                ) : entry.vendorOrderId ? (
                   <Link
                     href={Routes.vendor.orderDetail(entry.vendorOrderId)}
                     className={styles.orderLink}
@@ -139,7 +145,7 @@ function LedgerBody(props: EarningsViewProps) {
   }
   return (
     <>
-      <EntriesTable strings={strings} locale={locale} entries={entries} />
+      <EntriesTable stays={isScreenVisible(props.vendorType, "stays")} strings={strings} locale={locale} entries={entries} />
       {paged && props.hasMore ? (
         <div className={styles.loadMoreRow}>
           <button

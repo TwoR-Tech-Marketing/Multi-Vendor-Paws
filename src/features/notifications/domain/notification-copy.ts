@@ -9,6 +9,12 @@ type NotificationTypeCopy = AppStrings["notifications"]["types"];
 type TypeKey = keyof NotificationTypeCopy;
 
 const TYPE_TO_KEY: Record<string, TypeKey> = {
+  stay_new: "stay_new",
+  stay_cancelled: "stay_cancelled",
+  stay_arrivals_tomorrow: "stay_arrivals_tomorrow",
+  stay_no_show_late: "stay_no_show_late",
+  stay_no_show_review: "stay_no_show_review",
+  stay_no_show_resolved: "stay_no_show_resolved",
   order_new: "orderNew",
   order_hold: "orderHold",
   order_released: "orderReleased",
@@ -40,6 +46,7 @@ function refundTypeKey(params: VendorNotification["params"]): TypeKey {
 }
 
 function typeKeyFor(notification: VendorNotification): TypeKey | undefined {
+  if (notification.type === "refund_recorded" && notification.link?.target === "stay") return "stayRefund";
   if (notification.type === "refund_recorded") return refundTypeKey(notification.params);
   if (notification.type === "account_deletion_deferred" && notification.params.direction === "owed") {
     return "accountDeletionDeferredOwed";
@@ -71,7 +78,15 @@ function paramsForDisplay(
     if (out.date && isIsoDate(out.date)) out.date = formatDayLabel(out.date, locale);
     if (out.time) out.time = formatTime12(out.time, strings.availability);
   }
-  if (notification.type === "appointment_no_show_resolved") {
+  if (notification.type.startsWith("stay_")) {
+    for (const key of ["checkInDate", "checkOutDate"]) {
+      if (out[key] && isIsoDate(out[key])) out[key] = formatDayLabel(out[key], locale);
+    }
+  }
+  if (!out.stayNumber && notification.link?.target === "stay" && notification.link.id) {
+    out.stayNumber = "#" + notification.link.id.slice(0, 8).toUpperCase();
+  }
+  if (notification.type === "appointment_no_show_resolved" || notification.type === "stay_no_show_resolved") {
     const outcomes = strings.notifications.noShowOutcome;
     if (outcome === "confirmed" || outcome === "overturned") out.outcome = outcomes[outcome];
     else delete out.outcome;

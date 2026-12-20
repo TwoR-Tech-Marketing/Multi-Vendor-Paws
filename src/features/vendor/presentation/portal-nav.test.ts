@@ -10,6 +10,15 @@ import { getStrings } from "@/shared/i18n/get-strings";
 
 const strings = getStrings("en");
 
+it("keeps rooms and nights under the hotel location and exposes stays", () => {
+  const items = getPortalSidebarNavItems(strings, "hotel");
+  expect(items.map(item => item.id)).toEqual(["dashboard", "branches", "stays", "earnings", "coupons", "settings"]);
+  expect(items[1].label).toBe("Hotel location");
+  expect(items[2].requiresActiveAccount).toBe(true);
+  expect(resolvePortalNavId(Routes.vendor.stayDetail("id"))).toBe("stays");
+  expect(resolvePortalPageMeta(Routes.vendor.stayCalendar("b"), strings, "hotel")).toBe(strings.hotel.calendar);
+});
+
 /** The store sidebar exactly as it was before vendor types. */
 const STORE_SIDEBAR_BEFORE_S17 = [
   { id: "dashboard", href: "/dashboard", label: "Dashboard", icon: "/portal-nav/nav-dashboard.svg", requiresActiveAccount: false },
@@ -148,11 +157,11 @@ describe("getPortalSidebarNavItems", () => {
       expect(ids).not.toContain("products");
       expect(ids).not.toContain("orders");
     }
-    for (const type of ["doctor", "hotel"]) {
+    for (const type of ["doctor", "future"]) {
       const ids = getPortalSidebarNavItems(strings, type).map((item) => item.id);
       expect(ids).not.toContain("coupons");
     }
-    expect(getPortalSidebarNavItems(strings, "hotel").map((item) => item.id)).toEqual([
+    expect(getPortalSidebarNavItems(strings, "future").map((item) => item.id)).toEqual([
       "dashboard",
       "settings",
     ]);

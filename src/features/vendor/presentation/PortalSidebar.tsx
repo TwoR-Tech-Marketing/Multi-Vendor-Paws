@@ -22,7 +22,7 @@ type PortalSidebarProps = {
 export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
   const pathname = usePathname();
   const strings = useStrings();
-  const { isActiveVendor, isLoggingOut, profile } = usePortalSession();
+  const { isActiveVendor, sessionKind, isLoggingOut, profile } = usePortalSession();
   const navItems = getPortalSidebarNavItems(strings, profile.vendorType);
   const { requestSignOut } = usePortalSignOut();
 
@@ -58,7 +58,8 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
               item.href !== null &&
               (pathname === item.href || pathname.startsWith(`${item.href}/`));
             const isLocked =
-              item.comingSoon || (item.requiresActiveAccount && !isActiveVendor);
+              item.comingSoon || (item.requiresActiveAccount && !isActiveVendor &&
+                !(item.id === "stays" && sessionKind === "suspended"));
             const isLast = index === navItems.length - 1;
             const iconTone = isActive ? "accent" : "default";
 

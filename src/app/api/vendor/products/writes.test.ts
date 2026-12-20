@@ -12,7 +12,7 @@ vi.mock("@/features/products/infrastructure/products.admin.repository", () => ({
 
 const update = (request: Request) => PATCH(request, { params: Promise.resolve({ productId: "p1" }) });
 
-it.each(["walker", "trainer", "other", "store", "clinic", "groomer", "doctor"])(
+it.each(["walker", "trainer", "other", "hotel", "store", "clinic", "groomer", "doctor"])(
   "checks the session type before product writes for %s", async vendorType => {
     context.mockResolvedValue({ session: {
       sessionKind: "active", profile: { vendorType }, preferences: { language: "ar" },
@@ -22,7 +22,7 @@ it.each(["walker", "trainer", "other", "store", "clinic", "groomer", "doctor"])(
         method: "POST", body: JSON.stringify({ status: "active", vendorType: "store" }),
       });
       const response = await write(request);
-      if (["walker", "trainer", "other"].includes(vendorType)) {
+      if (["walker", "trainer", "other", "hotel"].includes(vendorType)) {
         expect(response.status).toBe(403);
         expect((await response.json()).error).toBe(getStrings("ar").vendorTypes.errors.products_not_available_for_type);
         expect(request.bodyUsed).toBe(false);
@@ -34,7 +34,7 @@ it.each(["walker", "trainer", "other", "store", "clinic", "groomer", "doctor"])(
   },
 );
 
-it.each(["walker", "trainer", "other", "store"])(
+it.each(["walker", "trainer", "other", "hotel", "store"])(
   "checks the session type before archiving a product for %s", async vendorType => {
     archiveVendorProduct.mockReset().mockResolvedValue(true);
     context.mockResolvedValue({ uid: "owner", vendorId: "v1", session: {
