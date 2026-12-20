@@ -18,6 +18,7 @@ type SlotPreviewProps = {
   services: BranchService[];
   serviceId: string;
   mode: AvailabilityMode;
+  homeVisitOnly?: boolean;
   homeVisitEnabled: boolean;
   preview: SlotPreviewData | null;
   isLoading: boolean;
@@ -56,6 +57,7 @@ export function SlotPreview({
   services,
   serviceId,
   mode,
+  homeVisitOnly,
   homeVisitEnabled,
   preview,
   isLoading,
@@ -92,7 +94,7 @@ export function SlotPreview({
             onChange={onServiceChange}
           />
         </div>
-        <div className={branchStyles.field}>
+        {!homeVisitOnly && <div className={branchStyles.field}>
           <span className={branchStyles.label}>{t.mode}</span>
           <PortalSelect
             value={mode}
@@ -100,7 +102,7 @@ export function SlotPreview({
             options={modeOptions}
             onChange={(value) => onModeChange(value === "home" ? "home" : "branch")}
           />
-        </div>
+        </div>}
       </div>
 
       <div className={branchStyles.actions}>

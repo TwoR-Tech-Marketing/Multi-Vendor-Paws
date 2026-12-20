@@ -125,7 +125,7 @@ export function BranchesSection() {
   const strings = useStrings();
   const { locale } = usePreferences();
   const t = strings.branches;
-  const { sessionKind } = usePortalSession();
+  const { sessionKind, profile } = usePortalSession();
   const readOnly = sessionKind === "suspended";
 
   const [isLoading, setIsLoading] = useState(true);
@@ -221,6 +221,7 @@ export function BranchesSection() {
 
       {editing && !readOnly ? (
         <BranchForm
+          vendorType={profile.vendorType}
           key={editing.mode === "edit" ? editing.branch.branchId : "new"}
           branch={editing.mode === "edit" ? editing.branch : null}
           isSaving={isSaving}

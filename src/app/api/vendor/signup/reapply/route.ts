@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { contactPhoneSchema } from "@/features/auth/domain/signup-schema";
+import { categorySchema } from "@/features/auth/domain/signup-options";
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
+import { vendorMessageResponse } from "@/lib/api/vendor-message";
 import { providerProfileSchema } from "@/features/vendor/domain/provider-profile-schema";
 import { VENDOR_TYPES } from "@/features/vendor/domain/vendor-type-config";
 import { apiForbidden, apiGenericError, apiUnauthorized } from "@/lib/api/response";
@@ -14,7 +18,7 @@ const bodySchema = z.object({
   storeName: z.string().min(1),
   storeDescription: z.string().min(1),
   phone: z.string().min(1),
-  contactPhone: z.string().min(1),
+  contactPhone: contactPhoneSchema,
   contactEmail: z.string().email(),
   contactAddress: z.string().min(1),
   logoUrl: z.string().nullable().optional(),
@@ -71,13 +75,26 @@ export async function POST(request: Request) {
   }
 
   try {
-    const payload = bodySchema.parse(await request.json());
+    const raw = await request.json();
+    const parsed = bodySchema.safeParse(raw);
+    if (!parsed.success) {
+      if (parsed.error.issues.some(issue => issue.path[0] === "contactPhone")) {
+        return vendorMessageResponse(context.session, "signup_missing_phone", 400);
+      }
+      return apiGenericError();
+    }
+    const base = parsed.data;
+    const type = base.vendorType ?? context.session.profile.vendorType;
+    const category = type === "other" ? categorySchema.safeParse(raw) : null;
+    if (category && !category.success) {
+      const key = category.error.issues[0]?.path[0] === "categorySuggestion"
+        ? "suggestionTooLong" : "signup_missing_category";
+      return vendorMessageResponse(context.session, key, 400);
+    }
+    const payload = { ...base, ...category?.data };
     if (payload.providerProfile) {
       // Same per-type rules as signup; the callable re-validates.
-      payload.providerProfile = providerProfileSchema(
-        payload.vendorType ?? context.session.profile.vendorType,
-        "signup",
-      ).parse(payload.providerProfile);
+      payload.providerProfile = providerProfileSchema(type, "signup").parse(payload.providerProfile);
     }
     const idToken = await idTokenForUid(context.uid);
 
@@ -97,6 +114,8 @@ export async function POST(request: Request) {
     };
 
     if (!response.ok || !body.result?.success) {
+      const key = vendorMessageKey(body.error);
+      if (key) return vendorMessageResponse(context.session, key, 400);
       return apiGenericError();
     }
 

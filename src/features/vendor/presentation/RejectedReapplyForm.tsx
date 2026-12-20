@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 
 import { Routes } from "@/constants/routes";
 import type { VendorProfile } from "@/features/auth/domain/types";
-import { reapplyVendorSignupRequest } from "@/features/auth/infrastructure/vendor-reapply.service";
+import { SignupCategoryFields } from "@/features/auth/presentation/SignupCategoryFields";
+import { useSignupOptions } from "@/features/auth/presentation/useSignupOptions";
+import { reapplyVendorSignupRequest } from "@/features/auth/application/vendor-signup";
+import { categorySchema, visibleSignupTypes } from "@/features/auth/domain/signup-options";
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
 import {
   EMPTY_PROVIDER_TEXT_FIELDS,
   buildReapplyProviderProfile,
@@ -24,6 +28,9 @@ import { VendorTypePicker } from "@/features/vendor/presentation/VendorTypePicke
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import portalStyles from "./portal.module.css";
+import { contactPhoneError, resolveRegisterError } from "@/features/auth/domain/register-errors";
+import { contactPhoneSchema } from "@/features/auth/domain/signup-schema";
+import { invalidProps, SignupFieldError } from "@/features/auth/presentation/SignupFieldError";
 import styles from "./profile.module.css";
 
 type RejectedReapplyFormProps = {
@@ -34,6 +41,7 @@ type RejectedReapplyFormProps = {
 
 export function RejectedReapplyForm({ profile, storedProviderProfile }: RejectedReapplyFormProps) {
   const strings = useStrings();
+  const { signupTypes, category, categories, setCategory } = useSignupOptions();
   const router = useRouter();
   const storedType = profile.vendorType;
   // null while the stored type is unknown and the applicant has not chosen one:
@@ -54,6 +62,10 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
   const [storeDescription, setStoreDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [showPhoneError, setShowPhoneError] = useState(false);
+  const phoneIssue = contactPhoneError(contactPhone);
+  const phoneMessage = showPhoneError && phoneIssue
+    ? resolveRegisterError(phoneIssue, strings) : undefined;
   const [contactEmail, setContactEmail] = useState(profile.email);
   const [contactAddress, setContactAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -64,12 +76,26 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
     event.preventDefault();
     setError(null);
     setSuccess(null);
+    setShowPhoneError(true);
+    if (phoneIssue) return;
 
     if (
       effectiveType === "doctor" &&
       storeDescription.trim().length > PROVIDER_FIELD_LIMITS.doctorDescriptionMax
     ) {
       setError(strings.vendorTypes.errors.descriptionTooLong);
+      return;
+    }
+
+    if (chosenType && !visibleSignupTypes(signupTypes).includes(chosenType)) {
+      setError(strings.vendorTypes.errors.vendor_type_not_available);
+      return;
+    }
+    const fields = effectiveType === "other" ? categorySchema.safeParse(category) : null;
+    if (fields && !fields.success) {
+      setError(fields.error.issues[0]?.path[0] === "categorySuggestion"
+        ? strings.vendorTypes.errors.suggestionTooLong
+        : strings.vendorTypes.errors.signup_missing_category);
       return;
     }
 
@@ -87,13 +113,14 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
 
     try {
       await reapplyVendorSignupRequest({
+        ...fields?.data,
         ...(chosenType ? { vendorType: chosenType } : {}),
         ...(providerProfile ? { providerProfile } : {}),
         ownerName: ownerName.trim(),
         storeName: storeName.trim(),
         storeDescription: storeDescription.trim(),
         phone: phone.trim(),
-        contactPhone: contactPhone.trim(),
+        contactPhone: contactPhoneSchema.parse(contactPhone),
         contactEmail: contactEmail.trim(),
         contactAddress: contactAddress.trim(),
         logoUrl: profile.logoUrl ?? null,
@@ -101,8 +128,9 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
       setSuccess(strings.accountStatus.reapplySuccess);
       router.replace(Routes.vendor.profile);
       router.refresh();
-    } catch {
-      setError(strings.accountStatus.reapplyError);
+    } catch (failure) {
+      const key = vendorMessageKey(failure);
+      setError(key ? strings.vendorTypes.errors[key] : strings.accountStatus.reapplyError);
     } finally {
       setIsSubmitting(false);
     }
@@ -122,7 +150,7 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
         </div>
       ) : null}
       <form className={styles.formStack} onSubmit={onSubmit}>
-        <VendorTypePicker strings={strings} value={chosenType} onChange={setChosenType} />
+        <VendorTypePicker signupTypes={signupTypes} strings={strings} value={chosenType} onChange={setChosenType} />
         <label className={styles.field}>
           {strings.profile.fields.ownerName}
           <input
@@ -147,6 +175,10 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
             onChange={(event) => setStoreDescription(event.target.value)}
           />
         </label>
+        {effectiveType === "other" && (
+          <SignupCategoryFields categories={categories} value={category} onChange={setCategory}
+            fieldClassName={styles.field} />
+        )}
         <ProviderFieldsInputs
           strings={strings}
           vendorType={effectiveType}
@@ -166,9 +198,11 @@ export function RejectedReapplyForm({ profile, storedProviderProfile }: Rejected
           {strings.profile.fields.contactPhone}
           <input
             required
+            {...invalidProps("contactPhone", phoneMessage)}
             value={contactPhone}
             onChange={(event) => setContactPhone(event.target.value)}
           />
+          <SignupFieldError field="contactPhone" message={phoneMessage} />
         </label>
         <label className={styles.field}>
           {strings.profile.fields.contactEmail}

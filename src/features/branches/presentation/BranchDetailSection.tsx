@@ -242,6 +242,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
 
       {panel?.kind === "editBranch" ? (
         <BranchForm
+          vendorType={profile.vendorType}
           branch={branch}
           isSaving={isSaving}
           serverError={actionError}

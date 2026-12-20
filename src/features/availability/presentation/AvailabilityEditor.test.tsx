@@ -54,6 +54,14 @@ beforeEach(() => {
   state.sessionKind = "active";
 });
 
+it("omits in-branch hours in the home-only editor", () => {
+  const html = renderToStaticMarkup(
+    <AvailabilityTabs homeVisitOnly value="homeVisit" strings={en} onChange={noop} />,
+  );
+  expect(html).not.toContain(en.availability.tabs.weekly);
+  expect(html).toContain(en.availability.tabs.homeVisit);
+});
+
 describe("AvailabilitySection", () => {
   it("starts with the shimmer skeleton, not a spinner", () => {
     const html = renderToStaticMarkup(<AvailabilitySection branchId="b1" />);

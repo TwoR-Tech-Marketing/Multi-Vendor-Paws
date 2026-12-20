@@ -1,3 +1,4 @@
+import { signupOptionsSchema, type SignupOptions } from "../domain/signup-options";
 import { httpsCallable } from "firebase/functions";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
@@ -58,4 +59,13 @@ export async function listSignupGovernorates(): Promise<GovernorateOption[]> {
   );
   const { data } = await list({});
   return data.ok && Array.isArray(data.items) ? data.items : [];
+}
+
+export async function listSignupOptions(): Promise<SignupOptions> {
+  const list = httpsCallable<Record<string, never>, unknown>(
+    firebaseFunctions,
+    "vendors-listSignupOptions",
+  );
+  const { data } = await list({});
+  return signupOptionsSchema.parse(data);
 }

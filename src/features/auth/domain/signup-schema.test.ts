@@ -111,3 +111,12 @@ describe("signupBusinessSchema", () => {
     );
   });
 });
+
+it("validates category fields only for other and drops them on a type change", () => {
+  const other = { ...base, vendorType: "other", serviceCategoryId: "care" };
+  expect(firstSignupBusinessError({ ...other, serviceCategoryId: " " })).toBe("signup_missing_category");
+  expect(firstSignupBusinessError({ ...other, categorySuggestion: "x".repeat(121) })).toBe("suggestionTooLong");
+  expect(signupBusinessSchema.parse(other)).toEqual(other);
+  expect(signupBusinessSchema.parse({ ...other, categorySuggestion: "text", vendorType: "trainer" }))
+    .toEqual({ ...base, vendorType: "trainer" });
+});

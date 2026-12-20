@@ -10,7 +10,7 @@ const en = getStrings("en");
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/shared/preferences/PreferencesContext", async () => {
   const { getStrings: load } = await import("@/shared/i18n/get-strings");
-  return { useStrings: () => load("en") };
+  return { usePreferences: () => ({ locale: "en" }), useStrings: () => load("en") };
 });
 
 const profile: VendorProfile = {

@@ -107,7 +107,7 @@ export function getPortalSidebarNavItems(
       {
         id,
         href: comingSoon ? null : target.href,
-        label: target.label(strings),
+        label: id === "branches" && config.homeVisitOnly ? strings.nav.serviceArea : target.label(strings),
         icon: target.icon,
         requiresActiveAccount: config.requiresActive.includes(id),
         comingSoon,

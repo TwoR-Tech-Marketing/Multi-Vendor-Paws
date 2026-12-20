@@ -1,3 +1,4 @@
+import { productWriteGuard } from "@/features/products/application/product-write-guard";
 import { NextResponse } from "next/server";
 
 import { updateProductSchema } from "@/features/products/domain/schemas";
@@ -62,6 +63,9 @@ export async function PATCH(request: Request, context: RouteContext) {
     return apiForbidden();
   }
 
+  const denied = productWriteGuard(apiContext.session);
+  if (denied) return denied;
+
   try {
     const { productId } = await context.params;
     const payload = updateProductSchema.parse(await request.json());
@@ -99,6 +103,9 @@ export async function DELETE(_request: Request, context: RouteContext) {
   if (apiContext.session.sessionKind !== "active") {
     return apiForbidden();
   }
+
+  const denied = productWriteGuard(apiContext.session);
+  if (denied) return denied;
 
   try {
     const { productId } = await context.params;

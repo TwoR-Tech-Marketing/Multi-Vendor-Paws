@@ -1,3 +1,4 @@
+import { productWriteGuard } from "@/features/products/application/product-write-guard";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -96,6 +97,9 @@ export async function POST(request: Request) {
   if (context.session.sessionKind !== "active") {
     return apiForbidden();
   }
+
+  const denied = productWriteGuard(context.session);
+  if (denied) return denied;
 
   try {
     const payload = createProductSchema.parse(await request.json());

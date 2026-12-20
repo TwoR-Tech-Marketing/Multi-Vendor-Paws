@@ -12,6 +12,8 @@ export type VendorReapplyPayload = {
   logoUrl?: string | null;
   /** Omitted keeps the stored type. */
   vendorType?: string;
+  serviceCategoryId?: string;
+  categorySuggestion?: string;
   /** Omitted keeps the stored map unless the type changes. */
   providerProfile?: ProviderProfile;
 };

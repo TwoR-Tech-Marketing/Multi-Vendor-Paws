@@ -9,15 +9,16 @@ export type AvailabilityTab = "weekly" | "homeVisit" | "exceptions" | "preview";
 const TABS: AvailabilityTab[] = ["weekly", "homeVisit", "exceptions", "preview"];
 
 type AvailabilityTabsProps = {
+  homeVisitOnly?: boolean;
   value: AvailabilityTab;
   strings: AppStrings;
   onChange: (tab: AvailabilityTab) => void;
 };
 
-export function AvailabilityTabs({ value, strings, onChange }: AvailabilityTabsProps) {
+export function AvailabilityTabs({ homeVisitOnly, value, strings, onChange }: AvailabilityTabsProps) {
   return (
     <div className={styles.tabs} role="tablist" aria-label={strings.availability.title}>
-      {TABS.map((tab) => (
+      {TABS.filter(tab => !homeVisitOnly || tab !== "weekly").map((tab) => (
         <button
           key={tab}
           type="button"

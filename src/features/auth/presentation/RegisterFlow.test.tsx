@@ -8,6 +8,10 @@ import { RegisterClient } from "./RegisterClient";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("../application/vendor-signup", () => ({
+  loadSignupOptions: async () => ({
+    signupTypes: ["other", "trainer"],
+    categories: [{ id: "care", nameEn: "Pet care", nameAr: "رعاية الحيوانات", order: 1 }],
+  }),
   loadSignupGovernorates: async () => [],
   submitVendorSignupRequest: vi.fn(),
   uploadSignupLogo: vi.fn(),
@@ -115,7 +119,7 @@ it.each(["picked", "edited", "device"])("submits the clinic address (%s)", async
   act(() => {
     type(field("form input:not([type])"), "Clinic");
     type(field("textarea"), "Pet care");
-    type(field('[type="tel"]'), "0100");
+    type(field('[type="tel"]'), "01012345678");
     type(field('[type="email"]'), "clinic@example.org");
   });
   if (mode === "device") {
@@ -145,6 +149,8 @@ it.each(["picked", "edited", "device"])("submits the clinic address (%s)", async
   expect(submitVendorSignupRequest).toHaveBeenCalledOnce();
   const payload = vi.mocked(submitVendorSignupRequest).mock.calls[0][0];
   expect(payload).not.toHaveProperty("deliveryCoverage");
+  expect(payload.contactPhone).toBe("+201012345678");
+  expect(payload.phone).toBe("0100");
   expect(payload.contactAddress).toBe(address.value);
   if (mode === "edited") expect(payload).not.toHaveProperty("contactAddressLocation");
   else expect(payload.contactAddressLocation).toEqual({
@@ -185,4 +191,45 @@ it("keeps the store delivery center required after dragging the business pin", a
   act(() => drag());
   await click('[type="submit"]');
   expect(field("#area-error").textContent).toBe(t.signup.deliveryRequired);
+});
+
+it.each(["en", "ar"] as const)("requires, reviews and submits the service category in %s", async language => {
+  locale = language;
+  await click('[value="other"]');
+  const copy = getStrings(language).vendorTypes;
+  act(() => {
+    type(field("form input:not([type])"), "Paws");
+    type(field("textarea"), "Pet support");
+    type(field('[type="tel"]'), "01012345678");
+    type(field('[type="email"]'), "pets@example.org");
+    type(field("#contactAddress"), "Street");
+    type(field('[name="categorySuggestion"]'), "  Pet sitting  ");
+  });
+  expect(field('[name="categorySuggestion"]').maxLength).toBe(120);
+  await click('[type="submit"]');
+  expect(field("#serviceCategoryId-error").textContent).toBe(copy.errors.signup_missing_category);
+  await click("#serviceCategoryId");
+  await click('[role="option"][aria-selected="false"]');
+  await click('[type="submit"]');
+  expect(document.body.textContent).toContain(language === "ar" ? "رعاية الحيوانات" : "Pet care");
+  expect(document.body.textContent).toContain("Pet sitting");
+  await click('[type="checkbox"]');
+  await click('[type="submit"]');
+  expect(submitVendorSignupRequest).toHaveBeenCalledWith(expect.objectContaining({
+    vendorType: "other", serviceCategoryId: "care", categorySuggestion: "Pet sitting",
+  }));
+});
+
+it.each(["en", "ar"] as const)("validates the contact mobile inline in %s", async language => {
+  locale = language;
+  const phone = field('[type="tel"]');
+  act(() => type(phone, "01312345678"));
+  await click('[type="submit"]');
+  expect(phone.getAttribute("aria-invalid")).toBe("true");
+  expect(field("#contactPhone-error").textContent).toBe(
+    getStrings(language).vendorTypes.errors.signup_missing_phone,
+  );
+  act(() => type(phone, "+20 115 123 4567"));
+  expect(phone.value).toBe("+20 115 123 4567");
+  expect(field("#contactPhone-error")).toBeNull();
 });

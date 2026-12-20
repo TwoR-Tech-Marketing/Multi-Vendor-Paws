@@ -1,3 +1,4 @@
+import { productWriteGuard } from "@/features/products/application/product-write-guard";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
@@ -41,6 +42,9 @@ export async function POST(request: Request) {
   if (context.session.sessionKind !== "active") {
     return apiForbidden();
   }
+
+  const denied = productWriteGuard(context.session);
+  if (denied) return denied;
 
   try {
     const body = await request.json();

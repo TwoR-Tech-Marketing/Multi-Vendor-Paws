@@ -52,6 +52,7 @@ export function PortalSelect({
   onChange,
   ariaLabel,
   className,
+  ...ariaProps
 }: PortalSelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -173,6 +174,7 @@ export function PortalSelect({
         id={selectId}
         className={`${styles.trigger} ${isOpen ? styles.triggerOpen : ""}`}
         onClick={() => setIsOpen((open) => !open)}
+        {...ariaProps}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={listboxId}
