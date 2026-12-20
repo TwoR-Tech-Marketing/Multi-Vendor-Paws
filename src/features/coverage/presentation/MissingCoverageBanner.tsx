@@ -12,37 +12,26 @@ import styles from "./coverage.module.css";
 
 export function MissingCoverageBanner() {
   const strings = useStrings();
-  const { sessionKind } = usePortalSession();
+  const { sessionKind, profile } = usePortalSession();
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (sessionKind !== "active") {
-        setMissing(false);
-        return;
-      }
-      void (async () => {
-        try {
-          const result = await fetchMyDeliveryCoverage();
-          if (result.vendorType && result.vendorType !== "store") {
-            setMissing(false);
-            return;
-          }
-          setMissing(!result.deliveryCoverage?.mode);
-        } catch {
-          setMissing(false);
-        }
-      })();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [sessionKind]);
+    if (profile.vendorType !== "store" || (sessionKind !== "active" && sessionKind !== "pending")) return;
+    let active = true;
+    void fetchMyDeliveryCoverage().then(result => {
+      if (active) setMissing(result.vendorType === "store" && !result.deliveryCoverage?.mode);
+    }).catch(() => {
+      if (active) setMissing(false);
+    });
+    return () => { active = false; };
+  }, [sessionKind, profile.vendorType, profile.vendorId]);
 
-  if (!missing) return null;
+  if (!missing || profile.vendorType !== "store") return null;
 
   return (
     <div className={styles.banner} role="status">
-      <strong>{strings.coverage.missingBannerTitle}</strong>
-      <p>{strings.coverage.missingBannerMessage}</p>
+      <strong>{sessionKind === "pending" ? strings.coverage.pendingBanner : strings.coverage.missingBannerTitle}</strong>{" "}
+      {sessionKind === "active" && <p>{strings.coverage.missingBannerMessage}</p>}
       <Link href={Routes.vendor.coverage}>{strings.coverage.missingBannerCta}</Link>
     </div>
   );

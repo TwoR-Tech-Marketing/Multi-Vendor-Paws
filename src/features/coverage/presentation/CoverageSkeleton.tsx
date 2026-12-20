@@ -16,7 +16,7 @@ export function MapSkeleton({ controls = true }: { controls?: boolean }) {
         </div>
         <SkeletonText size="sm" />
       </div>
-      <SkeletonBox className={styles.mapFrame} height="var(--coverage-height)" />
+      <SkeletonBox className={styles.mapFrame} />
     </div>
   );
 }

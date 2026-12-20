@@ -10,13 +10,10 @@ import {
 } from "../application/coverage.api";
 import { buildPayload, initialDraft, isDirty, type Draft, type Zone } from "../domain/form";
 import type { GovernorateOption } from "../domain/types";
-import { CoverageMap } from "./CoverageMap";
-import { CoverageModeToggle } from "./CoverageModeToggle";
+import { CoverageEditor } from "./CoverageEditor";
 import { CoverageSave } from "./CoverageSave";
 import { CoverageSkeleton } from "./CoverageSkeleton";
-import { GovernoratePicker } from "./GovernoratePicker";
 import { useCoverageWarning } from "./useCoverageWarning";
-import { ZoneControls } from "./ZoneControls";
 import styles from "./coverage.module.css";
 
 type State =
@@ -94,18 +91,7 @@ export function CoverageSection() {
 
   return (
     <section className={styles.panel}>
-      <h2 className={styles.panelTitle}>{t.title}</h2>
-      <p className={styles.hint}>{t.subtitle}</p>
-      <CoverageModeToggle mode={draft.mode} strings={strings} onChange={mode => change({ mode })} />
-      {draft.mode === "zone" ? (
-        <>
-          <CoverageMap {...draft.zone} deliveryControls onPick={(lat, lng) => changeZone({ lat, lng })} />
-          <ZoneControls zone={draft.zone} change={changeZone} />
-        </>
-      ) : (
-        <GovernoratePicker items={items} ids={draft.governorateIds}
-          change={governorateIds => change({ governorateIds })} />
-      )}
+      <CoverageEditor draft={draft} items={items} change={change} changeZone={changeZone} />
       <CoverageSave copy={t} dirty={dirty} saving={save === "saving"} invalid={!payload}
         error={!payload ? invalidMessage : save === "failed" ? t.saveError : undefined}
         onSave={onSave} />

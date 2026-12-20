@@ -3,8 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import type { GovernorateOption } from "@/features/coverage/domain/types";
+import { CoverageEditor } from "@/features/coverage/presentation/CoverageEditor";
+import {
+  initialSignupArea, signupLocationFields, updateSignupZone,
+} from "../domain/signup-location";
+import { BusinessAddress } from "./BusinessAddress";
+import { SignupLocationReview } from "./SignupLocationReview";
 import type { VendorSignupPayload } from "@/features/auth/domain/types";
 import {
   accountStepError,
@@ -25,16 +32,17 @@ import { VendorTypePicker } from "@/features/vendor/presentation/VendorTypePicke
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 import { Routes } from "@/constants/routes";
 import {
+  loadSignupGovernorates,
   submitVendorSignupRequest,
   uploadSignupLogo,
-} from "@/features/auth/infrastructure/vendor-signup.service";
+} from "../application/vendor-signup";
 import { RegisterErrorAlert } from "./RegisterErrorAlert";
 import { PartnerHomeLink } from "./PartnerHomeLink";
 import { BrandText } from "./BrandText";
 import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
-type FormState = Omit<VendorSignupPayload, "logoUrl" | "vendorType" | "providerProfile"> & {
+type FormState = Omit<VendorSignupPayload, "deliveryCoverage" | "logoUrl" | "vendorType" | "providerProfile"> & {
   confirmPassword: string;
 };
 
@@ -61,6 +69,22 @@ export function RegisterClient() {
   );
   const typeStrings = strings.vendorTypes[vendorType];
   const [form, setForm] = useState<FormState>(initialForm);
+  const [area, setArea] = useState(initialSignupArea);
+  const [governorates, setGovernorates] = useState<GovernorateOption[] | null>(null);
+  const needsGovernorates = step === 2 && vendorType === "store" && governorates === null;
+  useEffect(() => {
+    if (!needsGovernorates) return;
+    let active = true;
+    void loadSignupGovernorates().then(items => {
+      if (active) setGovernorates(items);
+    });
+    return () => { active = false; };
+  }, [needsGovernorates]);
+
+  const [showAreaError, setShowAreaError] = useState(false);
+  const locationFields = signupLocationFields(
+    vendorType, area, form.contactAddress, form.contactAddressLocation,
+  );
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -93,7 +117,6 @@ export function RegisterClient() {
       ...providerRows,
       [strings.signup.fields.contactPhone, form.contactPhone],
       [strings.signup.fields.contactEmail, form.contactEmail],
-      [strings.signup.fields.contactAddress, form.contactAddress],
     ];
   }, [form, businessInput, strings, typeStrings]);
 
@@ -125,6 +148,7 @@ export function RegisterClient() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (step !== 3 || isSubmitting || !locationFields) return;
     if (!acceptedTerms) {
       setError({ source: "terms" });
       return;
@@ -150,6 +174,7 @@ export function RegisterClient() {
         contactPhone: form.contactPhone.trim(),
         contactEmail: form.contactEmail.trim(),
         contactAddress: form.contactAddress.trim(),
+        ...locationFields,
         logoUrl,
         vendorType: business.vendorType,
         ...(business.providerProfile ? { providerProfile: business.providerProfile } : {}),
@@ -335,15 +360,9 @@ export function RegisterClient() {
                     />
                   ) : null}
                 </div>
-                <label className={styles.field}>
-                  {signupStrings.fields.contactAddress} *
-                  <input
-                    required
-                    value={form.contactAddress}
-                    onChange={(e) => updateField("contactAddress", e.target.value)}
-                    placeholder={signupStrings.placeholders.contactAddress}
-                  />
-                </label>
+                <BusinessAddress value={form.contactAddress}
+                  change={(contactAddress, contactAddressLocation) =>
+                    setForm(current => ({ ...current, contactAddress, contactAddressLocation }))} />
                 <label className={styles.field}>
                   {signupStrings.fields.contactPhone} *
                   <input
@@ -369,6 +388,22 @@ export function RegisterClient() {
                   </span>
                 </label>
               </div>
+              {vendorType === "store" && (
+                <section className={styles.deliveryArea} aria-label={signupStrings.deliveryArea}>
+                  <CoverageEditor required draft={area.draft} items={governorates ?? []}
+                    loadingGovernorates={governorates === null} retryGovernorates={() => setGovernorates(null)}
+                    change={patch => setArea(current => ({
+                      ...current, draft: { ...current.draft, ...patch },
+                    }))}
+                    changeZone={patch => setArea(current => updateSignupZone(current, patch))} />
+                  {showAreaError && !locationFields && (
+                    <p role="alert" className={`${styles.alert} ${styles.alertError}`}>
+                      {area.draft.mode === "governorates"
+                        ? strings.coverage.governoratesRequired : signupStrings.deliveryRequired}
+                    </p>
+                  )}
+                </section>
+              )}
               <div className={styles.actions}>
                 <button type="button" className={styles.btnSecondary} onClick={() => setStep(1)}>
                   {signupStrings.back}
@@ -377,13 +412,14 @@ export function RegisterClient() {
                   type="button"
                   className={styles.btnPrimary}
                   onClick={() => {
+                    setShowAreaError(true);
                     const validationError = validateStep2();
                     if (validationError) {
                       setError(validationError);
                       return;
                     }
                     setError(null);
-                    setStep(3);
+                    if (locationFields) setStep(3);
                   }}
                 >
                   {signupStrings.reviewApplication}
@@ -402,6 +438,8 @@ export function RegisterClient() {
                     <strong>{value}</strong>
                   </div>
                 ))}
+                <SignupLocationReview address={form.contactAddress} coverage={locationFields?.deliveryCoverage}
+                  items={governorates ?? []} />
               </div>
               <label className={`${styles.field} ${styles.checkbox}`}>
                 <input
@@ -413,8 +451,8 @@ export function RegisterClient() {
                 <BrandText text={signupStrings.terms} />
               </label>
               <div className={styles.actions}>
-                <button type="button" className={styles.btnSecondary} onClick={() => setStep(2)}>
-                  {signupStrings.back}
+                <button type="button" className={styles.btnSecondary} disabled={isSubmitting} onClick={() => setStep(2)}>
+                  {signupStrings.edit}
                 </button>
                 <button type="submit" className={styles.btnPrimary} disabled={isSubmitting}>
                   {isSubmitting ? signupStrings.submitting : signupStrings.submit}

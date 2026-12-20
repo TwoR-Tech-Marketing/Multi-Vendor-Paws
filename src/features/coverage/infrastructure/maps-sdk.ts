@@ -7,6 +7,8 @@ type MapView = {
   fitBounds(bounds: object, padding: number): void;
 };
 type Place = {
+  id?: string;
+  formattedAddress?: string;
   location?: Position;
   fetchFields(options: { fields: string[] }): Promise<unknown>;
 };
@@ -25,6 +27,11 @@ type Maps = {
     setRadius(radius: number): void;
     getBounds(): object | null;
     setMap(map: null): void;
+  };
+  Geocoder: new () => {
+    geocode(request: { location: Point; language: string }): Promise<{
+      results: { formatted_address: string }[];
+    }>;
   };
   importLibrary(name: "places"): Promise<{
     PlaceAutocompleteElement: new (options: {

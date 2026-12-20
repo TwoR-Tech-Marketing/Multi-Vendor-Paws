@@ -18,6 +18,7 @@ vi.mock("@/shared/preferences/PreferencesContext", async () => {
   };
 });
 
+import { SignupLocationReview } from "./SignupLocationReview";
 import { RegisterClient } from "@/features/auth/presentation/RegisterClient";
 
 describe("RegisterClient", () => {
@@ -73,5 +74,38 @@ describe("RegisterClient", () => {
     ]) {
       expect(html).not.toContain(text);
     }
+  });
+});
+
+describe("signup location review", () => {
+  const items = [
+    { id: "one", nameAr: "القاهرة", nameEn: "Cairo" },
+    { id: "two", nameAr: "الجيزة", nameEn: "Giza" },
+  ];
+
+  it.each(["en", "ar"] as const)("shows only selected governorate names in %s", lang => {
+    locale.current = lang;
+    const html = renderToStaticMarkup(<SignupLocationReview address="Street 1" items={items}
+      coverage={{ mode: "governorates", zone: null, governorateIds: ["one"] }} />);
+    expect(html).toContain("Street 1");
+    expect(html).toContain(getStrings(lang).signup.deliveryArea);
+    expect(html).toContain(lang === "en" ? "Cairo" : "القاهرة");
+    expect(html).not.toMatch(/Giza|الجيزة/);
+  });
+
+  it("shows the radius while resolving the center independently of the business address", () => {
+    locale.current = "en";
+    const html = renderToStaticMarkup(<SignupLocationReview address="Street 1" items={items}
+      coverage={{ mode: "zone", zone: { lat: 30, lng: 31, radiusMeters: 2500 }, governorateIds: [] }} />);
+    expect(html).toContain("Street 1");
+    expect(html).toContain("2.5 km");
+    expect(html).toContain('aria-busy="true"');
+  });
+
+  it("shows just the address for a provider", () => {
+    locale.current = "ar";
+    const html = renderToStaticMarkup(<SignupLocationReview address="شارع النيل" items={items} />);
+    expect(html).toContain("شارع النيل");
+    expect(html).not.toContain(getStrings("ar").signup.deliveryArea);
   });
 });

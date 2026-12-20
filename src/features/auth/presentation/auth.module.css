@@ -332,3 +332,13 @@
     flex-direction: row;
   }
 }
+
+.addressSearch > * {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.deliveryArea {
+  margin-block-start: var(--tp-space-6);
+  min-inline-size: 0;
+}

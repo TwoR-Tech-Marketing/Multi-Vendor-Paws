@@ -1,6 +1,14 @@
+import type { DeliveryCoverage } from "@/features/coverage/domain/types";
 import type { ProviderProfile } from "@/features/vendor/domain/provider-profile-schema";
 
 export type VendorAccountStatus = "pending" | "rejected" | "active" | "suspended";
+
+export type ContactAddressLocation = {
+  lat: number;
+  lng: number;
+  placeId: string;
+  formattedAddress: string;
+};
 
 export type VendorSignupPayload = {
   ownerName: string;
@@ -14,6 +22,8 @@ export type VendorSignupPayload = {
   /** Store-facing contact email for buyers — not used for vendor login. */
   contactEmail: string;
   contactAddress: string;
+  contactAddressLocation?: ContactAddressLocation;
+  deliveryCoverage?: DeliveryCoverage;
   logoUrl?: string | null;
   /** Store when omitted. */
   vendorType?: string;
