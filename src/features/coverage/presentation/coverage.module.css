@@ -211,3 +211,8 @@
   color: inherit;
   font-weight: var(--tp-font-weight-semibold);
 }
+
+.mapBlock[data-preview="true"] .mapFrame {
+  block-size: calc(3 * var(--tp-space-16));
+  margin-block-end: 0;
+}

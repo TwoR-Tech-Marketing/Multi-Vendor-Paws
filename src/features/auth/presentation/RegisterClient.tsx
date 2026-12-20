@@ -10,12 +10,14 @@ import { CoverageEditor } from "@/features/coverage/presentation/CoverageEditor"
 import {
   initialSignupArea, signupLocationFields, updateSignupZone,
 } from "../domain/signup-location";
+import { invalidProps, SignupFieldError } from "./SignupFieldError";
 import { BusinessAddress } from "./BusinessAddress";
 import { SignupLocationReview } from "./SignupLocationReview";
 import type { VendorSignupPayload } from "@/features/auth/domain/types";
 import {
   accountStepError,
-  contactStepError,
+  businessFieldErrors,
+  resolveRegisterError,
   logoFileError,
   signupSubmitError,
   type RegisterError,
@@ -81,10 +83,12 @@ export function RegisterClient() {
     return () => { active = false; };
   }, [needsGovernorates]);
 
-  const [showAreaError, setShowAreaError] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const locationFields = signupLocationFields(
     vendorType, area, form.contactAddress, form.contactAddressLocation,
   );
+  const [addressPending, setAddressPending] = useState(false);
+  const [logoError, setLogoError] = useState<RegisterError | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -124,20 +128,19 @@ export function RegisterClient() {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function validateStep2(): RegisterError | null {
-    const result = signupBusinessSchema.safeParse(businessInput);
-    if (!result.success) {
-      return { source: "vendorType", key: result.error.issues[0]?.message ?? "" };
+  const issues = businessFieldErrors(businessInput, form);
+  const errors: Record<string, string> = {};
+  if (showErrors) {
+    for (const [field, issue] of Object.entries(issues)) {
+      if (issue) errors[field] = resolveRegisterError(issue, strings);
     }
-    return contactStepError(form);
   }
+  if (logoError) errors.logo = resolveRegisterError(logoError, strings);
 
   function onLogoChange(file: File | null) {
-    const fileError = file ? logoFileError(file) : null;
-    if (fileError) {
-      setError(fileError);
-      return;
-    }
+    const fileError = file && logoFileError(file);
+    setLogoError(fileError);
+    if (fileError) file = null;
     setLogoFile(file);
     if (!file) {
       setLogoPreview(null);
@@ -148,7 +151,30 @@ export function RegisterClient() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (step !== 3 || isSubmitting || !locationFields) return;
+    if (isSubmitting) return;
+    if (step === 1) {
+      const issue = accountStepError(form);
+      setError(issue);
+      if (!issue) setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (addressPending) return;
+      if (Object.keys(issues).length || logoError || !locationFields) {
+        setShowErrors(true);
+        const formElement = event.currentTarget;
+        requestAnimationFrame(() => {
+          const first = formElement.querySelector<HTMLElement>('[aria-invalid="true"]');
+          first?.focus({ preventScroll: true });
+          first?.scrollIntoView({ block: "center" });
+        });
+        return;
+      }
+      setShowErrors(false);
+      setStep(3);
+      return;
+    }
+    if (!locationFields) return;
     if (!acceptedTerms) {
       setError({ source: "terms" });
       return;
@@ -221,7 +247,7 @@ export function RegisterClient() {
 
         <RegisterErrorAlert error={error} />
 
-        <form onSubmit={onSubmit}>
+        <form noValidate onSubmit={onSubmit}>
           {step === 1 ? (
             <>
               <h2 className={styles.panelTitle}>{signupStrings.sections.account}</h2>
@@ -289,19 +315,7 @@ export function RegisterClient() {
                 <Link href={Routes.home} className={styles.btnSecondary}>
                   {strings.common.cancel}
                 </Link>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => {
-                    const validationError = accountStepError(form);
-                    if (validationError) {
-                      setError(validationError);
-                      return;
-                    }
-                    setError(null);
-                    setStep(2);
-                  }}
-                >
+                <button type="submit" className={styles.btnPrimary}>
                   {signupStrings.continue}
                 </button>
               </div>
@@ -317,26 +331,32 @@ export function RegisterClient() {
                   {typeStrings.fields.storeName} *
                   <input
                     required
+                    {...invalidProps("storeName", errors.storeName)}
                     value={form.storeName}
                     onChange={(e) => updateField("storeName", e.target.value)}
                     placeholder={typeStrings.placeholders.storeName}
                   />
+                  <SignupFieldError field="storeName" message={errors.storeName} />
                 </label>
                 <label className={`${styles.field} ${styles.span2}`}>
                   {typeStrings.fields.storeDescription} *
                   <textarea
                     rows={3}
                     required
+                    {...invalidProps("storeDescription", errors.storeDescription)}
                     value={form.storeDescription}
                     onChange={(e) => updateField("storeDescription", e.target.value)}
                     placeholder={typeStrings.placeholders.storeDescription}
                   />
+                  <SignupFieldError field="storeDescription" message={errors.storeDescription} />
                 </label>
                 <ProviderFieldsInputs
                   strings={strings}
                   vendorType={vendorType}
                   value={providerFields}
                   onChange={setProviderFields}
+                  errors={errors}
+                  errorClassName={styles.fieldError}
                   fieldClassName={`${styles.field} ${styles.span2}`}
                 />
                 <div className={styles.field}>
@@ -344,11 +364,19 @@ export function RegisterClient() {
                   <label className={styles.uploadBox}>
                     <input
                       type="file"
+                      key={String(!!logoError)}
+                      {...invalidProps("logo", errors.logo)}
                       accept="image/*"
                       onChange={(e) => onLogoChange(e.target.files?.[0] ?? null)}
                     />
                     {signupStrings.logoUpload}
                   </label>
+                  <SignupFieldError field="logo" message={errors.logo} />
+                  {logoError && (
+                    <button type="button" className={styles.btnSecondary} onClick={() => onLogoChange(null)}>
+                      {strings.coverage.clear}
+                    </button>
+                  )}
                   {logoPreview ? (
                     <Image
                       unoptimized
@@ -360,7 +388,8 @@ export function RegisterClient() {
                     />
                   ) : null}
                 </div>
-                <BusinessAddress value={form.contactAddress}
+                <BusinessAddress value={form.contactAddress} error={errors.contactAddress}
+                  location={form.contactAddressLocation} setPending={setAddressPending}
                   change={(contactAddress, contactAddressLocation) =>
                     setForm(current => ({ ...current, contactAddress, contactAddressLocation }))} />
                 <label className={styles.field}>
@@ -368,10 +397,12 @@ export function RegisterClient() {
                   <input
                     type="tel"
                     required
+                    {...invalidProps("contactPhone", errors.contactPhone)}
                     value={form.contactPhone}
                     onChange={(e) => updateField("contactPhone", e.target.value)}
                     placeholder={signupStrings.placeholders.phone}
                   />
+                  <SignupFieldError field="contactPhone" message={errors.contactPhone} />
                 </label>
                 <label className={styles.field}>
                   {signupStrings.fields.contactEmail} *
@@ -379,25 +410,29 @@ export function RegisterClient() {
                     type="email"
                     required
                     autoComplete="off"
+                    {...invalidProps("contactEmail", errors.contactEmail)}
                     value={form.contactEmail}
                     onChange={(e) => updateField("contactEmail", e.target.value)}
                     placeholder={signupStrings.placeholders.contactEmail}
                   />
+                  <SignupFieldError field="contactEmail" message={errors.contactEmail} />
                   <span className={styles.fieldHint}>
                     {signupStrings.hints.contactEmail}
                   </span>
                 </label>
               </div>
               {vendorType === "store" && (
-                <section className={styles.deliveryArea} aria-label={signupStrings.deliveryArea}>
+                <section tabIndex={-1} aria-invalid={showErrors && !locationFields || undefined}
+                  aria-describedby={showErrors && !locationFields ? "area-error" : undefined}
+                  className={styles.deliveryArea} aria-label={signupStrings.deliveryArea}>
                   <CoverageEditor required draft={area.draft} items={governorates ?? []}
                     loadingGovernorates={governorates === null} retryGovernorates={() => setGovernorates(null)}
                     change={patch => setArea(current => ({
                       ...current, draft: { ...current.draft, ...patch },
                     }))}
                     changeZone={patch => setArea(current => updateSignupZone(current, patch))} />
-                  {showAreaError && !locationFields && (
-                    <p role="alert" className={`${styles.alert} ${styles.alertError}`}>
+                  {showErrors && !locationFields && (
+                    <p id="area-error" role="alert" className={`${styles.alert} ${styles.alertError}`}>
                       {area.draft.mode === "governorates"
                         ? strings.coverage.governoratesRequired : signupStrings.deliveryRequired}
                     </p>
@@ -405,23 +440,10 @@ export function RegisterClient() {
                 </section>
               )}
               <div className={styles.actions}>
-                <button type="button" className={styles.btnSecondary} onClick={() => setStep(1)}>
+                <button type="button" className={styles.btnSecondary} onClick={() => { setAddressPending(false); setStep(1); }}>
                   {signupStrings.back}
                 </button>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => {
-                    setShowAreaError(true);
-                    const validationError = validateStep2();
-                    if (validationError) {
-                      setError(validationError);
-                      return;
-                    }
-                    setError(null);
-                    if (locationFields) setStep(3);
-                  }}
-                >
+                <button type="submit" disabled={addressPending} className={styles.btnPrimary}>
                   {signupStrings.reviewApplication}
                 </button>
               </div>
@@ -451,7 +473,7 @@ export function RegisterClient() {
                 <BrandText text={signupStrings.terms} />
               </label>
               <div className={styles.actions}>
-                <button type="button" className={styles.btnSecondary} disabled={isSubmitting} onClick={() => setStep(2)}>
+                <button type="button" className={styles.btnSecondary} disabled={isSubmitting} onClick={() => { setError(null); setStep(2); }}>
                   {signupStrings.edit}
                 </button>
                 <button type="submit" className={styles.btnPrimary} disabled={isSubmitting}>

@@ -1,3 +1,4 @@
+import { signupBusinessSchema, type SignupBusinessInput } from "./signup-schema";
 import type { AppStrings } from "@/shared/i18n/types";
 
 /** Largest signup logo the Storage rules accept (under 5 MB). */
@@ -50,12 +51,18 @@ export function accountStepError(input: AccountStepInput): RegisterError | null 
   return null;
 }
 
-export function contactStepError(input: ContactStepInput): RegisterError | null {
-  if ([input.contactPhone, input.contactEmail, input.contactAddress].some(isBlank)) {
-    return signupError("required");
+export function businessFieldErrors(business: SignupBusinessInput, contact: ContactStepInput) {
+  const errors: Partial<Record<string, RegisterError>> = {};
+  const result = signupBusinessSchema.safeParse(business);
+  for (const issue of result.error?.issues ?? []) {
+    const field = String(issue.path.at(-1));
+    errors[field] ??= { source: "vendorType", key: issue.message };
   }
-  if (!EMAIL_PATTERN.test(input.contactEmail.trim())) return signupError("emailInvalid");
-  return null;
+  if (isBlank(contact.contactAddress)) errors.contactAddress = signupError("addressRequired");
+  if (isBlank(contact.contactPhone)) errors.contactPhone = signupError("phoneRequired");
+  if (isBlank(contact.contactEmail)) errors.contactEmail = signupError("emailRequired");
+  else if (!EMAIL_PATTERN.test(contact.contactEmail.trim())) errors.contactEmail = signupError("emailInvalid");
+  return errors;
 }
 
 export function logoFileError(file: { size: number; type: string }): RegisterError | null {

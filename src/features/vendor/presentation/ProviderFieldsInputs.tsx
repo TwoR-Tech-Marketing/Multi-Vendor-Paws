@@ -12,6 +12,8 @@ type ProviderFieldsInputsProps = {
   onChange: (value: ProviderTextFields) => void;
   fieldClassName?: string;
   disabled?: boolean;
+  errors?: Partial<Record<keyof ProviderTextFields, string>>;
+  errorClassName?: string;
 };
 
 /** Per-type provider inputs driven by getProviderConfig. */
@@ -22,6 +24,8 @@ export function ProviderFieldsInputs({
   onChange,
   fieldClassName,
   disabled,
+  errors,
+  errorClassName,
 }: ProviderFieldsInputsProps) {
   const t = strings.vendorTypes.providerFields;
   const fields = getProviderConfig(vendorType).providerFields;
@@ -39,10 +43,12 @@ export function ProviderFieldsInputs({
             required
             maxLength={PROVIDER_FIELD_LIMITS.specialtyMax}
             value={value.specialty}
+            aria-invalid={!!errors?.specialty || undefined}
             disabled={disabled}
             onChange={(event) => update("specialty", event.target.value)}
             placeholder={t.specialtyPlaceholder}
           />
+          {errors?.specialty && <span role="alert" className={errorClassName}>{errors.specialty}</span>}
         </label>
       ) : null}
       {(["education", "experience"] as const)
@@ -54,9 +60,11 @@ export function ProviderFieldsInputs({
               rows={3}
               maxLength={PROVIDER_FIELD_LIMITS.freeTextMax}
               value={value[key]}
+              aria-invalid={!!errors?.[key] || undefined}
               disabled={disabled}
               onChange={(event) => update(key, event.target.value)}
             />
+            {errors?.[key] && <span role="alert" className={errorClassName}>{errors[key]}</span>}
           </label>
         ))}
     </>

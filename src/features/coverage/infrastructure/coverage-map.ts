@@ -3,6 +3,7 @@ import type { Zone } from "../domain/form";
 import { loadMaps, type PlaceSelection } from "./maps-sdk";
 
 type Options = {
+  pinOnly?: boolean;
   locale: string;
   colors: TpColorValues;
   placeholder: string;
@@ -25,6 +26,12 @@ function mapStyles(colors: TpColorValues) {
   ];
 }
 
+// The SDK has one global callback even when signup shows two independent maps.
+const errorHandlers = new Set<() => void>();
+function notifyAuthFailure() {
+  errorHandlers.forEach(handler => handler());
+}
+
 export async function createCoverageMap(
   host: HTMLElement, search: HTMLElement | null, options: Options, signal: AbortSignal,
 ) {
@@ -32,12 +39,12 @@ export async function createCoverageMap(
   const maps = await loadMaps(locale);
   signal.throwIfAborted();
   const map = new maps.Map(host, {
-    zoom: 12, mapTypeControl: false, streetViewControl: false,
+    zoom: options.pinOnly ? 16 : 12, mapTypeControl: false, streetViewControl: false,
     clickableIcons: false, styles: mapStyles(colors),
     backgroundColor: colors.surfaceSunken,
   });
   const marker = new maps.Marker({ map, draggable: true });
-  const circle = new maps.Circle({
+  const circle = options.pinOnly ? null : new maps.Circle({
     map, clickable: false, fillColor: colors.actionPrimary, fillOpacity: 0.16,
     strokeColor: colors.actionPrimary, strokeWeight: 2,
   });
@@ -49,13 +56,15 @@ export async function createCoverageMap(
   }
   const click = map.addListener("click", event => pick(event.latLng?.toJSON()));
   const drag = marker.addListener("dragend", () => pick(marker.getPosition()?.toJSON()));
-  window.gm_authFailure = onMapError;
+  errorHandlers.add(onMapError);
+  window.gm_authFailure = notifyAuthFailure;
   signal.addEventListener("abort", () => {
-    if (window.gm_authFailure === onMapError) delete window.gm_authFailure;
+    errorHandlers.delete(onMapError);
+    if (!errorHandlers.size && window.gm_authFailure === notifyAuthFailure) delete window.gm_authFailure;
     click.remove();
     drag.remove();
     marker.setMap(null);
-    circle.setMap(null);
+    circle?.setMap(null);
     search?.replaceChildren();
     host.replaceChildren();
   });
@@ -92,8 +101,9 @@ export async function createCoverageMap(
   return ({ lat, lng, radiusMeters }: Zone) => {
     const center = { lat, lng };
     marker.setPosition(center);
-    circle.setCenter(center);
     map.setCenter(center);
+    if (!circle) return;
+    circle.setCenter(center);
     if (radius === radiusMeters) return;
     radius = radiusMeters;
     circle.setRadius(radius);

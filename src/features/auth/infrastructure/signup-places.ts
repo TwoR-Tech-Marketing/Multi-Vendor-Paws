@@ -1,39 +1,46 @@
-import { loadMaps, type PlaceSelection } from "@/features/coverage/infrastructure/maps-sdk";
+import { loadMaps } from "@/features/coverage/infrastructure/maps-sdk";
 import type { ContactAddressLocation } from "../domain/types";
 
-export async function attachAddressSearch(
-  host: HTMLElement, locale: string, placeholder: string, signal: AbortSignal,
-  select: (location: ContactAddressLocation) => void, fail: () => void,
-) {
-  const maps = await loadMaps(locale);
-  const { PlaceAutocompleteElement } = await maps.importLibrary("places");
-  signal.throwIfAborted();
-  const input = new PlaceAutocompleteElement({
-    includedRegionCodes: ["eg"], requestedLanguage: locale,
-  });
-  input.placeholder = placeholder;
-  input.setAttribute("aria-label", placeholder);
-  let revision = 0;
-  input.addEventListener("gmp-error", fail, { signal });
-  input.addEventListener("gmp-select", async event => {
-    const current = ++revision;
-    try {
-      const place = (event as PlaceSelection).placePrediction.toPlace();
-      await place.fetchFields({ fields: ["id", "location", "formattedAddress"] });
-      if (signal.aborted || current !== revision) return;
-      if (!place.location || !place.id || !place.formattedAddress) return fail();
-      select({ ...place.location.toJSON(), placeId: place.id, formattedAddress: place.formattedAddress });
-    } catch {
-      if (!signal.aborted && current === revision) fail();
-    }
-  }, { signal });
-  host.replaceChildren(input);
-  signal.addEventListener("abort", () => input.remove());
-  return () => { revision++; };
+export function createAddressSearch() {
+  let sessionToken: object | undefined;
+  return async (input: string, language: string) => {
+    const maps = await loadMaps(language);
+    const { AutocompleteSessionToken, AutocompleteSuggestion } = await maps.importLibrary("places");
+    sessionToken ??= new AutocompleteSessionToken();
+    const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+      input, language, includedRegionCodes: ["eg"], sessionToken,
+    });
+    return suggestions.flatMap(({ placePrediction }) => {
+      if (!placePrediction) return [];
+      return [{
+        label: placePrediction.text.toString(),
+        async resolve(): Promise<ContactAddressLocation> {
+          sessionToken = undefined;
+          const place = placePrediction.toPlace();
+          await place.fetchFields({ fields: ["id", "location", "formattedAddress"] });
+          if (!place.location || !place.id || !place.formattedAddress) throw new Error("Incomplete place");
+          return { ...place.location.toJSON(), placeId: place.id, formattedAddress: place.formattedAddress };
+        },
+      }];
+    });
+  };
+}
+
+async function geocode(location: { lat: number; lng: number }, language: string) {
+  const maps = await loadMaps(language);
+  const { results } = await new maps.Geocoder().geocode({ location, language });
+  return results[0];
 }
 
 export async function lookupCenter(location: { lat: number; lng: number }, language: string) {
-  const maps = await loadMaps(language);
-  const { results } = await new maps.Geocoder().geocode({ location, language });
-  return results[0]?.formatted_address;
+  return (await geocode(location, language))?.formatted_address;
+}
+
+export async function locateBusiness(language: string): Promise<ContactAddressLocation> {
+  const { coords } = await new Promise<GeolocationPosition>((resolve, reject) =>
+    navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 }));
+  const point = { lat: coords.latitude, lng: coords.longitude };
+  const result = await geocode(point, language);
+  if (!result?.formatted_address) throw new Error("No address");
+  return { ...point, formattedAddress: result.formatted_address, placeId: result.place_id };
 }
