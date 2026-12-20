@@ -16,6 +16,7 @@ import styles from "./notifications.module.css";
 
 export type NotificationsViewProps = {
   strings: AppStrings;
+  profile?: { vendorType?: string; storeName: string };
   locale: AppLocale;
   now: Date;
   tab: VendorNotificationFilter;
@@ -103,7 +104,7 @@ export function NotificationsView(props: NotificationsViewProps) {
       {items.length > 0 ? (
         <ul className={styles.list}>
           {items.map((notification) => {
-            const copy = resolveNotificationCopy(notification, strings, locale);
+            const copy = resolveNotificationCopy(notification, strings, locale, props.profile);
             return (
               <NotificationItem
                 key={notification.notificationId}

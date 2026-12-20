@@ -1,3 +1,4 @@
+import { notificationProvider } from "@/features/notifications/domain/notification-provider";
 import { formatDayLabel, formatTime12, isIsoDate } from "@/features/availability/domain/time";
 import { formatEgp } from "@/features/products/domain/currency";
 import type { VendorNotification } from "@/features/notifications/domain/types";
@@ -93,11 +94,19 @@ export function resolveNotificationCopy(
   notification: VendorNotification,
   strings: AppStrings,
   locale: AppLocale = "en",
+  profile?: { vendorType?: string; storeName?: string },
 ): NotificationCopy {
   const t = strings.notifications;
   const key = typeKeyFor(notification);
   if (key) {
     const params = paramsForDisplay(notification, strings, locale);
+    if (key === "accountApproved" || key === "accountSuspended") {
+      params.provider = notificationProvider(
+        strings,
+        params.vendorType || profile?.vendorType,
+        params.providerName?.trim() || params.displayName?.trim() || profile?.storeName,
+      );
+    }
     const template = t.types[key].body;
     const missing = template.includes("{outcome}") && params.outcome === undefined;
     return {

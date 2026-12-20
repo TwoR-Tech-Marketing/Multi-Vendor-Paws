@@ -5,6 +5,9 @@ import { formatEgp } from "@/features/products/domain/currency";
 import { makeAppointment } from "@/features/appointments/presentation/test-fixtures";
 import { getStrings } from "@/shared/i18n/get-strings";
 
+vi.mock("@/features/vendor/presentation/PortalSessionContext", () => ({
+  usePortalSession: () => ({ profile: { storeName: "iPaws" } }),
+}));
 vi.mock("@/shared/preferences/PreferencesContext", async () => {
   const { getStrings: load } = await import("@/shared/i18n/get-strings");
   return { useStrings: () => load("en"), usePreferences: () => ({ locale: "en", dir: "ltr" }) };

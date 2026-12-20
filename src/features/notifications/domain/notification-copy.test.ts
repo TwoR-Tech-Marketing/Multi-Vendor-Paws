@@ -319,3 +319,29 @@ describe("resolveNotificationCopy account deletion", () => {
     expect(resolveNotificationCopy(n, ar, "ar")).toEqual(ar.notifications.types[key]);
   });
 });
+
+describe("account notifications", () => {
+  it.each([
+    ["clinic", "the clinic", "العيادة"],
+    ["groomer", "the groomer", "الجرومر"],
+    ["doctor", "the doctor", "الطبيب"],
+    ["walker", "your dog walker", "مرافق الكلاب"],
+    ["trainer", "your trainer", "المدرّب"],
+    ["store", "the store", "المتجر"],
+    ["hotel", "the provider", "مقدّم الخدمة"],
+    ["", "the provider", "مقدّم الخدمة"],
+  ])("localizes approval and suspension for %s", (vendorType, english, arabic) => {
+    const notice = { ...appointment("account_approved"), params: {} };
+    for (const locale of ["en", "ar"] as const) {
+      const strings = getStrings(locale);
+      const noun = locale === "en" ? english : arabic;
+      expect(resolveNotificationCopy(notice, strings, locale, { vendorType, storeName: "Your store" }).body).toContain(noun);
+      const suspended = { ...notice, type: "account_suspended", params: { vendorType } };
+      expect(resolveNotificationCopy(suspended, strings, locale).body).toContain(noun);
+      const profile = { vendorType, storeName: "  iPaws  " };
+      expect(resolveNotificationCopy(notice, strings, locale, profile).body).toBe(
+        locale === "en" ? "The account for iPaws is now active." : "تم تفعيل حساب iPaws.",
+      );
+    }
+  });
+});
