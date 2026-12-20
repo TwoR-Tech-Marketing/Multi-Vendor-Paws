@@ -1,3 +1,5 @@
+import { notificationProvider } from "@/features/notifications/domain/notification-provider";
+import type { AppStrings } from "@/shared/i18n/types";
 import {
   APPOINTMENT_LIMITS,
   type Appointment,
@@ -11,9 +13,9 @@ export function noShowAvailableAtMs(startMs: number): number {
   return startMs + APPOINTMENT_LIMITS.noShowAfterMinutes * MINUTE_MS;
 }
 
-/** The question the customer saw: groomers get their own wording, every other type the clinic one. */
-export function noShowQuestionKey(vendorType: string): "question" | "questionGroomer" {
-  return vendorType === "groomer" ? "questionGroomer" : "question";
+export function noShowQuestion(strings: AppStrings, vendorType: string, displayName?: string): string {
+  const provider = notificationProvider(strings, vendorType, displayName, true);
+  return strings.appointments.noShow.prompt.question.replace("{provider}", () => provider);
 }
 
 /**

@@ -1,5 +1,6 @@
 "use client";
 
+import { notificationProvider } from "@/features/notifications/domain/notification-provider";
 import { StatusBadge, type StatusTone } from "@/components/ui/badge/StatusBadge";
 import type { VendorProfile } from "@/features/auth/domain/types";
 import type { VendorSessionKind } from "@/features/auth/infrastructure/resolve-vendor-session";
@@ -34,13 +35,15 @@ export function resolveAccountStatusBanner(
   locale: AppLocale,
 ): BannerView {
   const t = strings.accountStatus;
+  const provider = notificationProvider(strings, profile.vendorType, profile.storeName);
+  const message = (text: string) => text.replace("{provider}", () => provider);
   const reason = (value: string | null | undefined): BannerDetail[] =>
     value ? [{ label: t.reason, value }] : [];
 
   if (sessionKind === "active") {
     return {
       title: t.activeTitle,
-      message: t.activeMessage,
+      message: message(t.activeMessage),
       details: [],
       className: styles.statusBannerActive,
       tone: "success",
@@ -64,7 +67,7 @@ export function resolveAccountStatusBanner(
         : [];
     return {
       title: t.suspended,
-      message: t.suspendedProductsMessage,
+      message: message(t.suspendedProductsMessage),
       details: [
         {
           label: t.suspensionModeLabel,
@@ -93,7 +96,7 @@ export function resolveAccountStatusBanner(
   }
   return {
     title: t.pendingBannerTitle,
-    message: t.pendingBannerMessage,
+    message: message(t.pendingBannerMessage),
     details: [],
     className: styles.statusBannerPending,
     tone: "warning",

@@ -156,7 +156,7 @@ export const arStrings: AppStrings = {
   },
   signup: {
     title: "انضم إلى تندر باوز كشريك",
-    subtitle: "أكمل كل الخطوات. ستتم مراجعة متجرك قبل التفعيل.",
+    subtitle: "أكمل كل الخطوات. ستتم مراجعة طلبك قبل التفعيل.",
     steps: {
       account: "الحساب",
       business: "المتجر",
@@ -301,7 +301,7 @@ export const arStrings: AppStrings = {
     },
     notifications: {
       title: "الإشعارات",
-      subtitle: "الطلبات وتحديثات الحساب وتنبيهات المتجر",
+      subtitle: "الطلبات والمواعيد وتحديثات الحساب",
     },
   },
   accountStatus: {
@@ -309,18 +309,18 @@ export const arStrings: AppStrings = {
     documentPending: "قيد المراجعة",
     documentRejected: "يحتاج ملفًا جديدًا",
     title: "طلبك",
-    activeTitle: "تم تفعيل المتجر",
+    activeTitle: "تم تفعيل الحساب",
     activeMessage:
-      "حساب البائع نشط. يمكنك إدارة المنتجات والطلبات والأرباح من البوابة.",
+      "تم تفعيل حساب {provider}.",
     pendingMessage: "طلب البائع قيد مراجعة الإدارة.",
     pendingBannerTitle: "في انتظار تفعيل الإدارة",
     pendingBannerMessage:
-      "تم إرسال ملف المتجر. لا يمكنك نشر المنتجات حتى الموافقة.",
+      "يراجع فريقنا طلب {provider}. ستتمكن من الدخول بعد الموافقة.",
     suspendedProductsMessage:
-      "لا يمكنك الوصول إلى المنتجات أو الطلبات أو الأرباح أثناء تعليق حسابك.",
-    suspensionModeHidden: "متجرك مخفي عن المشترين أثناء التعليق.",
+      "الوصول إلى حساب {provider} غير متاح مؤقتًا.",
+    suspensionModeHidden: "ملفك مخفي عن المشترين أثناء التعليق.",
     suspensionModeViewOnly:
-      "يمكن للمشترين رؤية متجرك كغير متاح ولا يمكنهم تقديم طلبات جديدة.",
+      "يظهر ملفك للمشترين على أنه غير متاح.",
     suspensionModeLabel: "وضع التعليق",
     documentsTitle: "المستندات المطلوبة",
     documentsSubtitle: "ارفع المستندات التي يحتاجها فريقنا لمراجعة حسابك.",
@@ -371,7 +371,7 @@ export const arStrings: AppStrings = {
       "تم رفض آخر طلب تعديل. يمكنك إرسال طلب جديد أدناه.",
     submittingChangeRequest: "جاري الإرسال...",
     changeRequestSuccess:
-      "تم إرسال طلب التعديل. ستقوم الإدارة بمراجعة معلومات متجرك المحدثة.",
+      "تم إرسال طلب التعديل. ستقوم الإدارة بمراجعة بيانات ملفك المحدثة.",
     changeRequestError: "تعذر إرسال طلب التعديل. يرجى المحاولة مرة أخرى.",
     pendingChangeExists:
       "لديك طلب تعديل قيد الانتظار. انتظر مراجعة الإدارة قبل إرسال طلب آخر.",
@@ -466,7 +466,16 @@ export const arStrings: AppStrings = {
     unreadLabel: "غير مقروء",
     justNow: "الآن",
     fallbackTitle: "إشعار جديد",
-    fallbackBody: "لديك تحديث جديد على متجرك.",
+    providerNouns: {
+      clinic: "العيادة",
+      groomer: "الجرومر",
+      doctor: "الطبيب",
+      walker: "مرافق الكلاب",
+      trainer: "المدرّب",
+      store: "المتجر",
+      provider: "مقدّم الخدمة",
+    },
+    fallbackBody: "لديك تحديث جديد على حسابك.",
     types: {
       orderNew: { title: "طلب جديد", body: "وصلك طلب جديد {orderNumber}." },
       orderHold: { title: "طلب معلّق", body: "الطلب {orderNumber} معلّق." },
@@ -476,7 +485,7 @@ export const arStrings: AppStrings = {
       },
       accountApproved: {
         title: "تمت الموافقة على الحساب",
-        body: "متجرك نشط الآن. يمكنك البدء في إضافة المنتجات.",
+        body: "تم تفعيل حساب {provider}.",
       },
       accountRejected: {
         title: "لم تتم الموافقة على الطلب",
@@ -488,7 +497,7 @@ export const arStrings: AppStrings = {
       },
       accountSuspended: {
         title: "تم تعليق الحساب",
-        body: "تم تعليق متجرك. افتح ملفك الشخصي لمعرفة التفاصيل.",
+        body: "تم تعليق حساب {provider}. افتح ملفك الشخصي لمعرفة التفاصيل.",
       },
       payoutRecorded: {
         title: "تم تسجيل دفعة",
@@ -1160,8 +1169,7 @@ export const arStrings: AppStrings = {
       },
       prompt: {
         title: "تم تسجيل الموعد كعدم حضور",
-        question: "قامت العيادة بتسجيل هذا الموعد كعدم حضور. هل هذا صحيح؟",
-        questionGroomer: "قام الجرومر بتسجيل هذا الموعد كعدم حضور. هل هذا صحيح؟",
+        question: "تم تسجيل هذا الموعد كعدم حضور من جانب {provider}. هل هذا صحيح؟",
       },
       answer: {
         did_not_attend: "نعم، لم أحضر",

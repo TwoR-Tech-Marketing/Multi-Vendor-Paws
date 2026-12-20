@@ -37,12 +37,14 @@ import {
   type DetailDialog,
   type SuccessKey,
 } from "@/features/appointments/presentation/detail-dialogs";
+import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
 import branchStyles from "@/features/branches/presentation/branches.module.css";
 
 export function AppointmentDetailSection({ appointmentId }: { appointmentId: string }) {
   const strings = useStrings();
+  const { profile } = usePortalSession();
   const { locale } = usePreferences();
   const t = strings.appointments;
 
@@ -160,6 +162,7 @@ export function AppointmentDetailSection({ appointmentId }: { appointmentId: str
         </div>
       ) : null}
       <AppointmentDetailView
+        providerName={profile.storeName}
         appointment={appointment}
         allowedActions={allowedActions}
         strings={strings}

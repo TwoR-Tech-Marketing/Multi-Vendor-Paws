@@ -49,6 +49,14 @@ function flagged(state: AppointmentNoShow["state"], extra: Partial<AppointmentNo
 }
 
 describe("NoShowPanel", () => {
+  it("prefers the display name and preserves its casing", () => {
+    const html = renderToStaticMarkup(
+      <NoShowPanel appointment={flagged("awaiting_buyer")} providerName=" iPaws "
+        allowedActions={[]} strings={en} locale="en" />,
+    );
+    expect(html).toContain("iPaws marked this appointment as a no-show.");
+  });
+
   it("renders nothing for a booked appointment the server already lets flag", () => {
     const html = renderToStaticMarkup(
       <NoShowPanel appointment={makeAppointment()} allowedActions={["flagNoShow"]} strings={en} locale="en" />,
@@ -148,7 +156,7 @@ describe("NoShowPanel", () => {
       <NoShowPanel appointment={appointment} allowedActions={[]} strings={ar} locale="ar" />,
     );
     expect(htmlAr).toContain("تم تسجيل الموعد كعدم حضور");
-    expect(htmlAr).toContain("قامت العيادة بتسجيل هذا الموعد كعدم حضور. هل هذا صحيح؟");
+    expect(htmlAr).toContain("تم تسجيل هذا الموعد كعدم حضور من جانب العيادة. هل هذا صحيح؟");
   });
 
   it("shows the groomer question for groomers, exact in English and Arabic", () => {
@@ -161,7 +169,7 @@ describe("NoShowPanel", () => {
     const htmlAr = renderToStaticMarkup(
       <NoShowPanel appointment={appointment} allowedActions={[]} strings={ar} locale="ar" />,
     );
-    expect(htmlAr).toContain("قام الجرومر بتسجيل هذا الموعد كعدم حضور. هل هذا صحيح؟");
+    expect(htmlAr).toContain("تم تسجيل هذا الموعد كعدم حضور من جانب الجرومر. هل هذا صحيح؟");
     expect(htmlAr).not.toContain("قامت العيادة");
   });
 

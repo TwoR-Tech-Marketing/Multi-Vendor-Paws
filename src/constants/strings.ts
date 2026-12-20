@@ -154,7 +154,7 @@ export const Strings = {
   },
   signup: {
     title: "Become a Tender Paws Partner",
-    subtitle: "Complete all steps. Your store will be reviewed before activation.",
+    subtitle: "Complete all steps. Your application will be reviewed before activation.",
     steps: {
       account: "Account",
       business: "Store",
@@ -299,7 +299,7 @@ export const Strings = {
     },
     notifications: {
       title: "Notifications",
-      subtitle: "Orders, account updates, and store alerts",
+      subtitle: "Orders, appointments, and account updates",
     },
   },
   accountStatus: {
@@ -307,19 +307,19 @@ export const Strings = {
     documentPending: "Under review",
     documentRejected: "Needs a new file",
     title: "Your application",
-    activeTitle: "Store activated",
+    activeTitle: "Account activated",
     activeMessage:
-      "Your vendor account is active. You can manage products, orders, and earnings from the portal.",
+      "The account for {provider} is now active.",
     pendingMessage: "Your vendor application is pending admin review.",
     pendingBannerTitle: "Pending admin activation",
     pendingBannerMessage:
-      "Your store profile was submitted. You cannot publish products until approved.",
+      "Our team is reviewing the application for {provider}. You will get access when it is approved.",
     suspendedProductsMessage:
-      "You cannot access products, orders, or earnings while your account is suspended.",
+      "Access to the account for {provider} is temporarily unavailable.",
     suspensionModeHidden:
-      "Your store is hidden from buyers while suspended.",
+      "Your profile is hidden from buyers while suspended.",
     suspensionModeViewOnly:
-      "Buyers can see your store as unavailable and cannot place new orders.",
+      "Buyers can see your profile as unavailable.",
     suspensionModeLabel: "Suspension mode",
     documentsTitle: "Required documents",
     documentsSubtitle:
@@ -370,7 +370,7 @@ export const Strings = {
       "Your last change request was declined. You can submit a new request below.",
     submittingChangeRequest: "Submitting...",
     changeRequestSuccess:
-      "Change request submitted. An admin will review your updated store information.",
+      "Change request submitted. An admin will review your updated profile.",
     changeRequestError: "Could not submit your change request. Please try again.",
     pendingChangeExists:
       "You already have a pending change request. Wait for admin review before submitting another.",
@@ -465,7 +465,16 @@ export const Strings = {
     unreadLabel: "Unread",
     justNow: "Just now",
     fallbackTitle: "New notification",
-    fallbackBody: "You have a new update on your store.",
+    providerNouns: {
+      clinic: "the clinic",
+      groomer: "the groomer",
+      doctor: "the doctor",
+      walker: "your dog walker",
+      trainer: "your trainer",
+      store: "the store",
+      provider: "the provider",
+    },
+    fallbackBody: "You have a new account update.",
     types: {
       orderNew: { title: "New order", body: "You received a new order {orderNumber}." },
       orderHold: { title: "Order on hold", body: "Order {orderNumber} is on hold." },
@@ -475,7 +484,7 @@ export const Strings = {
       },
       accountApproved: {
         title: "Account approved",
-        body: "Your store is active. You can start adding products.",
+        body: "The account for {provider} is now active.",
       },
       accountRejected: {
         title: "Application not approved",
@@ -487,7 +496,7 @@ export const Strings = {
       },
       accountSuspended: {
         title: "Account suspended",
-        body: "Your store is suspended. Open your profile for details.",
+        body: "The account for {provider} is suspended. Open your profile for details.",
       },
       payoutRecorded: {
         title: "Payout recorded",
@@ -1159,8 +1168,7 @@ export const Strings = {
       },
       prompt: {
         title: "Appointment marked as no-show",
-        question: "The clinic marked this appointment as a no-show. Is this correct?",
-        questionGroomer: "The groomer marked this appointment as a no-show. Is this correct?",
+        question: "{provider} marked this appointment as a no-show. Is this correct?",
       },
       answer: {
         did_not_attend: "Yes, I did not attend",

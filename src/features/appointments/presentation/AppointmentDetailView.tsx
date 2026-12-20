@@ -153,14 +153,15 @@ function HistoryPanel({ appointment: a, strings, locale }: ViewProps) {
 /** Read only appointment detail. Pure: driven by props. */
 export function AppointmentDetailView({
   allowedActions = [],
+  providerName,
   ...props
-}: ViewProps & { allowedActions?: readonly AppointmentAction[] }) {
+}: ViewProps & { providerName?: string; allowedActions?: readonly AppointmentAction[] }) {
   return (
     <>
       <SummaryPanel {...props} />
       <BuyerPanel {...props} />
       <ServicesPanel {...props} />
-      <NoShowPanel {...props} allowedActions={allowedActions} />
+      <NoShowPanel {...props} providerName={providerName} allowedActions={allowedActions} />
       <HistoryPanel {...props} />
     </>
   );

@@ -1,7 +1,7 @@
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import {
   noShowAvailableAtMs,
-  noShowQuestionKey,
+  noShowQuestion,
   showNoShowTooEarly,
 } from "@/features/appointments/domain/no-show";
 import type { Appointment, AppointmentAction } from "@/features/appointments/domain/types";
@@ -13,6 +13,7 @@ import styles from "./appointments.module.css";
 
 type NoShowPanelProps = {
   appointment: Appointment;
+  providerName?: string;
   allowedActions: readonly AppointmentAction[];
   strings: AppStrings;
   locale: string;
@@ -29,10 +30,10 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * No-show state, what the customer was asked (clinic or groomer wording) and
+ * No-show state, what the customer was asked and
  * their answer. Before a flag, explains when the server will allow it. Pure.
  */
-export function NoShowPanel({ appointment: a, allowedActions, strings, locale }: NoShowPanelProps) {
+export function NoShowPanel({ appointment: a, providerName, allowedActions, strings, locale }: NoShowPanelProps) {
   const t = strings.appointments.noShow;
 
   if (!a.noShow) {
@@ -77,7 +78,7 @@ export function NoShowPanel({ appointment: a, allowedActions, strings, locale }:
       <div className={styles.quote}>
         <h3 className={styles.quoteTitle}>{t.customerSaw}</h3>
         <p className={styles.rowTitle}>{t.prompt.title}</p>
-        <p className={styles.rowText}>{t.prompt[noShowQuestionKey(a.vendorType)]}</p>
+        <p className={styles.rowText}>{noShowQuestion(strings, a.vendorType, providerName)}</p>
       </div>
       <dl className={styles.details}>
         <Detail

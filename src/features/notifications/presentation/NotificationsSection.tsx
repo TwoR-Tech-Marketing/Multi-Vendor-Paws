@@ -142,6 +142,7 @@ export function NotificationsSection() {
 
   return (
     <NotificationsView
+      profile={profile}
       strings={strings}
       locale={locale}
       now={now}
