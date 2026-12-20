@@ -13,6 +13,7 @@ import {
   type Branch,
   type BranchPayload,
 } from "@/features/branches/domain/types";
+import { getProviderConfig } from "@/features/vendor/domain/vendor-type-config";
 import { CoverageMap } from "@/features/coverage/presentation/CoverageMap";
 import { piastresToEgp } from "@/features/products/domain/currency";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
@@ -20,6 +21,7 @@ import { useStrings } from "@/shared/preferences/PreferencesContext";
 import styles from "./branches.module.css";
 
 type BranchFormProps = {
+  vendorType?: string;
   branch?: Branch | null;
   isSaving: boolean;
   serverError: string | null;
@@ -27,7 +29,7 @@ type BranchFormProps = {
   onCancel: () => void;
 };
 
-export function initialBranchValues(branch?: Branch | null): BranchFormValues {
+export function initialBranchValues(branch?: Branch | null, homeVisitOnly = false): BranchFormValues {
   const location = branch?.location ?? DEFAULT_BRANCH_LOCATION;
   const homeVisit = branch?.homeVisit;
   return {
@@ -36,18 +38,19 @@ export function initialBranchValues(branch?: Branch | null): BranchFormValues {
     lat: String(location.lat),
     lng: String(location.lng),
     phone: branch?.phone ?? "",
-    homeVisitEnabled: homeVisit?.enabled ?? false,
-    homeVisitFeeEgp: homeVisit?.enabled ? String(piastresToEgp(homeVisit.feePiastres)) : "",
+    homeVisitEnabled: homeVisitOnly || !!homeVisit?.enabled,
+    homeVisitFeeEgp: homeVisit?.enabled ? String(piastresToEgp(homeVisit.feePiastres)) : homeVisitOnly ? "0" : "",
     homeVisitRadiusMeters: homeVisit?.enabled
       ? String(homeVisit.radiusMeters)
-      : String(BRANCH_LIMITS.minRadiusMeters * 6),
+      : homeVisitOnly ? "" : String(BRANCH_LIMITS.minRadiusMeters * 6),
   };
 }
 
-export function BranchForm({ branch, isSaving, serverError, onSubmit, onCancel }: BranchFormProps) {
+export function BranchForm({ vendorType, branch, isSaving, serverError, onSubmit, onCancel }: BranchFormProps) {
   const strings = useStrings();
+  const { homeVisitOnly } = getProviderConfig(vendorType);
   const t = strings.branches;
-  const [values, setValues] = useState<BranchFormValues>(() => initialBranchValues(branch));
+  const [values, setValues] = useState<BranchFormValues>(() => initialBranchValues(branch, homeVisitOnly));
   const [errors, setErrors] = useState<Partial<Record<BranchFormField, true>>>({});
 
   function set<K extends keyof BranchFormValues>(key: K, value: BranchFormValues[K]) {
@@ -85,7 +88,7 @@ export function BranchForm({ branch, isSaving, serverError, onSubmit, onCancel }
 
   return (
     <form className={`${styles.panel} ${styles.form}`} onSubmit={handleSubmit} noValidate>
-      <h2 className={styles.panelTitle}>{branch ? t.edit : t.add}</h2>
+      <h2 className={styles.panelTitle}>{homeVisitOnly ? strings.nav.serviceArea : branch ? t.edit : t.add}</h2>
       {serverError ? (
         <div className={styles.alertError} role="alert">
           {serverError}
@@ -179,14 +182,14 @@ export function BranchForm({ branch, isSaving, serverError, onSubmit, onCancel }
         {fieldError("location")}
       </div>
 
-      <label className={styles.checkboxRow}>
+      {!homeVisitOnly && <label className={styles.checkboxRow}>
         <input
           type="checkbox"
           checked={values.homeVisitEnabled}
           onChange={(e) => set("homeVisitEnabled", e.target.checked)}
         />
         <span>{t.fields.homeVisit}</span>
-      </label>
+      </label>}
 
       {values.homeVisitEnabled ? (
         <div className={styles.fieldGrid}>
@@ -210,6 +213,7 @@ export function BranchForm({ branch, isSaving, serverError, onSubmit, onCancel }
             </label>
             <input
               id="branch-home-radius"
+              required
               className={inputClass("homeVisitRadius")}
               inputMode="numeric"
               dir="ltr"

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { getStrings } from "@/shared/i18n/get-strings";
+import { parseBranchForm } from "../domain/schemas";
 import { makeBranch } from "@/features/branches/presentation/test-fixtures";
 
 const state = vi.hoisted(() => ({ locale: "en" as "en" | "ar" }));
@@ -38,6 +39,22 @@ describe("BranchForm", () => {
     expect(html).toContain('value="30.0444"');
     expect(html).toContain(`role="region" aria-label="${en.coverage.modeZone}"`);
     expect(html).not.toContain(en.branches.fields.homeVisitFee);
+  });
+
+  it("forces a home visit and requires a radius for walker service areas", () => {
+    const branch = makeBranch();
+    const html = renderToStaticMarkup(
+      <BranchForm vendorType="walker" branch={branch} isSaving={false} serverError={null}
+        onSubmit={noop} onCancel={noop} />,
+    );
+    expect(html).toContain(en.nav.serviceArea);
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).toContain('id="branch-home-radius" required');
+    const values = initialBranchValues(branch, true);
+    expect(parseBranchForm(values)).toMatchObject({ ok: false, errors: { homeVisitRadius: true } });
+    expect(parseBranchForm({ ...values, homeVisitRadiusMeters: "3000" })).toMatchObject({
+      ok: true, payload: { homeVisit: { enabled: true, radiusMeters: 3000 } },
+    });
   });
 
   it("prefills an existing branch with the home visit fee in EGP", () => {

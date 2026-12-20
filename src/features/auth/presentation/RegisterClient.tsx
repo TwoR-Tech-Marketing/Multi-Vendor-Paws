@@ -1,5 +1,7 @@
 "use client";
 
+import { SignupCategoryFields } from "@/features/auth/presentation/SignupCategoryFields";
+import { useSignupOptions } from "@/features/auth/presentation/useSignupOptions";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,7 +24,7 @@ import {
   signupSubmitError,
   type RegisterError,
 } from "@/features/auth/domain/register-errors";
-import { signupBusinessSchema } from "@/features/auth/domain/signup-schema";
+import { contactPhoneSchema, signupBusinessSchema } from "@/features/auth/domain/signup-schema";
 import {
   EMPTY_PROVIDER_TEXT_FIELDS,
   buildProviderProfilePayload,
@@ -64,6 +66,7 @@ const initialForm: FormState = {
 export function RegisterClient() {
   const router = useRouter();
   const strings = useStrings();
+  const { signupTypes, category, categories, setCategory } = useSignupOptions();
   const [step, setStep] = useState(1);
   const [vendorType, setVendorType] = useState<VendorType>("store");
   const [providerFields, setProviderFields] = useState<ProviderTextFields>(
@@ -98,12 +101,12 @@ export function RegisterClient() {
 
   const businessInput = useMemo(
     () => ({
-      vendorType,
+      ...(vendorType === "other" ? { vendorType, ...category } : { vendorType }),
       storeName: form.storeName,
       storeDescription: form.storeDescription,
       providerProfile: buildProviderProfilePayload(vendorType, providerFields),
     }),
-    [vendorType, form.storeName, form.storeDescription, providerFields],
+    [category, vendorType, form.storeName, form.storeDescription, providerFields],
   );
 
   const reviewRows = useMemo(() => {
@@ -119,10 +122,14 @@ export function RegisterClient() {
       [typeStrings.fields.storeName, form.storeName],
       [typeStrings.fields.storeDescription, form.storeDescription],
       ...providerRows,
+      ...(vendorType === "other" ? [
+        [strings.vendorTypes.category.label, categories.find(c => c.value === category.serviceCategoryId)?.label],
+        [strings.vendorTypes.category.suggestion, category.categorySuggestion.trim() || strings.states.notProvided],
+      ] : []),
       [strings.signup.fields.contactPhone, form.contactPhone],
       [strings.signup.fields.contactEmail, form.contactEmail],
     ];
-  }, [form, businessInput, strings, typeStrings]);
+  }, [businessInput, categories, category, form, strings, typeStrings, vendorType]);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -189,21 +196,19 @@ export function RegisterClient() {
         logoUrl = await uploadSignupLogo(logoFile);
       }
 
-      const business = signupBusinessSchema.parse(businessInput);
+      const { providerProfile, ...business } = signupBusinessSchema.parse(businessInput);
       await submitVendorSignupRequest({
         ownerName: form.ownerName.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
-        storeName: form.storeName.trim(),
-        storeDescription: form.storeDescription.trim(),
-        contactPhone: form.contactPhone.trim(),
+        contactPhone: contactPhoneSchema.parse(form.contactPhone),
         contactEmail: form.contactEmail.trim(),
         contactAddress: form.contactAddress.trim(),
         ...locationFields,
         logoUrl,
-        vendorType: business.vendorType,
-        ...(business.providerProfile ? { providerProfile: business.providerProfile } : {}),
+        ...business,
+        ...(providerProfile ? { providerProfile } : {}),
       });
 
       router.replace(`${Routes.auth.login}?submitted=1`);
@@ -325,7 +330,7 @@ export function RegisterClient() {
           {step === 2 ? (
             <>
               <h2 className={styles.panelTitle}>{signupStrings.sections.business}</h2>
-              <VendorTypePicker strings={strings} value={vendorType} onChange={setVendorType} />
+              <VendorTypePicker signupTypes={signupTypes} strings={strings} value={vendorType} onChange={setVendorType} />
               <div className={styles.formGrid}>
                 <label className={`${styles.field} ${styles.span2}`}>
                   {typeStrings.fields.storeName} *
@@ -350,6 +355,10 @@ export function RegisterClient() {
                   />
                   <SignupFieldError field="storeDescription" message={errors.storeDescription} />
                 </label>
+                {vendorType === "other" && (
+                  <SignupCategoryFields categories={categories} value={category} onChange={setCategory}
+                    fieldClassName={styles.field} error={errors.serviceCategoryId} />
+                )}
                 <ProviderFieldsInputs
                   strings={strings}
                   vendorType={vendorType}

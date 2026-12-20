@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyReply } from "@/features/reviews/domain/list-state";
 import { filledStars, formatTenths, ratingBarPercent } from "@/features/reviews/domain/rating";
 import { isValidReplyText, replySchema } from "@/features/reviews/domain/schemas";
-import { CATEGORIES_BY_SET, type VendorReview } from "@/features/reviews/domain/types";
+import { CATEGORIES_BY_SET, REVIEW_TAG_IDS, type VendorReview } from "@/features/reviews/domain/types";
 import { getStrings } from "@/shared/i18n/get-strings";
 
 function review(overrides: Partial<VendorReview> = {}): VendorReview {
@@ -86,7 +86,8 @@ describe("category and tag labels", () => {
       for (const ids of Object.values(CATEGORIES_BY_SET)) {
         for (const id of ids) expect(t.categories[id]).toBeTruthy();
       }
-      expect(Object.keys(t.tags)).toHaveLength(8);
+      expect(Object.keys(t.tags).sort()).toEqual([...REVIEW_TAG_IDS].sort());
+      for (const tag of REVIEW_TAG_IDS) expect(t.tags[tag]).toBeTruthy();
     }
     expect(getStrings("ar").reviews.anonymous).toBe("صاحب حيوان أليف");
     expect(getStrings("en").reviews.anonymous).toBe("Pet owner");

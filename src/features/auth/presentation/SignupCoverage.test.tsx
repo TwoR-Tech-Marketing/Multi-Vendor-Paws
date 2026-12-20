@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { GovernorateOption } from "@/features/coverage/domain/types";
 import { CoverageEditor } from "@/features/coverage/presentation/CoverageEditor";
 import { getStrings } from "@/shared/i18n/get-strings";
-import { loadSignupGovernorates, submitVendorSignupRequest } from "../application/vendor-signup";
+import { loadSignupOptions, loadSignupGovernorates, submitVendorSignupRequest } from "../application/vendor-signup";
 import { initialSignupArea, signupLocationFields, updateSignupZone } from "../domain/signup-location";
 
 const { list, submit, callable } = vi.hoisted(() => ({
@@ -29,6 +29,18 @@ function editor(items: GovernorateOption[], mode: "zone" | "governorates" = "zon
       change={vi.fn()} changeZone={vi.fn()} retryGovernorates={vi.fn()} />,
   );
 }
+
+it("loads public signup options and falls back to the base four on failure", async () => {
+  callable.mockReturnValueOnce(list).mockReturnValueOnce(list);
+  const data = { signupTypes: ["walker"], categories: [{ ...options[0], order: 0 }] };
+  list.mockResolvedValueOnce({ data }).mockRejectedValueOnce(new Error("offline"));
+  expect(await loadSignupOptions()).toEqual(data);
+  expect(callable).toHaveBeenCalledWith({}, "vendors-listSignupOptions");
+  expect(list).toHaveBeenCalledWith({});
+  expect(await loadSignupOptions()).toEqual({
+    signupTypes: ["store", "clinic", "groomer", "doctor"], categories: [],
+  });
+});
 
 describe("store signup delivery area", () => {
   it("enables the governorate picker with public options before sign-in", async () => {

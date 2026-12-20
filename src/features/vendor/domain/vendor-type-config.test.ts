@@ -25,38 +25,50 @@ const CANONICAL = {
     store: ["dashboard", "products", "orders", "earnings", "settings"],
     clinic: ["dashboard", "branches", "appointments", "earnings", "settings"],
     groomer: ["dashboard", "branches", "appointments", "earnings", "settings"],
+    walker: ["dashboard", "branches", "appointments", "earnings", "settings"],
+    trainer: ["dashboard", "branches", "appointments", "earnings", "settings"],
+    other: ["dashboard", "branches", "appointments", "earnings", "settings"],
     doctor: ["dashboard", "telehealth", "earnings", "settings"],
   },
   screens: {
-    products: { store: "visible", clinic: "hidden", groomer: "hidden", doctor: "hidden" },
-    orders: { store: "visible", clinic: "hidden", groomer: "hidden", doctor: "hidden" },
-    coverage: { store: "visible", clinic: "hidden", groomer: "hidden", doctor: "hidden" },
-    branches: { store: "hidden", clinic: "visible", groomer: "visible", doctor: "hidden" },
-    services: { store: "hidden", clinic: "visible", groomer: "visible", doctor: "hidden" },
+    products: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "hidden" },
+    orders: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "hidden" },
+    coverage: { store: "visible", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "hidden" },
+    branches: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
+    services: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
     appointments: {
       store: "hidden",
       clinic: "visible",
       groomer: "visible",
+      walker: "visible",
+      trainer: "visible",
+      other: "visible",
       doctor: "hidden",
     },
-    availability: { store: "hidden", clinic: "visible", groomer: "visible", doctor: "hidden" },
-    reviews: { store: "hidden", clinic: "visible", groomer: "visible", doctor: "hidden" },
-    telehealth: { store: "hidden", clinic: "hidden", groomer: "hidden", doctor: "visible" },
-    coupons: { store: "visible", clinic: "visible", groomer: "visible", doctor: "hidden" },
+    availability: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
+    reviews: { store: "hidden", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
+    telehealth: { store: "hidden", clinic: "hidden", groomer: "hidden", walker: "hidden", trainer: "hidden", other: "hidden", doctor: "visible" },
+    coupons: { store: "visible", clinic: "visible", groomer: "visible", walker: "visible", trainer: "visible", other: "visible", doctor: "hidden" },
   } as Record<string, Record<string, ScreenState>>,
   requiresActive: {
     store: ["products", "orders", "earnings", "coupons"],
     clinic: ["appointments", "reviews", "earnings", "coupons"],
     groomer: ["appointments", "reviews", "earnings", "coupons"],
+    walker: ["appointments", "reviews", "earnings", "coupons"],
+    trainer: ["appointments", "reviews", "earnings", "coupons"],
+    other: ["appointments", "reviews", "earnings", "coupons"],
     doctor: ["earnings"],
   },
-  requiresDeliveryCoverage: { store: true, clinic: false, groomer: false, doctor: false },
-  supportsHomeVisit: { store: false, clinic: true, groomer: true, doctor: false },
-  reviewCategorySet: { store: null, clinic: "clinic", groomer: "groomer", doctor: null },
+  requiresDeliveryCoverage: { store: true, clinic: false, groomer: false, walker: false, trainer: false, other: false, doctor: false },
+  supportsHomeVisit: { store: false, clinic: true, groomer: true, walker: true, trainer: true, other: true, doctor: false },
+  reviewCategorySet: { store: null, clinic: "clinic", groomer: "groomer", walker: "walker", trainer: "trainer", other: null, doctor: null },
   providerFields: {
     store: [],
     clinic: ["education", "experience", "photoUrls"],
     groomer: ["photoUrls"],
+    walker: ["photoUrls"],
+    trainer: ["experience", "photoUrls"],
+    other: ["photoUrls"],
     doctor: ["specialty"],
   },
 } as const;
@@ -66,6 +78,12 @@ describe("vendor type config", () => {
     const config = getProviderConfig(type);
     expect(config.type).toBe(type);
     expect(config.labelKey).toBe(`vendorTypes.${type}.label`);
+    expect(config.fieldLabelKeys).toEqual({
+      storeName: `vendorTypes.${type}.fields.storeName`,
+      storeDescription: `vendorTypes.${type}.fields.storeDescription`,
+      logoUrl: `vendorTypes.${type}.fields.logoUrl`,
+    });
+    expect(Boolean(config.homeVisitOnly)).toBe(type === "walker");
     expect(config.nav).toEqual(CANONICAL.nav[type]);
     expect(config.nav.length).toBeLessThanOrEqual(5);
     expect(config.nav).not.toContain("reviews");

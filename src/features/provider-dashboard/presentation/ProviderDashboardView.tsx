@@ -1,3 +1,4 @@
+import { getProviderConfig } from "@/features/vendor/domain/vendor-type-config";
 import type { DashboardPreset, ProviderDashboard } from "@/features/provider-dashboard/domain/types";
 import { PresetTabs } from "@/features/provider-dashboard/presentation/PresetTabs";
 import { ProviderStatCards } from "@/features/provider-dashboard/presentation/ProviderStatCards";
@@ -16,7 +17,7 @@ type ProviderDashboardViewProps = {
   onPresetChange: (preset: DashboardPreset) => void;
 };
 
-/** Clinic and groomer dashboard sections. Pure. */
+/** Provider dashboard sections. Pure. */
 export function ProviderDashboardView({
   data,
   preset,
@@ -29,7 +30,7 @@ export function ProviderDashboardView({
     <div className={styles.stack}>
       <PresetTabs value={preset} strings={strings} onChange={onPresetChange} />
       <ProviderStatCards visits={data.visits} newPatients={data.newPatients}
-        newClientsKind={vendorType === "groomer" ? "customers" : "patients"}
+        newClientsKind={getProviderConfig(vendorType ?? "clinic").reviewCategorySet === "clinic" ? "patients" : "customers"}
         strings={strings} />
       <div className={styles.twoColumns}>
         <section className={styles.card} aria-labelledby="provider-services-title">

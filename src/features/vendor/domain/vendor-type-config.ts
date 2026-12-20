@@ -4,7 +4,9 @@
  * table in Dart; a test in each repo asserts the canonical values.
  */
 
-export const VENDOR_TYPES = ["store", "clinic", "groomer", "doctor"] as const;
+export const BASE_VENDOR_TYPES = ["store", "clinic", "groomer", "doctor"] as const;
+
+export const VENDOR_TYPES = [...BASE_VENDOR_TYPES, "walker", "trainer", "other"] as const;
 
 export type VendorType = (typeof VENDOR_TYPES)[number];
 
@@ -46,7 +48,8 @@ export type ProviderConfig = {
   requiresActive: VendorScreenKey[];
   requiresDeliveryCoverage: boolean;
   supportsHomeVisit: boolean;
-  reviewCategorySet: "clinic" | "groomer" | null;
+  homeVisitOnly?: boolean;
+  reviewCategorySet: "clinic" | "groomer" | "walker" | "trainer" | null;
   providerFields: ProviderField[];
 };
 
@@ -87,6 +90,30 @@ function fieldLabelKeys(type: VendorType | "unknown") {
   };
 }
 
+function serviceProvider(type: "clinic" | "groomer" | "walker" | "trainer" | "other"): ProviderConfig {
+  return {
+    type,
+    labelKey: `vendorTypes.${type}.label`,
+    fieldLabelKeys: fieldLabelKeys(type),
+    nav: ["dashboard", "branches", "appointments", "earnings", "settings"],
+    screens: buildScreens({
+      branches: "visible",
+      services: "visible",
+      appointments: "visible",
+      availability: "visible",
+      reviews: "visible",
+      coupons: "visible",
+    }),
+    requiresActive: ["appointments", "reviews", "earnings", "coupons"],
+    requiresDeliveryCoverage: false,
+    supportsHomeVisit: true,
+    homeVisitOnly: type === "walker",
+    reviewCategorySet: type === "other" ? null : type,
+    providerFields: type === "clinic" ? ["education", "experience", "photoUrls"]
+      : type === "trainer" ? ["experience", "photoUrls"] : ["photoUrls"],
+  };
+}
+
 const PROVIDER_CONFIGS: Record<VendorType, ProviderConfig> = {
   store: {
     type: "store",
@@ -105,44 +132,11 @@ const PROVIDER_CONFIGS: Record<VendorType, ProviderConfig> = {
     reviewCategorySet: null,
     providerFields: [],
   },
-  clinic: {
-    type: "clinic",
-    labelKey: "vendorTypes.clinic.label",
-    fieldLabelKeys: fieldLabelKeys("clinic"),
-    nav: ["dashboard", "branches", "appointments", "earnings", "settings"],
-    screens: buildScreens({
-      branches: "visible",
-      services: "visible",
-      appointments: "visible",
-      availability: "visible",
-      reviews: "visible",
-      coupons: "visible",
-    }),
-    requiresActive: ["appointments", "reviews", "earnings", "coupons"],
-    requiresDeliveryCoverage: false,
-    supportsHomeVisit: true,
-    reviewCategorySet: "clinic",
-    providerFields: ["education", "experience", "photoUrls"],
-  },
-  groomer: {
-    type: "groomer",
-    labelKey: "vendorTypes.groomer.label",
-    fieldLabelKeys: fieldLabelKeys("groomer"),
-    nav: ["dashboard", "branches", "appointments", "earnings", "settings"],
-    screens: buildScreens({
-      branches: "visible",
-      services: "visible",
-      appointments: "visible",
-      availability: "visible",
-      reviews: "visible",
-      coupons: "visible",
-    }),
-    requiresActive: ["appointments", "reviews", "earnings", "coupons"],
-    requiresDeliveryCoverage: false,
-    supportsHomeVisit: true,
-    reviewCategorySet: "groomer",
-    providerFields: ["photoUrls"],
-  },
+  clinic: serviceProvider("clinic"),
+  groomer: serviceProvider("groomer"),
+  walker: serviceProvider("walker"),
+  trainer: serviceProvider("trainer"),
+  other: serviceProvider("other"),
   doctor: {
     type: "doctor",
     labelKey: "vendorTypes.doctor.label",

@@ -1,5 +1,7 @@
 "use client";
 
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
@@ -146,12 +148,13 @@ export function ProductsImportDialog({
       if (response.createdCount > 0) {
         onImported(response.createdCount);
       }
-    } catch {
-      setImportError(strings.products.import.importError);
+    } catch (failure) {
+      const key = vendorMessageKey(failure);
+      setImportError(key ? strings.vendorTypes.errors[key] : strings.products.import.importError);
     } finally {
       setIsImporting(false);
     }
-  }, [onImported, rows, strings.products.import.importError]);
+  }, [onImported, rows, strings]);
 
   if (!open) return null;
 

@@ -8,6 +8,8 @@ export type PortalSelectProps = {
   value: string;
   options: PortalSelectOption[];
   onChange: (value: string) => void;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   ariaLabel: string;
   className?: string;
 };

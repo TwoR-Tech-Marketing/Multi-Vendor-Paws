@@ -23,6 +23,19 @@ describe("VendorTypePicker", () => {
     expect(html).toMatch(/checked="" value="store"/);
   });
 
+  it.each([[], ["walker"], ["trainer", "other", "hotel"]].map(types => ({ types })))(
+    "shows only enabled additions for $types", ({ types }) => {
+      const html = renderToStaticMarkup(
+        <VendorTypePicker strings={en} value="store" signupTypes={types} onChange={noop} />,
+      );
+      for (const type of ["store", "clinic", "groomer", "doctor"]) expect(html).toContain(`value="${type}"`);
+      for (const type of ["walker", "trainer", "other"]) {
+        expect(html.includes(`value="${type}"`)).toBe(types.includes(type));
+      }
+      expect(html).not.toContain('value="hotel"');
+    },
+  );
+
   it("renders Arabic labels and marks the chosen type", () => {
     const html = renderToStaticMarkup(
       <VendorTypePicker strings={ar} value="doctor" onChange={noop} />,

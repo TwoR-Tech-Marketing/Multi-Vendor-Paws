@@ -1,4 +1,5 @@
-import { signupBusinessSchema, type SignupBusinessInput } from "./signup-schema";
+import { vendorMessageKey } from "./vendor-messages";
+import { contactPhoneSchema, signupBusinessSchema, type SignupBusinessInput } from "./signup-schema";
 import type { AppStrings } from "@/shared/i18n/types";
 
 /** Largest signup logo the Storage rules accept (under 5 MB). */
@@ -51,6 +52,14 @@ export function accountStepError(input: AccountStepInput): RegisterError | null 
   return null;
 }
 
+export function contactPhoneError(value: string): RegisterError | null {
+  if (isBlank(value)) return signupError("phoneRequired");
+  if (!contactPhoneSchema.safeParse(value).success) {
+    return { source: "vendorType", key: "signup_missing_phone" };
+  }
+  return null;
+}
+
 export function businessFieldErrors(business: SignupBusinessInput, contact: ContactStepInput) {
   const errors: Partial<Record<string, RegisterError>> = {};
   const result = signupBusinessSchema.safeParse(business);
@@ -59,7 +68,8 @@ export function businessFieldErrors(business: SignupBusinessInput, contact: Cont
     errors[field] ??= { source: "vendorType", key: issue.message };
   }
   if (isBlank(contact.contactAddress)) errors.contactAddress = signupError("addressRequired");
-  if (isBlank(contact.contactPhone)) errors.contactPhone = signupError("phoneRequired");
+  const phoneError = contactPhoneError(contact.contactPhone);
+  if (phoneError) errors.contactPhone = phoneError;
   if (isBlank(contact.contactEmail)) errors.contactEmail = signupError("emailRequired");
   else if (!EMAIL_PATTERN.test(contact.contactEmail.trim())) errors.contactEmail = signupError("emailInvalid");
   return errors;
@@ -80,6 +90,8 @@ function errorCode(error: unknown): string | null {
 
 /** Maps a signup upload or callable failure to a localized error, never the raw message. */
 export function signupSubmitError(error: unknown): RegisterError {
+  const key = vendorMessageKey(error);
+  if (key) return { source: "vendorType", key };
   const code = errorCode(error);
   if (code === "functions/already-exists" || code === "already-exists") {
     return signupError("emailInUse");

@@ -27,6 +27,8 @@ export type VendorSignupPayload = {
   logoUrl?: string | null;
   /** Store when omitted. */
   vendorType?: string;
+  serviceCategoryId?: string;
+  categorySuggestion?: string;
   providerProfile?: ProviderProfile;
 };
 

@@ -43,6 +43,7 @@ import { UpcomingExceptions } from "@/features/availability/presentation/Upcomin
 import { WeeklyEditor } from "@/features/availability/presentation/WeeklyEditor";
 import { getBranch } from "@/features/branches/application/branches.api";
 import type { Branch, BranchService } from "@/features/branches/domain/types";
+import { getProviderConfig } from "@/features/vendor/domain/vendor-type-config";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
@@ -63,7 +64,8 @@ const MAX_PREVIEW_WEEK = Math.floor(
 export function AvailabilitySection({ branchId }: { branchId: string }) {
   const strings = useStrings();
   const { locale } = usePreferences();
-  const { sessionKind } = usePortalSession();
+  const { sessionKind, profile } = usePortalSession();
+  const { homeVisitOnly } = getProviderConfig(profile.vendorType);
   const t = strings.availability;
 
   const [isLoading, setIsLoading] = useState(true);
@@ -71,7 +73,7 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
   const [data, setData] = useState<EditorData | null>(null);
   const [branch, setBranch] = useState<Branch | null>(null);
   const [services, setServices] = useState<BranchService[]>([]);
-  const [tab, setTab] = useState<AvailabilityTab>("weekly");
+  const [tab, setTab] = useState<AvailabilityTab>(homeVisitOnly ? "homeVisit" : "weekly");
   const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [versionChanged, setVersionChanged] = useState(false);
@@ -82,7 +84,7 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const [serviceId, setServiceId] = useState("");
-  const [mode, setMode] = useState<AvailabilityMode>("branch");
+  const [mode, setMode] = useState<AvailabilityMode>(homeVisitOnly ? "home" : "branch");
   const [week, setWeek] = useState(0);
   const [preview, setPreview] = useState<SlotPreviewData | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -256,7 +258,7 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
         </div>
         {sessionKind === "suspended" ? <p className={branchStyles.muted}>{t.readOnlyHint}</p> : null}
         {archived ? <p className={branchStyles.muted}>{t.archivedHint}</p> : null}
-        <AvailabilityTabs value={tab} strings={strings} onChange={setTab} />
+        <AvailabilityTabs homeVisitOnly={homeVisitOnly} value={tab} strings={strings} onChange={setTab} />
       </section>
 
       {success ? (
@@ -363,6 +365,7 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
             </div>
             {selectedDate ? (
               <ExceptionEditor
+                homeVisitOnly={homeVisitOnly}
                 key={`${selectedDate}-${availability.version}`}
                 date={selectedDate}
                 todayDate={todayDate}
@@ -387,6 +390,7 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
         <section className={branchStyles.panel} aria-label={t.preview.title}>
           <h2 className={branchStyles.panelTitle}>{t.preview.title}</h2>
           <SlotPreview
+            homeVisitOnly={homeVisitOnly}
             services={services}
             serviceId={serviceId}
             mode={mode}

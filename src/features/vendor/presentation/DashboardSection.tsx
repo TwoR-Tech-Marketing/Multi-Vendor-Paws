@@ -8,7 +8,7 @@ import { MissingCoverageBanner } from "@/features/coverage/presentation/MissingC
 import { fetchDashboardStatsFromApi } from "@/features/financials/application/earnings.api";
 import { DashboardSkeleton } from "@/features/vendor/presentation/DashboardSkeleton";
 import { DashboardStats } from "@/features/vendor/presentation/DashboardStatsGrid";
-import { getProviderConfig } from "@/features/vendor/domain/vendor-type-config";
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
@@ -61,7 +61,7 @@ export function DashboardSection() {
         totalSales={totalSales}
         locale={locale}
       />
-      {getProviderConfig(profile.vendorType).reviewCategorySet ? <ProviderDashboardSection vendorType={profile.vendorType} /> : null}
+      {isScreenVisible(profile.vendorType, "reviews") ? <ProviderDashboardSection vendorType={profile.vendorType} /> : null}
     </section>
   );
 }

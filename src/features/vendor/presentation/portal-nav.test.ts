@@ -193,3 +193,11 @@ describe("getPortalSidebarNavItems", () => {
     expect(getPortalSidebarNavItems(ar, "clinic")[1].label).toBe(ar.nav.branches);
   });
 });
+
+it.each(["en", "ar"] as const)("labels walker branches as service area in %s", locale => {
+  const t = getStrings(locale);
+  expect(getPortalSidebarNavItems(t, "walker")[1]).toMatchObject({
+    label: t.nav.serviceArea, href: Routes.vendor.branches,
+  });
+  expect(getPortalSidebarNavItems(t, "trainer")[1].label).toBe(t.nav.branches);
+});

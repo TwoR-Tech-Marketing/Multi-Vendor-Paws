@@ -1,5 +1,7 @@
 "use client";
 
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -271,8 +273,9 @@ export function ProductFormSection({ mode, productId }: ProductFormSectionProps)
       await updateVendorProductFromApi(productId, payload);
       setSuccess(strings.products.updateSuccess);
       router.replace(Routes.vendor.products);
-    } catch {
-      setError(strings.products.saveError);
+    } catch (failure) {
+      const key = vendorMessageKey(failure);
+      setError(key ? strings.vendorTypes.errors[key] : strings.products.saveError);
     } finally {
       setIsSubmitting(false);
     }

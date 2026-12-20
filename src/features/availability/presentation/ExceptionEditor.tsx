@@ -42,6 +42,7 @@ type ExceptionEditorProps = {
   date: string;
   todayDate: string;
   exception: AvailabilityException | null;
+  homeVisitOnly?: boolean;
   homeVisitEnabled: boolean;
   /** Adding a new date would pass the 60 upcoming exceptions limit. */
   atLimit: boolean;
@@ -58,6 +59,7 @@ export function ExceptionEditor({
   date,
   todayDate,
   exception,
+  homeVisitOnly,
   homeVisitEnabled,
   atLimit,
   strings,
@@ -73,7 +75,7 @@ export function ExceptionEditor({
   const [note, setNote] = useState(exception?.note ?? "");
   const [error, setError] = useState<string | null>(null);
 
-  const modes: { mode: AvailabilityMode; label: string; draft: ModeDraft; set: (d: ModeDraft) => void }[] = [
+  const modes: { mode: AvailabilityMode; label: string; draft: ModeDraft; set: (d: ModeDraft) => void }[] = homeVisitOnly ? [] : [
     { mode: "branch", label: t.branchMode, draft: branch, set: setBranch },
   ];
   if (homeVisitEnabled) modes.push({ mode: "home", label: t.homeMode, draft: home, set: setHome });
@@ -81,7 +83,7 @@ export function ExceptionEditor({
   function submit() {
     const result = validateException(
       date,
-      { branch: toRule(branch), home: toRule(home), note: note || null },
+      { branch: homeVisitOnly ? null : toRule(branch), home: toRule(home), note: note || null },
       todayDate,
     );
     if (!result.ok) {
