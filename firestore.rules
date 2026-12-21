@@ -53,18 +53,16 @@ service cloud.firestore {
       return isAdmin() || isSponsoredAdsEditor();
     }
 
-    // Signed-in clients may bump impression/click counters by exactly +1.
-    function isSponsoredCampaignMetricsBump() {
-      let affected = request.resource.data.diff(resource.data).affectedKeys();
-      let impOnly = affected.hasOnly(['impressionCount', 'updatedAt'])
-        && request.resource.data.impressionCount is int
-        && request.resource.data.impressionCount
-          == resource.data.get('impressionCount', 0) + 1;
-      let clickOnly = affected.hasOnly(['clickCount', 'updatedAt'])
-        && request.resource.data.clickCount is int
-        && request.resource.data.clickCount
-          == resource.data.get('clickCount', 0) + 1;
-      return isSignedIn() && (impOnly || clickOnly);
+    function isSponsoredCampaignMetricsBump(id, counter) {
+      let next = request.resource.data;
+      let changed = next.diff(resource.data).affectedKeys();
+      let markId = request.auth.uid + '_' + counter;
+      let mark = /databases/$(database)/documents/sponsored_campaigns/$(id)/metricMarks/$(markId);
+      return changed.hasOnly([counter, 'updatedAt'])
+        && (!changed.hasAny(['updatedAt']) || next.updatedAt == request.time)
+        && next[counter] is int
+        && next[counter] == resource.data.get(counter, 0) + 1
+        && !exists(mark) && existsAfter(mark);
     }
 
     // Mobile checkout decrements stock on `products/{id}` inside a transaction.
@@ -213,7 +211,6 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt;
       }
 
-
       // Pet swipe deck reads strangers' paws; only owners can edit. The
       // verified flag is set by an admin only.
       match /paws/{pawId} {
@@ -270,8 +267,8 @@ service cloud.firestore {
         && resource.data.get('multiTypeEnabled', false) == false
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(typedFields())
         && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['vendorType', 'providerProfile', 'isTest', 'preferences',
-                'serviceCategoryId', 'categorySuggestion', 'suspension',
+              .hasAny(['vendorType', 'providerProfile', 'serviceCategoryId',
+                'categorySuggestion', 'isTest', 'preferences', 'suspension',
                 'status', 'approvalStatus', 'accountStatus', 'isBanned',
                 'isSuspended', 'bannedAt', 'bannedBy', 'banReason',
                 'banExpiresAt', 'banDurationDays', 'suspendedAt',
@@ -283,6 +280,18 @@ service cloud.firestore {
     // Clinic and groomer branches and services. Owner and admin read;
     // writes go through the vendor_branches Cloud Functions (Admin SDK).
     match /vendors/{vendorId}/branches/{branchId} {
+      match /stayUnits/{unitTypeId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+        match /nights/{date} {
+          allow read: if isOwner(vendorId) || isAdmin();
+          allow write: if false;
+        }
+      }
+      match /stayExtras/{extraId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+      }
       allow read: if isOwner(vendorId) || isAdmin();
       allow write: if false;
       match /services/{serviceId} {
@@ -313,6 +322,16 @@ service cloud.firestore {
     match /vendors/{vendorId}/dailyStats/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /vendors/{vendorId}/patients/{buyerUid} { allow read: if isAdmin(); allow write: if false; }
 
+    match /serviceCategories/{id} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /vendorTypesConfig/main {
+      allow get: if isAdmin();
+      allow write: if isAdmin();
+    }
+
     match /vendor_signup_requests/{requestId}/typeProfiles/{type} {
       allow read: if isAdmin();
       match /documents/{documentId} {
@@ -325,7 +344,10 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && !request.resource.data.keys().hasAny(typedFields())
         && legacyVendor(request.auth.uid)
-        && !('isTest' in request.resource.data);
+        && !('isTest' in request.resource.data)
+        // Flagged types require validation by the signup callable.
+        && request.resource.data.get('vendorType', null)
+          in [null, '', 'store', 'clinic', 'groomer', 'doctor'];
       allow read: if isSignedIn() && (
         resource.data.authUid == request.auth.uid ||
         isAdmin() ||
@@ -359,14 +381,20 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if isSignedIn();
 
+      function productWritesAllowed() {
+        let vendor = /databases/$(database)/documents/vendors/$(request.auth.uid);
+        let type = exists(vendor) ? get(vendor).data.get('vendorType', 'store') : 'store';
+        return legacyVendor(request.auth.uid) && !(type is string && type.trim() in ['walker', 'trainer', 'other', 'hotel']);
+      }
+
       // A vendor may not mark a product as a test, as the platform
       // vendor's, or change that later.
-      allow create: if isVendor() && legacyVendor(request.auth.uid)
+      allow create: if isVendor() && productWritesAllowed()
         && request.resource.data.vendorId == request.auth.uid
         && request.resource.data.isHalo == false
         && !request.resource.data.keys().hasAny(['isTest', 'platformVendor']);
 
-      allow update: if (isVendor() && legacyVendor(request.auth.uid)
+      allow update: if (isVendor() && productWritesAllowed()
         && resource.data.vendorId == request.auth.uid
         && request.resource.data.vendorId == resource.data.vendorId
         && request.resource.data.isHalo == resource.data.isHalo
@@ -624,17 +652,15 @@ service cloud.firestore {
       allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
       allow write: if false;
     }
+    match /platformFees/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /savedCards/{id} { allow read, write: if false; }
+    match /cardSaveSessions/{id} { allow read, write: if false; }
+    match /planRenewals/{id} { allow read, write: if false; }
+    match /gatewayRefundIds/{id} { allow read, write: if false; }
+    match /fawaterakTokens/{id} { allow read, write: if false; }
     match /paymentInvoices/{id}      { allow read: if isAdmin(); allow write: if false; }
     match /paymentWebhookEvents/{id} { allow read: if isAdmin(); allow write: if false; }
     match /paymentsConfig/{id}       { allow read: if isAdmin(); allow write: if false; }
-    // Gateway fees are a platform cost. Saved cards, renewals and tokens
-    // are server only.
-    match /platformFees/{id}         { allow read: if isAdmin(); allow write: if false; }
-    match /savedCards/{id}           { allow read, write: if false; }
-    match /cardSaveSessions/{id}     { allow read, write: if false; }
-    match /planRenewals/{id}         { allow read, write: if false; }
-    match /gatewayRefundIds/{id}     { allow read, write: if false; }
-    match /fawaterakTokens/{id}      { allow read, write: if false; }
     // Server-only stock and coupon reservation of a card order
     // waiting for payment (the order doc is client writable).
     match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }
@@ -689,6 +715,20 @@ service cloud.firestore {
     }
     match /coinLedger/{id} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /hotelStays/{id} {
+      allow read: if isAdmin() || (isSignedIn() &&
+        (resource.data.vendorId == request.auth.uid || resource.data.buyerUid == request.auth.uid));
+      allow write: if false;
+    }
+    match /hotelStaysConfig/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /stayReviews/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
       allow write: if false;
     }
 
@@ -765,12 +805,37 @@ service cloud.firestore {
     match /matches/{id}                   { allow read, write: if isSignedIn(); }
     match /gifts/{id}                     { allow read, write: if isSignedIn(); }
     match /review_reports/{id}            { allow read, write: if isSignedIn(); }
-    // Sponsored ads: public read; manage via admins OR sponsored_ads_editors;
-    // any signed-in user may +1 impressionCount / clickCount only.
+    // Editors initialize counters at zero. Subsequent increments require
+    // a fresh marker, even for editors and admins.
     match /sponsored_campaigns/{id} {
       allow read: if true;
-      allow create, delete: if canManageSponsoredCampaigns();
-      allow update: if canManageSponsoredCampaigns() || isSponsoredCampaignMetricsBump();
+      allow create: if canManageSponsoredCampaigns()
+        // Both apps fall back to snake_case counters on legacy documents.
+        && !request.resource.data.keys().hasAny(['impression_count', 'click_count'])
+        && request.resource.data.get('impressionCount', 0) == 0
+        && request.resource.data.get('clickCount', 0) == 0;
+      allow delete: if canManageSponsoredCampaigns();
+      allow update: if (canManageSponsoredCampaigns()
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['impressionCount', 'clickCount', 'impression_count', 'click_count']))
+        || (isSignedIn() && (isSponsoredCampaignMetricsBump(id, 'impressionCount')
+          || isSponsoredCampaignMetricsBump(id, 'clickCount')));
+
+      match /metricMarks/{markId} {
+        function validMetricMark() {
+          let data = request.resource.data;
+          let campaign = /databases/$(database)/documents/sponsored_campaigns/$(id);
+          return data.keys().hasOnly(['uid', 'counter', 'createdAt'])
+            && data.uid == request.auth.uid
+            && data.counter in ['impressionCount', 'clickCount']
+            && markId == data.uid + '_' + data.counter
+            && data.createdAt == request.time
+            && getAfter(campaign).data[data.counter]
+              == get(campaign).data.get(data.counter, 0) + 1;
+        }
+        allow read: if isAdmin();
+        allow create: if isSignedIn() && validMetricMark();
+      }
     }
 
     // Config docs (e.g. sponsored_ads_editors allowlist).
@@ -779,11 +844,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // The buyer's update check reads version/config at app start, before
-    // sign in (core/functions/app_force_update.dart). Store links and the
-    // latest version only; admin writes.
-    match /version/{docId} {
-      allow read: if true;
+    // Public before login. Legacy android/ios fields coexist with buyer
+    // and partner policies. No private data belongs in this document.
+    match /version/config {
+      allow get: if true;
       allow write: if isAdmin();
     }
 
@@ -795,7 +859,16 @@ service cloud.firestore {
     // changed. Removing handledAt (reopen) or leaving it untouched is allowed.
     match /reports/{reportId} {
       allow create: if isSignedIn()
-        && request.resource.data.reporterUserId == request.auth.uid;
+        && request.resource.data.keys().hasOnly([
+          'reportedUserId', 'reporterUserId', 'reason', 'timestamp'])
+        && request.resource.data.reporterUserId == request.auth.uid
+        && request.resource.data.reportedUserId is string
+        && request.resource.data.reportedUserId.size() > 0
+        && request.resource.data.reportedUserId.size() <= 128
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 4096
+        && request.resource.data.timestamp == request.time;
       allow read, delete: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()

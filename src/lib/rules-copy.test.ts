@@ -229,3 +229,18 @@ describe("saved addresses rules copy", () => {
     if (existsSync(panel)) expect(local).toBe(block(panel));
   });
 });
+
+it("matches both rules files byte for byte with PANEL", ({ skip }) => {
+  // WEB is a sibling of PANEL or a worktree under local/wt/.
+  const panel = [
+    path.join(root, "../tinderpaws_panel"),
+    path.join(root, "../../../tinderpaws_panel"),
+  ].find((dir) => existsSync(dir));
+  if (!panel) return skip("PANEL checkout is absent (standalone WEB build on CI or Vercel)");
+
+  for (const name of ["firestore.rules", "storage.rules"]) {
+    const local = readFileSync(path.join(root, name));
+    const canonical = readFileSync(path.join(panel, "emulator-rules", name));
+    expect(local, name).toEqual(canonical);
+  }
+});
