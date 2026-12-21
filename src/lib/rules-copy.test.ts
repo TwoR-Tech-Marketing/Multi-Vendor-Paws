@@ -218,7 +218,7 @@ describe("saved addresses rules copy", () => {
     const block = (file: string) => {
       const text = readFileSync(file, "utf8");
       const start = text.indexOf("      match /addresses/{addressId} {");
-      const end = text.indexOf("      // Pet swipe deck", start);
+      const end = text.indexOf("\n      }\n", start);
       expect(start).toBeGreaterThan(-1);
       return text.slice(start, end);
     };
