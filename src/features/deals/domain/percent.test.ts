@@ -44,9 +44,12 @@ describe("deal view helpers", () => {
     branches: [],
   };
 
-  it("shows branch rows for clinic and groomer only", () => {
-    expect(hasBranchDeals("clinic")).toBe(true);
-    expect(hasBranchDeals("groomer")).toBe(true);
+  it.each(["clinic", "groomer", "hotel", "walker", "trainer", "other"])(
+    "shows branch rows for %s",
+    (type) => expect(hasBranchDeals(type)).toBe(true),
+  );
+
+  it("hides branch rows for store and doctor", () => {
     expect(hasBranchDeals("store")).toBe(false);
     expect(hasBranchDeals("doctor")).toBe(false);
   });

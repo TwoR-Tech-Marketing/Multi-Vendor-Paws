@@ -4,6 +4,8 @@
  * times are epoch milliseconds.
  */
 
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
+
 export const DEAL_TYPES = ["fixed", "percentage", "both"] as const;
 export type DealType = (typeof DEAL_TYPES)[number];
 
@@ -55,10 +57,8 @@ export type VendorDealView = {
 };
 
 /** Vendor types whose deal can differ per branch. */
-const BRANCH_VENDOR_TYPES = new Set(["clinic", "groomer", "hotel"]);
-
 export function hasBranchDeals(vendorType: string): boolean {
-  return BRANCH_VENDOR_TYPES.has(vendorType);
+  return isScreenVisible(vendorType, "branches");
 }
 
 /** The upcoming card shows only for a deal that is not in force yet. */
