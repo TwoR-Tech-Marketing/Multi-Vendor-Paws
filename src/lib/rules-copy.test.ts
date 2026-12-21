@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -210,5 +210,22 @@ describe("storage rules: per-account buyer upload folders", () => {
     for (const folder of [...folders, "vendors", "vendor_documents", "telehealth"]) {
       expect(guarded.slice(0, guarded.indexOf("]")), folder).toContain(`'${folder}'`);
     }
+  });
+});
+
+describe("saved addresses rules copy", () => {
+  it("matches the PANEL canonical users/{uid}/addresses block", () => {
+    const block = (file: string) => {
+      const text = readFileSync(file, "utf8");
+      const start = text.indexOf("      match /addresses/{addressId} {");
+      const end = text.indexOf("      // Pet swipe deck", start);
+      expect(start).toBeGreaterThan(-1);
+      return text.slice(start, end);
+    };
+    const local = block(path.join(root, "firestore.rules"));
+    expect(local).toContain("addressId.matches('^a[0-9]$')");
+    expect(local).toContain("allow read, delete: if isOwner(uid);");
+    const panel = path.join(root, "../tinderpaws_panel/emulator-rules/firestore.rules");
+    if (existsSync(panel)) expect(local).toBe(block(panel));
   });
 });
