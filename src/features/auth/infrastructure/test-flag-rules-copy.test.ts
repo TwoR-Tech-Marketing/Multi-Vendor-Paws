@@ -27,17 +27,23 @@ describe("test account flag rules copy", () => {
   });
 
   it("blocks owner changes of the flag on vendors", () => {
-    expect(rules).toContain(
-      ".hasAny(['vendorType', 'providerProfile', 'isTest', 'preferences',",
+    const start = rules.indexOf("match /vendors/{vendorId} {");
+    expect(start).toBeGreaterThan(0);
+    const update = rules.slice(start, rules.indexOf("\n    }", start));
+    expect(update).toContain("allow update: if isOwner(vendorId) && isVendor()");
+    expect(update).toMatch(
+      /&& !request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\s*\.hasAny\(\[[^\]]*'isTest'[^\]]*\]\)/,
     );
   });
 
   it("refuses signup requests that carry the flag", () => {
     const start = rules.indexOf("match /vendor_signup_requests/{requestId} {");
     expect(start).toBeGreaterThan(0);
-    const body = rules.slice(start, start + 400);
-    expect(body).toContain(
-      "allow create: if isSignedIn()\n        && !request.resource.data.keys().hasAny(typedFields())\n        && legacyVendor(request.auth.uid)\n        && !('isTest' in request.resource.data);",
+    const create = rules.slice(start, rules.indexOf(";", start) + 1);
+    expect(create.replace(/\/\/.*$/gm, "").replace(/\s+/g, " ")).toContain(
+      "allow create: if isSignedIn() && !request.resource.data.keys().hasAny(typedFields()) " +
+        "&& legacyVendor(request.auth.uid) && !('isTest' in request.resource.data) " +
+        "&& request.resource.data.get('vendorType', null) in [null, '', 'store', 'clinic', 'groomer', 'doctor'];",
     );
   });
 });

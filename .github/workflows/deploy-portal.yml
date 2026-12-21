@@ -1,0 +1,103 @@
+name: Deploy portal
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm install --global vercel@68.5.0
+
+      - name: Stage, verify and promote production
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?}" "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}"
+          domain=vendor.tenderpaws.store
+          auth=(--token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID")
+          vc() { vercel "$@" "${auth[@]}"; }
+
+          vc pull --environment=production --yes
+          names=$(vc env list --environment production | awk '{print $1}')
+          for key in FIREBASE_{PROJECT_ID,CLIENT_EMAIL,PRIVATE_KEY,STORAGE_BUCKET} \
+                     NEXT_PUBLIC_FIREBASE_{API_KEY,APP_ID,AUTH_DOMAIN,MESSAGING_SENDER_ID,PROJECT_ID,STORAGE_BUCKET} \
+                     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY; do
+            grep -Fxq "$key" <<< "$names" || { echo "Missing $key"; exit 1; }
+          done
+          if grep -Eq '^(NEXT_PUBLIC_)?FIREBASE_(AUTH|FUNCTIONS|FIRESTORE|STORAGE)_EMULATOR_HOST$' <<< "$names"; then
+            echo "Production contains emulator settings"
+            exit 1
+          fi
+
+          vc build --prod
+          previous=$(vc inspect "$domain" --json | jq -er '.id | select(startswith("dpl_"))')
+          echo "Previous production deployment: $previous"
+          url=$(vc deploy --prebuilt --prod --skip-domain --yes)
+          [[ "$url" =~ ^https://[a-zA-Z0-9-]+\.vercel\.app$ ]]
+          staged=$(vc inspect "$url" --wait --timeout 10m --json |
+            jq -er 'select(.readyState == "READY") | .id | select(startswith("dpl_"))')
+
+          body="$RUNNER_TEMP/portal-body"
+          headers="$RUNNER_TEMP/portal-headers"
+          request() {
+            local path=$1 expected=$2 status
+            local options=(--silent --show-error --max-time 30 --output "$body" --dump-header "$headers" --write-out '%{http_code}')
+            echo "Checking $path"
+            if [[ $target == staged ]]; then
+              status=$(vercel curl "$path" --deployment "$url" "${auth[@]}" -- "${options[@]}")
+            else
+              status=$(curl "https://$domain$path" "${options[@]}")
+            fi
+            [[ "$status" =~ ^($expected)$ ]] || { echo "Unexpected HTTP status $status"; exit 1; }
+          }
+          check_portal() {
+            request /login 200
+            grep -Fq 'Tender Paws' "$body"
+            grep -Eiq '^content-security-policy:[[:space:]]*[^[:space:]]' "$headers"
+            request /api/health 200
+            jq -e '.ok == true and .firebaseAdminConfigured == true and .missingEnvKeys == []' "$body" >/dev/null
+          }
+
+          target=staged
+          check_portal
+          request /api/health/firebase 200
+          jq -e '.ok == true' "$body" >/dev/null
+          request /api/auth/me 401
+          request /dashboard '307|308'
+          grep -Eiq '^location:[[:space:]]*(https://[^/]+)?/login([?]|[[:space:]]|$)' "$headers"
+          sleep 5
+          vc logs --deployment "$url" --query 'level:error' --limit 20 --json |
+            jq -se 'length == 1 and .[0].type == "summary"' >/dev/null
+
+          vc promote "$staged" --yes --timeout 5m
+          live=$(vc inspect "$domain" --json | jq -er '.id')
+          [[ "$live" == "$staged" ]]
+          target=live
+          check_portal
