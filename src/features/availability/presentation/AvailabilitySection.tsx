@@ -16,6 +16,7 @@ import {
   applySaved,
   classifyWriteError,
   isDirty,
+  savePayload,
   type EditorData,
   type WriteKind,
 } from "@/features/availability/application/availability-write";
@@ -217,11 +218,11 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
 
   function saveWeekly() {
     if (!draft || !validation.ok || !homeValidation.ok) return;
-    const payload: WeeklyPayload = {
-      ...draft,
-      weekly: validation.weekly,
-      homeVisitWeekly: homeValidation.weekly,
-    };
+    const payload = savePayload(
+      draft,
+      { weekly: validation.weekly, homeVisitWeekly: homeValidation.weekly },
+      homeVisitOnly,
+    );
     const expectedVersion = availability.version;
     void runWrite("weekly", (keep) =>
       saveBranchAvailability({ branchId, expectedVersion, payload, keepAppointmentIds: keep }),

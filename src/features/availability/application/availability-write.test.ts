@@ -9,6 +9,7 @@ import {
   classifyWriteError,
   isDirty,
   payloadOf,
+  savePayload,
   type EditorData,
 } from "@/features/availability/application/availability-write";
 import { emptyWeekly, type Availability } from "@/features/availability/domain/types";
@@ -133,5 +134,23 @@ describe("applyReload", () => {
     expect(next.draft).toEqual(payloadOf(latest));
     expect(next.draft.capacity).toBe(2);
     expect(isDirty(next.draft, next.state.availability)).toBe(false);
+  });
+});
+
+describe("savePayload", () => {
+  const draft = payloadOf(availability());
+  const homeVisitWeekly = { ...emptyWeekly(), mon: [{ start: "10:00", end: "12:00" }] };
+
+  it("keeps both kinds of hours", () => {
+    expect(savePayload(draft, { weekly: draft.weekly, homeVisitWeekly })).toEqual({
+      ...draft,
+      homeVisitWeekly,
+    });
+  });
+
+  it("drops stored in-branch hours for a home-visit-only type", () => {
+    const saved = savePayload(draft, { weekly: draft.weekly, homeVisitWeekly }, true);
+    expect(saved.weekly).toEqual(emptyWeekly());
+    expect(saved.homeVisitWeekly).toEqual(homeVisitWeekly);
   });
 });
