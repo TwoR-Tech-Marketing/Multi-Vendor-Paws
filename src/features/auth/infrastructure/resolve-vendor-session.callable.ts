@@ -73,7 +73,7 @@ export async function resolveVendorSessionViaCallable(
   if (
     kind === "upgrade_required" ||
     types === null ||
-    (profile && !isKnownVendorType(mapProfile(profile)?.vendorType))
+    (types && profile && !isKnownVendorType(mapProfile(profile)?.vendorType))
   ) {
     throw new Error("UNSUPPORTED_ACCOUNT");
   }

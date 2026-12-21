@@ -47,8 +47,9 @@ export async function requireVerifiedSession(): Promise<VerifiedSession> {
   if (!session) {
     throw new Error("UNAUTHORIZED");
   }
-  const resolution = await resolveVendorSessionViaCallableForUid(session.uid);
-  if (resolution.types) throw new Error("UNAUTHORIZED");
+  // Typed (multi-type) accounts are denied with a cheap Admin read; legacy accounts keep the old path.
+  const profile = await getVendorStoreProfileAdmin(session.uid, session.email);
+  if (profile?.typed) throw new Error("UNAUTHORIZED");
   return session;
 }
 
