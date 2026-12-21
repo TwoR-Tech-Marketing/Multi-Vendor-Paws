@@ -153,6 +153,13 @@ service firebase.storage {
       allow write: if accountWrite(uid);
     }
 
+    match /hotel_stays/{stayId}/{petId}/{file} {
+      allow read: if request.auth != null && (isStorageAdmin() ||
+        firestore.get(/databases/(default)/documents/hotelStays/$(stayId)).data.buyerUid == request.auth.uid ||
+        firestore.get(/databases/(default)/documents/hotelStays/$(stayId)).data.vendorId == request.auth.uid);
+      allow write: if false;
+    }
+
     // Catch-all: auth-only write so post/chat/profile uploads work without path-by-path rules.
     // Ceiling: any signed-in user can write up to 50MB; tighten per-folder later if needed.
     // Every path above is excluded here, because rules are OR'ed: without
@@ -172,7 +179,7 @@ service firebase.storage {
         && request.resource.size < 50 * 1024 * 1024;
     }
     function guardedFolders() {
-      return ['vendorTypeEvidence', 'vendors', 'vendor_signup_requests', 'vendor_documents',
+      return ['vendorTypeEvidence', 'hotel_stays', 'vendors', 'vendor_signup_requests', 'vendor_documents',
         'telehealth', 'pet_profiles', 'pet_verification', 'pet_vaccines',
         'pet_media', 'id_images', 'user_avatars', 'PROFILE_PHOTO'];
     }
