@@ -288,6 +288,13 @@ service cloud.firestore {
     match /vendors/{vendorId}/dailyStats/{docId} { allow read: if isAdmin(); allow write: if false; }
     match /vendors/{vendorId}/patients/{buyerUid} { allow read: if isAdmin(); allow write: if false; }
 
+    match /vendor_signup_requests/{requestId}/typeProfiles/{type} {
+      allow read: if isAdmin();
+      match /documents/{documentId} {
+        allow read: if isAdmin();
+      }
+    }
+
     match /vendor_signup_requests/{requestId} {
       // Only an admin may mark a request as test.
       allow create: if isSignedIn()
