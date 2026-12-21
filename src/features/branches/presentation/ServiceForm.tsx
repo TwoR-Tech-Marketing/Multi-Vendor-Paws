@@ -1,5 +1,7 @@
 "use client";
 
+import { currentSection } from "@/features/vendor/application/section-scope";
+import { ServiceCategories } from "./ServiceCategories";
 import { useState, type FormEvent } from "react";
 
 import {
@@ -44,6 +46,8 @@ export function isAcceptablePhoto(file: File): boolean {
 export function ServiceForm({ service, isSaving, serverError, onSubmit, onCancel }: ServiceFormProps) {
   const strings = useStrings();
   const t = strings.services;
+  const categoriesRequired = !service && currentSection()==="other";
+  const [categoryError,setCategoryError] = useState(false);
   const [values, setValues] = useState<ServiceFormValues>(() => initialServiceValues(service));
   const [errors, setErrors] = useState<Partial<Record<ServiceFormField, true>>>({});
   const [photo, setPhoto] = useState<File | null>(null);
@@ -62,7 +66,12 @@ export function ServiceForm({ service, isSaving, serverError, onSubmit, onCancel
     }
     if (photoError) return;
     setErrors({});
-    onSubmit(result.payload, photo);
+    if (categoriesRequired) {
+      const ids = new FormData(event.currentTarget).getAll("category").map(String);
+      setCategoryError(!ids.length);
+      if (!ids.length) return;
+      onSubmit({...result.payload, serviceCategoryIds:ids},photo);
+    } else onSubmit(result.payload, photo);
   }
 
   function field(
@@ -98,6 +107,8 @@ export function ServiceForm({ service, isSaving, serverError, onSubmit, onCancel
   return (
     <form className={`${styles.panel} ${styles.form}`} onSubmit={handleSubmit} noValidate>
       <h2 className={styles.panelTitle}>{service ? t.edit : t.add}</h2>
+      {categoriesRequired && <ServiceCategories/>}
+      {categoryError && <p role="alert">{strings.vendorTypes.errors.signup_missing_category}</p>}
       {serverError ? (
         <div className={styles.alertError} role="alert">
           {serverError}

@@ -40,6 +40,8 @@ export type BranchDealRow = {
 };
 
 export type VendorDealView = {
+  typed?:boolean;
+  noDeal?:boolean;
   vendorType: string;
   defaultPercent: number;
   feeModel: FeeModel;

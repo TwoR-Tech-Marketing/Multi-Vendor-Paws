@@ -21,6 +21,7 @@ export type NotificationsViewProps = {
   now: Date;
   tab: VendorNotificationFilter;
   items: VendorNotification[];
+  readOnly?: boolean;
   unreadCount: number;
   isLoading: boolean;
   loadError: string | null;
@@ -59,15 +60,15 @@ export function NotificationsView(props: NotificationsViewProps) {
     <section className={styles.section} aria-label={strings.pages.notifications.title}>
       {props.loadError && items.length === 0 ? null : (
         <div className={styles.header}>
-          <p className={styles.subtitle}>{formatUnreadSummary(unreadCount, t)}</p>
-          <button
+          {!props.readOnly && <p className={styles.subtitle}>{formatUnreadSummary(unreadCount, t)}</p>}
+          {!props.readOnly && <button
             type="button"
             className={styles.markAllBtn}
             disabled={props.isMarkingAll || unreadCount === 0}
             onClick={props.onMarkAll}
           >
             {props.isMarkingAll ? t.markAllBusy : t.markAllAsRead}
-          </button>
+          </button>}
         </div>
       )}
 

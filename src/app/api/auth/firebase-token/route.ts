@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { apiForbidden, apiGenericError, apiUnauthorized } from "@/lib/api/response";
-import { getVerifiedSessionFromCookies } from "@/lib/auth/session.server";
+import { buildVendorSessionDto, getVerifiedSessionFromCookies } from "@/lib/auth/session.server";
 import { isFirebaseAdminConfigured } from "@/lib/firebase-admin.env";
 import { getAdminAuth } from "@/lib/firebase-admin";
 import { logger } from "@/shared/lib/logger";
@@ -28,6 +28,12 @@ export async function POST(request: Request) {
       return apiUnauthorized();
     }
 
+    const revision = request.headers.get("X-Vendor-Revision");
+    if (revision !== null) {
+      if (!/^\d+$/.test(revision)) return apiForbidden();
+      const current = await buildVendorSessionDto(session);
+      if (!current?.types || String(current.types.typeRevision) !== revision) return apiForbidden();
+    }
     const token = await getAdminAuth().createCustomToken(session.uid);
     return NextResponse.json(
       { token, uid: session.uid },

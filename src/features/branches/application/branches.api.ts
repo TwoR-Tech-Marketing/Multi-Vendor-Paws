@@ -1,3 +1,5 @@
+import { currentSection, sectionUrl } from "@/features/vendor/application/section-scope";
+import { vendorApiGet } from "@/lib/auth-client";
 import type {
   Branch,
   BranchDeal,
@@ -268,6 +270,7 @@ export async function duplicateServices(input: {
 }
 
 export async function getBranchDeals(): Promise<BranchDeals> {
+  if (currentSection()) return mapBranchDeals(await vendorApiGet(sectionUrl("deal")));
   return mapBranchDeals(await invokeBranchCallable(BRANCH_CALLABLES.deals, {}));
 }
 

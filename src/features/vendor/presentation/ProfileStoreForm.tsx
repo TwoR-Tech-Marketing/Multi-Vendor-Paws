@@ -289,7 +289,7 @@ export function ProfileStoreForm({
         ...form,
         logoUrl,
         ...(nextProvider ? { providerProfile: nextProvider } : {}),
-      });
+      }, profile.revision);
 
       setSuccess(t.changeRequestSuccess);
       setIsEditing(false);

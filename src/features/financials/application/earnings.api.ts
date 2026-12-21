@@ -1,3 +1,5 @@
+import { currentSection } from "@/features/vendor/application/section-scope";
+import { sectionEntries, sectionSummary } from "../domain/section-earnings";
 import {
   EARNINGS_ENTRY_TYPES,
   type EarningsEntryFilter,
@@ -87,9 +89,10 @@ function toDateFromMillis(value: unknown): Date {
 /** Maps the callable summary (millis) to the portal summary type. */
 export function mapCallableEarningsSummary(raw: unknown): VendorEarningsSummary {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const summary = (
-    data.summary && typeof data.summary === "object" ? data.summary : {}
-  ) as Record<string, unknown>;
+  const summary = (data.summary && typeof data.summary === "object" ? data.summary : {}) as Record<
+    string,
+    unknown
+  >;
   return {
     vendorId: "",
     totalSalesPiastres: toInt(summary.totalSalesPiastres),
@@ -126,34 +129,49 @@ function mapCallableEntry(raw: unknown): VendorEarningsEntry | null {
 export function mapCallableEarningsEntries(raw: unknown): VendorEarningsEntriesPage {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const entries = Array.isArray(data.items)
-    ? data.items
-        .map(mapCallableEntry)
-        .filter((entry): entry is VendorEarningsEntry => entry !== null)
+    ? data.items.map(mapCallableEntry).filter((entry): entry is VendorEarningsEntry => entry !== null)
     : [];
   return { entries, nextCursor: toText(data.nextCursor) };
 }
 
 /** Type tabs and load more exist only on the callable source. */
 export function isEarningsLedgerPaged(): boolean {
-  return getEarningsDataSource() === "callable";
+  return !!currentSection() || getEarningsDataSource() === "callable";
 }
 
 export async function fetchVendorEarningsEntries(
   type: EarningsEntryFilter,
   cursor: string | null = null,
 ): Promise<VendorEarningsEntriesPage> {
-  const result = await invokeCallable(CALLABLE_ENTRIES, {
-    type,
-    pageSize: EARNINGS_PAGE_SIZE,
-    cursor,
-  });
-  return mapCallableEarningsEntries(result);
+  const selected = currentSection();
+  let next = cursor;
+  do {
+    const result = await invokeCallable(CALLABLE_ENTRIES, {
+      type,
+      pageSize: EARNINGS_PAGE_SIZE,
+      cursor: next,
+    });
+    if (!selected) return mapCallableEarningsEntries(result);
+    const page = mapCallableEarningsEntries(sectionEntries(result, selected));
+    if (page.entries.length || !page.nextCursor) return page;
+    if (next === page.nextCursor) throw new Error();
+    next = page.nextCursor;
+  } while (next);
+  return { entries: [], nextCursor: null };
 }
 
 /** Summary plus the first page of entries. The bff source is unchanged and never pages. */
 export async function fetchVendorEarningsOverview(
   type: EarningsEntryFilter = "all",
 ): Promise<VendorEarningsOverview> {
+  const selected = currentSection();
+  if (selected) {
+    const [statement, page] = await Promise.all([
+      invokeCallable("vendor_payouts-getMyVendorStatement", { periodCount: 1 }),
+      fetchVendorEarningsEntries(type),
+    ]);
+    return { summary: sectionSummary(statement, selected), ...page };
+  }
   if (getEarningsDataSource() !== "callable") {
     const page = await fetchVendorEarningsFromApi();
     return { ...page, nextCursor: null };

@@ -37,7 +37,7 @@ describe("test account flag rules copy", () => {
     expect(start).toBeGreaterThan(0);
     const body = rules.slice(start, start + 400);
     expect(body).toContain(
-      "allow create: if isSignedIn()\n        && !('isTest' in request.resource.data);",
+      "allow create: if isSignedIn()\n        && !request.resource.data.keys().hasAny(typedFields())\n        && legacyVendor(request.auth.uid)\n        && !('isTest' in request.resource.data);",
     );
   });
 });

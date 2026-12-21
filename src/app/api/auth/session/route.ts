@@ -94,6 +94,9 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, getSessionCookieOptions());
     return response;
   } catch (error) {
+    if (error instanceof Error && error.message === "UNSUPPORTED_ACCOUNT") {
+      return NextResponse.json({ error: "unsupported", messageKey: "unsupported" }, { status: 403 });
+    }
     const mapped = mapSessionError(error);
     if (mapped) return mapped;
 

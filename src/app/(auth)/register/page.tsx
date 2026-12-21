@@ -4,11 +4,17 @@ import { AuthPageSkeleton } from "@/features/auth/presentation/AuthPageSkeleton"
 import { RegisterClient } from "@/features/auth/presentation/RegisterClient";
 import { PreferencesProvider } from "@/shared/preferences/PreferencesContext";
 
-export default function RegisterPage() {
+import { intakeEnabled } from "@/features/auth/application/type-gate.server";
+import { VerifiedRegistration } from "@/features/auth/presentation/VerifiedRegistration";
+
+export const dynamic = "force-dynamic";
+
+export default async function RegisterPage() {
+  const enabled = await intakeEnabled();
   return (
     <PreferencesProvider>
       <Suspense fallback={<AuthPageSkeleton />}>
-        <RegisterClient />
+        {enabled ? <VerifiedRegistration /> : <RegisterClient />}
       </Suspense>
     </PreferencesProvider>
   );

@@ -15,6 +15,8 @@ export type PortalUserDto = {
 };
 
 export type VendorSessionDto = {
+  types?: import("@/features/vendor/domain/type-session").TypeSession;
+  intake?: boolean;
   user: PortalUserDto;
   sessionKind: VendorSessionKind;
   profile: VendorProfile;

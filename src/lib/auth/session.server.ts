@@ -1,4 +1,5 @@
 import "server-only";
+import { intakeEnabled, verifyMembership } from "@/features/auth/infrastructure/type-gate.server";
 
 import { cookies } from "next/headers";
 
@@ -15,9 +16,7 @@ export type VerifiedSession = {
   email: string;
 };
 
-export async function verifySessionCookie(
-  sessionCookie: string,
-): Promise<VerifiedSession> {
+export async function verifySessionCookie(sessionCookie: string): Promise<VerifiedSession> {
   const decoded = await getAdminAuth().verifySessionCookie(sessionCookie, true);
   const email = decoded.email?.trim().toLowerCase() ?? "";
 
@@ -48,6 +47,8 @@ export async function requireVerifiedSession(): Promise<VerifiedSession> {
   if (!session) {
     throw new Error("UNAUTHORIZED");
   }
+  const resolution = await resolveVendorSessionViaCallableForUid(session.uid);
+  if (resolution.types) throw new Error("UNAUTHORIZED");
   return session;
 }
 
@@ -65,7 +66,17 @@ export async function buildVendorSessionDto(
     return null;
   }
 
+  if (
+    resolution.types &&
+    (resolution.profile.vendorId !== verified.uid ||
+      !authUser.emailVerified ||
+      !(await verifyMembership(verified.uid, resolution.types)))
+  )
+    return null;
+  if (storeProfile?.typed && !resolution.types) throw new Error("UNSUPPORTED_ACCOUNT");
+  const intake = resolution.types && (await intakeEnabled(resolution.kind === "active"));
   return {
+    ...(resolution.types ? { types: { ...resolution.types, servicingOnly: !intake }, intake } : {}),
     user: {
       uid: verified.uid,
       email: verified.email,

@@ -11,7 +11,7 @@ export type VendorApiContext = {
 
 export async function getVendorApiContext(): Promise<VendorApiContext | null> {
   const session = await getVendorSessionFromCookies();
-  if (!session) return null;
+  if (!session || session.types) return null;
 
   return {
     session,

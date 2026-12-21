@@ -5,6 +5,8 @@ import type {
 } from "@/features/auth/domain/types";
 
 export type VendorStoreProfile = {
+  typed?: boolean;
+  revision?: number;
   vendorId: string;
   ownerName: string;
   email: string;

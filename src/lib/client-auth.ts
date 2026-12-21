@@ -1,3 +1,4 @@
+import { sectionIdentity } from "@/features/vendor/application/section-scope";
 import { FirebaseError } from "firebase/app";
 import {
   browserSessionPersistence,
@@ -42,7 +43,9 @@ function isTokenResponse(value: unknown): value is FirebaseTokenResponse {
 }
 
 async function fetchSessionToken(): Promise<FirebaseTokenResponse> {
+  const {revision,owner} = sectionIdentity();
   const response = await fetch(FIREBASE_TOKEN_PATH, {
+    ...(revision===undefined ? {} : {headers:{"X-Vendor-Revision":String(revision)}}),
     method: "POST",
     credentials: "same-origin",
     cache: "no-store",
@@ -56,7 +59,7 @@ async function fetchSessionToken(): Promise<FirebaseTokenResponse> {
   }
 
   const data: unknown = await response.json();
-  if (!isTokenResponse(data)) {
+  if (!isTokenResponse(data) || (owner && data.uid !== owner)) {
     throw new FirebaseError("functions/internal", "Session token response was invalid.");
   }
   return data;
@@ -100,10 +103,10 @@ async function syncWithSession(): Promise<void> {
  * authority: the client user comes from a custom token minted for the
  * session uid. Concurrent callers share one request.
  */
-export async function ensureClientAuth(): Promise<void> {
+export async function ensureClientAuth(recheck = false): Promise<void> {
   const current = firebaseAuth.currentUser;
   const fresh = Date.now() - verifiedAt < CLIENT_AUTH_RECHECK_MS;
-  if (current && verifiedUid && current.uid === verifiedUid && fresh) return;
+  if (!recheck && current && verifiedUid && current.uid === verifiedUid && fresh) return;
 
   if (!inFlight) {
     const request: Promise<void> = syncWithSession().finally(() => {

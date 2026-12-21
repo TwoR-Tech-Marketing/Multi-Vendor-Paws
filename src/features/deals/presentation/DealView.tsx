@@ -49,6 +49,7 @@ export function DealView({ strings: copy, locale, deal, isLoading, error, onRetr
       <DealSkeleton label={strings.common.loading} withBranches={hasBranchDeals(vendorType ?? "")} />
     );
   }
+  if (deal?.noDeal) return <p>{strings.sections.empty}</p>;
   if (!deal) {
     return (
       <section className={styles.sectionStack}>
@@ -82,7 +83,7 @@ export function DealView({ strings: copy, locale, deal, isLoading, error, onRetr
           locale={locale}
         />
       ) : null}
-      {hasBranchDeals(deal.vendorType) ? (
+      {hasBranchDeals(deal.vendorType) || deal.branches.length && deal.typed ? (
         <DealBranchesTable branches={deal.branches} strings={strings} locale={locale} />
       ) : null}
     </section>

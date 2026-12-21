@@ -64,6 +64,8 @@ export type VendorSessionKind =
   | "not_vendor";
 
 export type VendorSessionResolution = {
+  types?: import("@/features/vendor/domain/type-session").TypeSession;
+  intake?: boolean;
   kind: VendorSessionKind;
   profile: VendorProfile | null;
   message: string;

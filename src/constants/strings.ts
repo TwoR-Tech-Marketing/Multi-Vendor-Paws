@@ -185,6 +185,21 @@ export const Strings = {
       total_too_large: "The total exceeds the booking limit.",
     }
   },
+  sections: {
+    choosePlace: "Select your business address from the search results.",
+    title: "Business types", primary: "Primary business", choose: "Choose your businesses",
+    add: "Add a business type", reapply: "Apply again", submit: "Submit application",
+    verify: "Verify your email", sent: "Open the link we sent to your email, then continue here.",
+    verified: "I’ve verified my email", resume: "Continue with an existing account",
+    create: "Create account", invalid: "Check the required fields and choose a primary business.",
+    unsupported: "We can’t open this account here. Contact Tender Paws support for help.",
+    pending: "Under review", rejected: "Declined", approved: "Approved", suspended: "Suspended",
+    uploaded: "Uploaded", upload: "Upload document", documents: "Documents",
+    fileError: "Choose a JPG, PNG, WebP or PDF up to 5 MB. Photos must be images.",
+    empty: "Nothing to show yet.", balance: "Account balance", subtotal: "Business balance",
+    deal: "Your agreement", unallocated: "Unallocated", reviews: "Reviews", setup: "Continue setup",
+    open: "Open", ends: "Until", saved: "Your application was received.",
+  },
   common: {
     loading: "Loading...",
     signOut: "Sign out",

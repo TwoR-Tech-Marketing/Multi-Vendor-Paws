@@ -1,3 +1,4 @@
+import { currentSection, sectionUrl } from "@/features/vendor/application/section-scope";
 import {
   VENDOR_NOTIFICATION_LINK_TARGETS,
   type VendorNotification,
@@ -114,9 +115,7 @@ export function mapVendorNotification(raw: unknown): VendorNotification | null {
 export function mapVendorNotificationsPage(raw: unknown): VendorNotificationsPage {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const items = Array.isArray(data.items)
-    ? data.items
-        .map(mapVendorNotification)
-        .filter((item): item is VendorNotification => item !== null)
+    ? data.items.map(mapVendorNotification).filter((item): item is VendorNotification => item !== null)
     : [];
   return {
     items,
@@ -129,6 +128,20 @@ export async function fetchVendorNotifications(
   request: VendorNotificationsListRequest = {},
 ): Promise<VendorNotificationsPage> {
   return withMappedErrors(async () => {
+    if (currentSection()) {
+      let cursor = request.cursor;
+      do {
+        const url =
+          sectionUrl("notifications") + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+        const page = mapVendorNotificationsPage(await vendorApiGet(url));
+        const items =
+          request.filter === "unread" ? page.items.filter((item) => !item.isRead) : page.items;
+        if (items.length || !page.nextCursor) return { ...page, items };
+        if (cursor === page.nextCursor) throw new Error();
+        cursor = page.nextCursor;
+      } while (cursor);
+      throw new Error();
+    }
     if (getNotificationsDataSource() === "callable") {
       const result = await invokeCallable(CALLABLE_LIST, {
         filter: request.filter ?? "all",
@@ -147,7 +160,7 @@ export async function fetchVendorNotifications(
  * shows no badge (same as before the inbox).
  */
 export async function fetchVendorUnreadCount(): Promise<number | null> {
-  if (getNotificationsDataSource() !== "callable") return null;
+  if (currentSection() || getNotificationsDataSource() !== "callable") return null;
   return withMappedErrors(async () => {
     const result = await invokeCallable(CALLABLE_UNREAD, {});
     const data = (result ?? {}) as Record<string, unknown>;
@@ -158,7 +171,7 @@ export async function fetchVendorUnreadCount(): Promise<number | null> {
 export async function markVendorNotificationsRead(
   request: VendorNotificationsMarkRequest,
 ): Promise<VendorNotificationsMarkResult> {
-  if (getNotificationsDataSource() !== "callable") {
+  if (currentSection() || getNotificationsDataSource() !== "callable") {
     return { updatedCount: 0, unreadCount: 0 };
   }
   return withMappedErrors(async () => {

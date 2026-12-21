@@ -24,6 +24,8 @@ type UserDoc = {
 };
 
 type VendorDoc = {
+  multiTypeEnabled?: boolean;
+  typeSchemaVersion?: number;
   ownerName?: string;
   email?: string;
   phone?: string;
@@ -47,6 +49,7 @@ type VendorDoc = {
 };
 
 type SignupRequestDoc = {
+  schemaVersion?: number;
   ownerName?: string;
   email?: string;
   phone?: string;
@@ -145,6 +148,8 @@ export async function getVendorStoreProfileAdmin(
     (signupRequest?.status === "pending" ? "pending" : "pending");
 
   return {
+    ...(vendorData?.multiTypeEnabled || (vendorData?.typeSchemaVersion != null && vendorData.typeSchemaVersion !== 1) ||
+      (!vendorData && signupRequest?.schemaVersion === 2) ? {typed:true} : {}),
     vendorId: userData?.vendorId ?? uid,
     ownerName:
       vendorData?.ownerName ??
