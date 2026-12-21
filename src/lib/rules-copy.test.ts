@@ -5,6 +5,22 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(__dirname, "../..");
 
+it("matches PANEL vendor root read permissions", () => {
+  const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
+  expect(rules).toContain(
+    [
+      "    match /vendors/{vendorId} {",
+      "      // Single-type storefronts stay public by id. A converted multi-type root",
+      "      // is private to its owner and admins; buyers get it from Cloud Functions.",
+      "      // Only admins list vendors: no buyer or vendor app queries this collection.",
+      "      allow get: if resource == null",
+      "        || resource.data.get('multiTypeEnabled', false) == false",
+      "        || isOwner(vendorId) || isAdmin();",
+      "      allow list: if isAdmin();",
+    ].join("\n"),
+  );
+});
+
 describe("vendor order rules", () => {
   it("blocks updates to cancelled orders for vendors and admins", () => {
     const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");

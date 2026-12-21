@@ -256,8 +256,13 @@ service cloud.firestore {
       allow read: if isOwner(vendorId) || isAdmin();
     }
     match /vendors/{vendorId} {
-      // Public read so buyer apps can render storefronts.
-      allow read: if true;
+      // Single-type storefronts stay public by id. A converted multi-type root
+      // is private to its owner and admins; buyers get it from Cloud Functions.
+      // Only admins list vendors: no buyer or vendor app queries this collection.
+      allow get: if resource == null
+        || resource.data.get('multiTypeEnabled', false) == false
+        || isOwner(vendorId) || isAdmin();
+      allow list: if isAdmin();
       // Vendor docs are created by approve only and never deleted by the
       // owner (Admin SDK). The owner updates profile fields only: not
       // the type, provider profile (change request), test flag,
