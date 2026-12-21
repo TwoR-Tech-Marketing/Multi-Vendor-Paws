@@ -4,11 +4,12 @@ import {
   mapAvailabilityError,
   type AvailabilityErrorKey,
 } from "@/features/availability/domain/errors";
-import type {
-  Availability,
-  AvailabilityConflict,
-  AvailabilityState,
-  WeeklyPayload,
+import {
+  emptyWeekly,
+  type Availability,
+  type AvailabilityConflict,
+  type AvailabilityState,
+  type WeeklyPayload,
 } from "@/features/availability/domain/types";
 
 /**
@@ -36,6 +37,18 @@ export function payloadOf(a: Availability): WeeklyPayload {
     homeVisitWeekly: a.homeVisitWeekly,
     homeVisitCapacity: a.homeVisitCapacity,
   };
+}
+
+/**
+ * What a weekly save sends. A type with home visits only never sends
+ * in-branch hours, so old ones stored on the branch cannot block the save.
+ */
+export function savePayload(
+  draft: WeeklyPayload,
+  hours: Pick<WeeklyPayload, "weekly" | "homeVisitWeekly">,
+  homeVisitOnly = false,
+): WeeklyPayload {
+  return { ...draft, ...hours, ...(homeVisitOnly && { weekly: emptyWeekly() }) };
 }
 
 export function isDirty(draft: WeeklyPayload, availability: Availability): boolean {
