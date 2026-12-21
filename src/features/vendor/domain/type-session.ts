@@ -82,10 +82,7 @@ export function canOpen(s: TypeSession, selected: unknown, screen: VendorScreenK
   ) {
     return row.actions.includes("history");
   }
-  if (screen === "coupons")
-    return (
-      ["store", "clinic", "groomer"].includes(selected) && row.ready && row.actions.includes("operate")
-    );
+  if (screen === "coupons") return row.ready && row.actions.includes("operate");
   return row.actions.includes("setup");
 }
 

@@ -2,6 +2,7 @@ import { expect, it, afterEach } from "vitest";
 import { Routes } from "@/constants/routes";
 import { authorizeSection, sectionRequest } from "./section-request";
 import { canOpen, readTypeSession, typeSessionSchema } from "./type-session";
+import { VENDOR_TYPES } from "./vendor-type-config";
 import { sectionScreen } from "./section-route";
 import { sectionPayload, setSection } from "../application/section-scope";
 import { sectionEntries, sectionSummary } from "@/features/financials/domain/section-earnings";
@@ -121,7 +122,14 @@ it("keeps existing appointments and stays accessible during rollback without ope
   expect(canOpen(limited, "clinic", "coupons")).toBe(false);
 });
 
-it("uses only supported coupon types with an operating grant", () => {
-  expect(canOpen(session, "clinic", "coupons")).toBe(true);
-  expect(canOpen(session, "hotel", "coupons")).toBe(false);
+it.each(VENDOR_TYPES)("checks coupon access for %s", (type) => {
+  const selected = (overrides = {}) =>
+    typeSessionSchema.parse({
+      ...session,
+      primaryType: type,
+      typeStatus: { [type]: { ...row, ...overrides } },
+    });
+  expect(canOpen(selected(), type, "coupons")).toBe(type !== "doctor");
+  expect(canOpen(selected({ ready: false }), type, "coupons")).toBe(false);
+  expect(canOpen(selected({ actions: ["setup"] }), type, "coupons")).toBe(false);
 });
