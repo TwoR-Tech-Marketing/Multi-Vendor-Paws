@@ -34,7 +34,7 @@ function notifyChanged() {
 export function NotificationsSection() {
   const router = useRouter();
   const { strings, locale } = usePreferences();
-  const { profile } = usePortalSession();
+  const { profile, types } = usePortalSession();
   const t = strings.notifications;
 
   const [tab, setTab] = useState<VendorNotificationFilter>("all");
@@ -122,7 +122,7 @@ export function NotificationsSection() {
 
   async function onOpen(notification: VendorNotification) {
     const href = resolveNotificationHref(notification.link, profile.vendorType);
-    if (!notification.isRead) {
+    if (!types && !notification.isRead) {
       setItems((current) =>
         applyItemOpened(current, notification.notificationId, tab, new Date()),
       );
@@ -142,6 +142,7 @@ export function NotificationsSection() {
 
   return (
     <NotificationsView
+      readOnly={!!types}
       profile={profile}
       strings={strings}
       locale={locale}

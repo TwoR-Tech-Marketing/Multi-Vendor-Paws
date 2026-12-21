@@ -55,6 +55,7 @@ export type BranchPayload = {
 };
 
 export type ServicePayload = {
+  serviceCategoryIds?: string[];
   nameEn: string;
   nameAr: string;
   pricePiastres: number;

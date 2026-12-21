@@ -102,10 +102,15 @@ function sidebarIds(config: ReturnType<typeof getProviderConfig>): VendorScreenK
 export function getPortalSidebarNavItems(
   strings: AppStrings,
   vendorType?: string | null,
+  typed = false,
 ): PortalNavItem[] {
   const config = getProviderConfig(vendorType);
-  return sidebarIds(config).flatMap((id) => {
-    const target = NAV_TARGETS[id];
+  const ids = [...sidebarIds(config)];
+  if (typed && config.screens.reviews === "visible") ids.splice(ids.indexOf("earnings"),0,"reviews");
+  return ids.flatMap((id) => {
+    const target: NavTarget | undefined = id === "reviews"
+      ? {href:Routes.vendor.reviews, icon:portalNavAssets.navAppointments, label:s => s.sections.reviews}
+      : NAV_TARGETS[id];
     const state = config.screens[id];
     if (!target || state === "hidden") return [];
     const comingSoon = state === "comingSoon";

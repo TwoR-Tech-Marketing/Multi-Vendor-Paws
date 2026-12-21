@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionBoundary } from "./SectionBoundary";
 import { usePortalSession } from "./PortalSessionContext";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -23,7 +24,7 @@ export function PortalShell({ children }: PortalShellProps) {
   const canGoBack = usePortalCanGoBack();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const { profile } = usePortalSession();
+  const { profile, types } = usePortalSession();
   const pageMeta = resolvePortalPageMeta(pathname, strings, profile.vendorType);
 
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
@@ -64,7 +65,7 @@ export function PortalShell({ children }: PortalShellProps) {
             isMenuOpen={isDrawerOpen}
           />
           <main id="portal-main" className={styles.content} tabIndex={-1}>
-            {children}
+            {types ? <SectionBoundary types={types} pathname={pathname}>{children}</SectionBoundary> : children}
           </main>
         </div>
       </PortalHeaderActionsProvider>

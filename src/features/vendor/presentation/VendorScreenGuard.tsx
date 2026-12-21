@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { Routes } from "@/constants/routes";
+import { canOpen } from "../domain/type-session";
 import { ActiveVendorGuard } from "./ActiveVendorGuard";
 import {
   getProviderConfig,
@@ -23,9 +24,9 @@ type VendorScreenGuardProps = {
  */
 export function VendorScreenGuard({ screen, children }: VendorScreenGuardProps) {
   const router = useRouter();
-  const { profile, sessionKind } = usePortalSession();
+  const { profile, sessionKind, types } = usePortalSession();
   const config = getProviderConfig(profile.vendorType);
-  const allowed = config.screens[screen] === "visible";
+  const allowed = types ? canOpen(types,profile.vendorType,screen) : config.screens[screen] === "visible";
 
   useEffect(() => {
     if (!allowed) {

@@ -28,6 +28,11 @@ export async function GET() {
     // preferences is also top level, the same shape the session callable returns.
     return NextResponse.json({ session, preferences: session.preferences });
   } catch (error) {
+    if (error instanceof Error && error.message === "UNSUPPORTED_ACCOUNT") {
+      const response = apiUnauthorized();
+      response.cookies.set(SESSION_COOKIE_NAME, "", getSessionCookieClearOptions());
+      return response;
+    }
     logger.error("GET /api/auth/me failed", {
       message: error instanceof Error ? error.message : String(error),
     });

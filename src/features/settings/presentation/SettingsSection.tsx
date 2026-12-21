@@ -28,7 +28,7 @@ import styles from "./settings.module.css";
 const TOAST_DURATION_MS = 6000;
 
 export function SettingsSection() {
-  const { profile, sessionKind, isActiveVendor, preferencesScope } = usePortalSession();
+  const { profile, types, sessionKind, isActiveVendor, preferencesScope } = usePortalSession();
   const { theme, mode, resolvedMode, locale, setTheme, setMode, setLocale, strings } =
     usePreferences();
   const t = strings.settings;
@@ -55,11 +55,12 @@ export function SettingsSection() {
   }, [t.loadError]);
 
   useEffect(() => {
+    if (types) return;
     const timer = window.setTimeout(() => {
       void loadSettings();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [loadSettings]);
+  }, [loadSettings, types]);
 
   useEffect(() => {
     if (!saveError) return;
@@ -82,7 +83,7 @@ export function SettingsSection() {
     });
   }
 
-  if (isLoading) return <SettingsSkeleton />;
+  if (!types && isLoading) return <SettingsSkeleton />;
 
   const errorView = toLoadErrorView(failure, strings, error ?? undefined);
 

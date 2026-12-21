@@ -182,6 +182,7 @@ export function EarningsView(props: EarningsViewProps) {
         <LoadErrorState view={error} strings={strings} onRetry={props.onRetry} compact />
       ) : null}
 
+      {!!summary?.unallocatedPiastres && <p>{strings.sections.unallocated} {formatEgp(summary.unallocatedPiastres,locale)}</p>}
       <div className={styles.statsGrid}>
         <SummaryCard
           label={strings.earnings.summarySales}
@@ -194,13 +195,13 @@ export function EarningsView(props: EarningsViewProps) {
           locale={locale}
         />
         <SummaryCard
-          label={strings.earnings.summaryNet}
+          label={summary?.unallocatedPiastres === undefined ? strings.earnings.summaryNet : strings.sections.subtotal}
           piastres={summary?.netEarningsPiastres ?? 0}
           locale={locale}
           highlight
         />
         <SummaryCard
-          label={strings.earnings.summaryPending}
+          label={summary?.unallocatedPiastres === undefined ? strings.earnings.summaryPending : strings.sections.balance}
           piastres={summary?.pendingPayoutPiastres ?? 0}
           locale={locale}
         />

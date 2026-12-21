@@ -1,4 +1,7 @@
 import "server-only";
+import { readTypeSession } from "@/features/vendor/domain/type-session";
+import { isKnownVendorType } from "@/features/vendor/domain/vendor-type-config";
+import { portalTypesEnabled } from "./type-gate.server";
 
 import {
   mapProfile,
@@ -12,7 +15,7 @@ import type {
 
 type CallableSessionResponse = {
   result?: {
-    kind: VendorSessionKind;
+    kind: VendorSessionKind | "upgrade_required";
     profile: CallableSessionProfile | null;
     allowedPortalAccess?: boolean;
     preferences?: unknown;
@@ -23,11 +26,7 @@ type CallableSessionResponse = {
 };
 
 function projectId(): string {
-  return (
-    process.env.GCLOUD_PROJECT ||
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
-    "pets-acd3f"
-  );
+  return process.env.GCLOUD_PROJECT || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "pets-acd3f";
 }
 
 function callableUrl(): string {
@@ -44,6 +43,7 @@ function callableUrl(): string {
  */
 export async function resolveVendorSessionViaCallable(
   idToken: string,
+  capable = portalTypesEnabled(),
 ): Promise<VendorSessionResolution> {
   const response = await fetch(callableUrl(), {
     method: "POST",
@@ -51,20 +51,35 @@ export async function resolveVendorSessionViaCallable(
       "Content-Type": "application/json",
       Authorization: `Bearer ${idToken}`,
     },
-    body: JSON.stringify({ data: {} }),
+    body: JSON.stringify({ data: capable ? { schemaVersion: 2 } : {} }),
     cache: "no-store",
   });
 
   const body = (await response.json()) as CallableSessionResponse;
 
   if (!response.ok || !body.result?.kind) {
-    throw new Error(
-      body.error?.message || "Failed to resolve vendor session via callable.",
-    );
+    if (
+      ["schema_conflict", "unknown_vendor_type", "category_conflict", "invalid_vendor_types"].includes(
+        body.error?.message ?? "",
+      )
+    )
+      throw new Error("UNSUPPORTED_ACCOUNT");
+    throw new Error(body.error?.message || "Failed to resolve vendor session via callable.");
   }
 
+  const { kind, profile } = body.result;
+  if (kind === "upgrade_required" && !capable) return resolveVendorSessionViaCallable(idToken, true);
+  const types = readTypeSession(body.result, kind, profile?.vendorType);
+  if (
+    kind === "upgrade_required" ||
+    types === null ||
+    (types && profile && !isKnownVendorType(mapProfile(profile)?.vendorType))
+  ) {
+    throw new Error("UNSUPPORTED_ACCOUNT");
+  }
   return {
-    kind: body.result.kind,
+    ...(types ? { types } : {}),
+    kind,
     profile: mapProfile(body.result.profile),
     message: "",
     sessionPreferences: mapSessionPreferences(body.result),

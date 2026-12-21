@@ -1,5 +1,6 @@
 "use client";
 
+import { canOpen } from "../domain/type-session";
 import { NotificationBellButton } from "@/features/vendor/presentation/NotificationBellButton";
 import { PortalBackButton } from "@/features/vendor/presentation/PortalBackButton";
 import { usePortalHeaderActions } from "@/features/vendor/presentation/PortalHeaderActionsContext";
@@ -28,7 +29,7 @@ export function PortalTopbar({
 }: PortalTopbarProps) {
   const strings = useStrings();
   const { actions: headerActions } = usePortalHeaderActions();
-  const { isTestAccount } = usePortalSession();
+  const { isTestAccount, types, profile } = usePortalSession();
 
   return (
     <header className={styles.topbar}>
@@ -52,7 +53,7 @@ export function PortalTopbar({
 
       <div className={styles.topbarTrailing}>
         {headerActions ? <div className={styles.pageHeaderActions}>{headerActions}</div> : null}
-        <NotificationBellButton />
+        {(!types || canOpen(types,profile.vendorType,"notifications")) && <NotificationBellButton />}
         <StoreAvatarButton />
       </div>
     </header>

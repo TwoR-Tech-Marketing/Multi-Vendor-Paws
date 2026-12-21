@@ -1,5 +1,9 @@
 "use client";
 
+import { sectionHref } from "../domain/section-route";
+import { isKnownVendorType } from "../domain/vendor-type-config";
+import { SectionPicker } from "./SectionPicker";
+import { canOpen } from "../domain/type-session";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -22,8 +26,9 @@ type PortalSidebarProps = {
 export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
   const pathname = usePathname();
   const strings = useStrings();
-  const { isActiveVendor, sessionKind, isLoggingOut, profile } = usePortalSession();
-  const navItems = getPortalSidebarNavItems(strings, profile.vendorType);
+  const { isActiveVendor, sessionKind, isLoggingOut, profile, types } = usePortalSession();
+  const navItems = getPortalSidebarNavItems(strings, profile.vendorType, !!types)
+    .filter(item => !types || canOpen(types, profile.vendorType, item.id));
   const { requestSignOut } = usePortalSignOut();
 
   function onSignOutClick() {
@@ -53,6 +58,7 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
         </div>
 
         <nav className={styles.navScroll}>
+          {types && <SectionPicker types={types} selected={profile.vendorType} />}
           {navItems.map((item, index) => {
             const isActive =
               item.href !== null &&
@@ -99,7 +105,7 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
                   </span>
                 ) : (
                   <Link
-                    href={item.href}
+                    href={types && isKnownVendorType(profile.vendorType) ? sectionHref(profile.vendorType,item.href) : item.href}
                     prefetch
                     scroll={false}
                     className={itemClassName}

@@ -47,7 +47,8 @@ export function LoginClient() {
       setError(t.loginFailed);
     } catch (signInError) {
       await signOutVendor();
-      setError(authErrorMessage(signInError, strings));
+      setError(signInError instanceof Error && "messageKey" in signInError && signInError.messageKey === "unsupported"
+        ? strings.sections.unsupported : authErrorMessage(signInError, strings));
     } finally {
       setIsSubmitting(false);
     }

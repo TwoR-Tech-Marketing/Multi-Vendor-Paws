@@ -135,7 +135,7 @@ service cloud.firestore {
         'ledgerReleasedAt', 'holdState', 'heldAt', 'heldReason',
         'totalPiastres', 'commissionPiastres', 'netPiastres',
         'platformFeePiastres', 'vendorNetPiastres', 'feeModel', 'isTest',
-        'checkoutPath'];
+        'checkoutPath', 'serviceType', 'activeHoldCaseIds'];
     }
 
     // Fields the buyer sets at checkout and never changes afterwards.
@@ -219,6 +219,20 @@ service cloud.firestore {
     // -----------------------------------------------------------------
     // Vendor lifecycle (signup → vendor profile → moderation)
     // -----------------------------------------------------------------
+    function legacyVendor(id) {
+      let path = /databases/$(database)/documents/vendors/$(id);
+      return !exists(path) || get(path).data.get('multiTypeEnabled', false) == false;
+    }
+    function typedFields() {
+      return ['typeSchemaVersion', 'schemaVersion', 'multiTypeEnabled', 'typeStatus',
+        'typeRevision', 'primaryType', 'vendorTypes', 'serviceCategoryIds',
+        'types', 'serviceType', 'typeProfiles', 'activeHoldCaseIds'];
+    }
+    match /multiTypeConfig/main { allow get: if isAdmin(); }
+    match /vendorTypeReviews/{id} { allow read: if isAdmin(); }
+    match /vendors/{vendorId}/typeProfiles/{type}/{rest=**} {
+      allow read: if isOwner(vendorId) || isAdmin();
+    }
     match /vendors/{vendorId} {
       // Public read so buyer apps can render storefronts.
       allow read: if true;
@@ -228,8 +242,11 @@ service cloud.firestore {
       // preferences (vendor_preferences), status, bans, Halo, platform
       // vendor, commission or fee fields, which Cloud Functions own.
       allow update: if isOwner(vendorId) && isVendor()
+        && resource.data.get('multiTypeEnabled', false) == false
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(typedFields())
         && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(['vendorType', 'providerProfile', 'isTest', 'preferences',
+                'serviceCategoryId', 'categorySuggestion', 'suspension',
                 'status', 'approvalStatus', 'accountStatus', 'isBanned',
                 'isSuspended', 'bannedAt', 'bannedBy', 'banReason',
                 'banExpiresAt', 'banDurationDays', 'suspendedAt',
@@ -274,23 +291,31 @@ service cloud.firestore {
     match /vendor_signup_requests/{requestId} {
       // Only an admin may mark a request as test.
       allow create: if isSignedIn()
+        && !request.resource.data.keys().hasAny(typedFields())
+        && legacyVendor(request.auth.uid)
         && !('isTest' in request.resource.data);
       allow read: if isSignedIn() && (
         resource.data.authUid == request.auth.uid ||
-        resource.data.email == request.auth.token.email ||
-        isAdmin()
+        isAdmin() ||
+        resource.data.email == request.auth.token.email
       );
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() && !resource.data.keys().hasAny(typedFields())
+        && !request.resource.data.keys().hasAny(typedFields());
+      allow delete: if isAdmin() && !resource.data.keys().hasAny(typedFields());
     }
 
     match /vendor_profile_change_requests/{requestId} {
       allow create: if isSignedIn()
+        && !request.resource.data.keys().hasAny(typedFields())
+        && legacyVendor(request.auth.uid)
         && request.resource.data.authUid == request.auth.uid
         && request.resource.data.vendorId == request.auth.uid;
       allow read: if isSignedIn() && (
         resource.data.authUid == request.auth.uid || isAdmin()
       );
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() && !resource.data.keys().hasAny(typedFields())
+        && !request.resource.data.keys().hasAny(typedFields());
+      allow delete: if isAdmin() && !resource.data.keys().hasAny(typedFields());
     }
 
     // -----------------------------------------------------------------
@@ -304,12 +329,12 @@ service cloud.firestore {
 
       // A vendor may not mark a product as a test, as the platform
       // vendor's, or change that later.
-      allow create: if isVendor()
+      allow create: if isVendor() && legacyVendor(request.auth.uid)
         && request.resource.data.vendorId == request.auth.uid
         && request.resource.data.isHalo == false
         && !request.resource.data.keys().hasAny(['isTest', 'platformVendor']);
 
-      allow update: if (isVendor()
+      allow update: if (isVendor() && legacyVendor(request.auth.uid)
         && resource.data.vendorId == request.auth.uid
         && request.resource.data.vendorId == resource.data.vendorId
         && request.resource.data.isHalo == resource.data.isHalo
@@ -647,7 +672,13 @@ service cloud.firestore {
     // Admin governance + audit
     // -----------------------------------------------------------------
     match /admins/{uid}                 { allow read: if isOwner(uid) || isAdmin(); allow write: if isAdmin(); }
-    match /admin_actions/{id}           { allow read: if isAdmin(); allow write: if isAdmin(); }
+    match /admin_actions/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && !request.resource.data.keys().hasAny(['serviceType', 'actionId']);
+      allow update: if isAdmin() && !resource.data.keys().hasAny(['serviceType', 'actionId'])
+        && !request.resource.data.keys().hasAny(['serviceType', 'actionId']);
+      allow delete: if isAdmin() && !resource.data.keys().hasAny(['serviceType', 'actionId']);
+    }
     match /admin_notifications/{id}     { allow read: if isAdmin(); allow create: if isSignedIn(); allow update, delete: if isAdmin(); }
     match /account_history_hub/{id}     { allow read: if isAdmin(); allow write: if false; }
     match /error_logs/{id}              { allow create: if isSignedIn(); allow read, update, delete: if isAdmin(); }

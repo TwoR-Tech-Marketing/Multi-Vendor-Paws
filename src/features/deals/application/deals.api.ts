@@ -122,6 +122,8 @@ export function mapVendorDealView(raw: unknown): VendorDealView {
         .filter((branch): branch is BranchDealRow => branch !== null)
     : [];
   return {
+    ...(data.typed===true ? {typed:true} : {}),
+    ...(data.noDeal===true ? {noDeal:true} : {}),
     vendorType: toText(data.vendorType) || "store",
     defaultPercent,
     feeModel,

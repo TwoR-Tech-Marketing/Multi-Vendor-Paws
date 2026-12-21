@@ -1,0 +1,35 @@
+import type { VendorType } from "../domain/vendor-type-config";
+
+// Section changes start a new document. This is routing context only.
+let selected: VendorType | undefined;
+let revision: number | undefined;
+let owner: string | undefined;
+export function sectionIdentity() {
+  return { revision, owner };
+}
+export function setSection(type?: VendorType, currentRevision?: number, uid?: string) {
+  owner = uid;
+  revision = currentRevision;
+  selected = type;
+}
+export function currentSection() {
+  return selected;
+}
+
+const scoped =
+  /^(vendor_(branches|availability|appointments|profile|hotel|telehealth|coupons|payouts|earnings)|appointment_reviews|stay_reviews)-/;
+
+export function sectionPayload(name: string, payload: unknown) {
+  if (!selected || !scoped.test(name)) return payload;
+  return {
+    ...(payload as object),
+    schemaVersion: 2,
+    serviceType: name.startsWith("vendor_telehealth-") ? "doctor" : selected,
+  };
+}
+
+export function sectionUrl(view: import("../domain/section-request").SectionRequest["view"]) {
+  if (!selected || revision === undefined) throw new Error();
+  const params = new URLSearchParams({ view, serviceType: selected, revision: String(revision) });
+  return "/api/vendor/section?" + params;
+}

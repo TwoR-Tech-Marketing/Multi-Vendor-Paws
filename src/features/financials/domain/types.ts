@@ -19,6 +19,7 @@ export type VendorEarningsEntry = {
 };
 
 export type VendorEarningsSummary = {
+  unallocatedPiastres?: number;
   vendorId: string;
   totalSalesPiastres: number;
   totalCommissionPiastres: number;

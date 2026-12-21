@@ -29,7 +29,7 @@ import styles from "./profile.module.css";
 
 export function ProfileSection() {
   const strings = useStrings();
-  const { profile, sessionKind, refreshStoreBranding } = usePortalSession();
+  const { profile, types, sessionKind, refreshStoreBranding } = usePortalSession();
   const [storeProfile, setStoreProfile] = useState<VendorStoreProfile | null>(null);
   const [pendingChange, setPendingChange] =
     useState<VendorProfileChangeRequest | null>(null);
@@ -147,7 +147,7 @@ export function ProfileSection() {
         />
       ) : null}
 
-      {!isSuspended ? <VendorDocumentsSection /> : null}
+      {!types && !isSuspended ? <VendorDocumentsSection /> : null}
 
       <ProfileActiveSessionCard />
     </div>

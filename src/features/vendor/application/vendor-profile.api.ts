@@ -1,3 +1,4 @@
+import { currentSection } from "./section-scope";
 import type {
   VendorAccountStatus,
   VendorRestrictionType,
@@ -64,7 +65,7 @@ export class VendorProfileSubmitError extends Error {
 
 /** The change request history list only exists on the shared callable path. */
 export function isProfileHistoryAvailable(): boolean {
-  return getProfileDataSource() === "callable";
+  return !!currentSection() || getProfileDataSource() === "callable";
 }
 
 // ---------------------------------------------------------------------------
@@ -205,6 +206,7 @@ export function mapCallableProfile(raw: unknown): VendorProfileSnapshot {
 
   const profile: VendorStoreProfile = {
     vendorId,
+    ...(typeof data.revision === "number" ? { revision:data.revision } : {}),
     ownerName: text(p.ownerName),
     email: text(p.email),
     phone: text(p.phone),
@@ -264,8 +266,10 @@ export function toSubmitErrorReason(error: unknown): VendorProfileSubmitErrorRea
 // ---------------------------------------------------------------------------
 
 export async function fetchVendorProfileFromApi(): Promise<VendorProfileSnapshot> {
-  if (getProfileDataSource() === "callable") {
+  if (currentSection() || getProfileDataSource() === "callable") {
     const result = await invokeCallable(CALLABLE_GET, {});
+    const raw = asRecord(result);
+    if (currentSection() && (raw.serviceType !== currentSection() || !Number.isSafeInteger(raw.revision))) throw new Error();
     return mapCallableProfile(result);
   }
   return fetchProfileFromBff();
@@ -278,11 +282,13 @@ export async function fetchVendorProfileFromApi(): Promise<VendorProfileSnapshot
  */
 export async function submitVendorProfileChangeFromApi(
   payload: VendorProfileChangePayload,
+  revision?: number,
 ): Promise<void> {
   try {
-    if (getProfileDataSource() === "callable") {
+    if (currentSection() || getProfileDataSource() === "callable") {
       await invokeCallable(CALLABLE_SUBMIT, {
         ...payload,
+        ...(currentSection() ? {expectedRevision: revision, requestId: crypto.randomUUID()} : {}),
         logoUrl: payload.logoUrl ?? null,
         source: "portal",
       });
