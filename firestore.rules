@@ -189,6 +189,31 @@ service cloud.firestore {
       allow update: if isAdmin() || (isOwner(uid) && userKeepsPrivileged());
       allow delete: if isAdmin();
 
+      match /addresses/{addressId} {
+        function validAddress() {
+          let d = request.resource.data;
+          return addressId.matches('^a[0-9]$')
+            && d.keys().hasOnly(['kind', 'label', 'lat', 'lng', 'addressText',
+              'notes', 'createdAt', 'updatedAt'])
+            && d.kind in ['home', 'work', 'other']
+            && ((!('label' in d) && d.kind != 'other')
+              || (d.label is string && d.label.size() >= 1 && d.label.size() <= 40))
+            && d.lat is number && d.lat >= -90 && d.lat <= 90
+            && d.lng is number && d.lng >= -180 && d.lng <= 180
+            && d.addressText is string
+            && d.addressText.size() >= 3 && d.addressText.size() <= 300
+            && (!('notes' in d) || (d.notes is string && d.notes.size() <= 300))
+            && d.updatedAt == request.time;
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validAddress()
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && validAddress()
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+
       // Pet swipe deck reads strangers' paws; only owners can edit. The
       // verified flag is set by an admin only.
       match /paws/{pawId} {
