@@ -14,11 +14,10 @@ function block(rules: string, header: string): string {
 describe("appointments rules and index repo copies", () => {
   const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
 
-  it("lets the provider, the buyer and admins read appointments, never client writes", () => {
+  it("lets only admins read the raw appointments and invoices, never client writes", () => {
     const body = block(rules, "match /appointments/{id} {");
-    const party =
-      "allow read: if isAdmin() || (isSignedIn() && (resource.data.vendorId == request.auth.uid || resource.data.buyerUid == request.auth.uid));";
-    expect(body.split(party)).toHaveLength(3);
+    expect(body.split("allow read: if isAdmin();")).toHaveLength(3);
+    expect(body).not.toContain("request.auth.uid");
     expect(body).toContain("match /extraInvoices/{invoiceId} {");
     expect(body.split("allow write: if false;")).toHaveLength(3);
   });

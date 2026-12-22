@@ -72,15 +72,11 @@ describe("points rules and index repo copies", () => {
 describe("payments rules and index repo copies", () => {
   const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
 
-  it("lets only an admin or the owning buyer read a payment and denies writes", () => {
+  it("lets only an admin read a payment and denies writes", () => {
     expect(rules).toContain(
-      [
-        "    match /payments/{id} {",
-        "      allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);",
-        "      allow write: if false;",
-        "    }",
-      ].join("\n"),
+      "match /payments/{id} { allow read: if isAdmin(); allow write: if false; }",
     );
+    expect(rules).toContain("match /refundProofs/{id} { allow read, write: if false; }");
   });
 
   it("keeps the other payment collections, order holds and payment method copies admin read only", () => {
