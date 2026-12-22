@@ -1,0 +1,104 @@
+.title {
+  margin: 0 0 var(--tp-space-2);
+  font-size: var(--tp-font-size-16);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--tp-font-size-13);
+  color: var(--tp-color-text-secondary);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+  margin-top: var(--tp-space-4);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-3);
+  border: 1px solid var(--tp-color-border-default);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface-raised);
+  cursor: pointer;
+}
+
+.choiceSelected {
+  border-color: var(--tp-color-line);
+  box-shadow: 0 0 0 1px var(--tp-color-line);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--tp-color-focus);
+  outline-offset: 2px;
+}
+
+.choice input {
+  margin-block-start: var(--tp-space-1);
+  accent-color: var(--tp-color-action-primary);
+}
+
+.choiceText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  min-width: 0;
+}
+
+.choiceName {
+  font-size: var(--tp-font-size-14);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tp-space-4);
+}
+
+.field {
+  composes: field from "../../../components/ui/field/field.module.css";
+}
+
+.label {
+  composes: label from "../../../components/ui/field/field.module.css";
+}
+
+.input {
+  composes: input from "../../../components/ui/field/field.module.css";
+}
+
+.hint {
+  composes: hint from "../../../components/ui/field/field.module.css";
+}
+
+.error {
+  composes: error from "../../../components/ui/field/field.module.css";
+}
+
+.save {
+  composes: button primary from "../../../components/ui/button/button.module.css";
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .numbers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -10,6 +10,7 @@ import {
   type VendorPreferencesPatch,
 } from "@/features/settings/application/vendor-preferences.api";
 import type { VendorSettingsSnapshot } from "@/features/settings/domain/types";
+import { RefundPolicyPanel } from "@/features/refund-policy/presentation/RefundPolicyPanel";
 import { SettingsAppearancePanel } from "@/features/settings/presentation/SettingsAppearancePanel";
 import { SettingsAccountOverviewPanel } from "@/features/settings/presentation/SettingsAccountOverviewPanel";
 import { SettingsDangerZonePanel } from "@/features/settings/presentation/SettingsDangerZonePanel";
@@ -18,6 +19,7 @@ import { SettingsHelpLegalPanel } from "@/features/settings/presentation/Setting
 import { SettingsShortcutsPanel } from "@/features/settings/presentation/SettingsShortcutsPanel";
 import { SettingsSkeleton } from "@/features/settings/presentation/SettingsSkeleton";
 import { SettingsStoreSnapshotPanel } from "@/features/settings/presentation/SettingsStoreSnapshotPanel";
+import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView } from "@/components/ui/error-state/load-error";
@@ -131,6 +133,10 @@ export function SettingsSection() {
         isActiveVendor={isActiveVendor}
         vendorType={profile.vendorType}
       />
+
+      {isActiveVendor && isScreenVisible(profile.vendorType, "appointments") ? (
+        <RefundPolicyPanel strings={strings} locale={locale} />
+      ) : null}
 
       <SettingsAppearancePanel
         strings={strings}

@@ -8,11 +8,13 @@ import {
   NO_SHOW_ANSWERS,
   NO_SHOW_CONFIRMERS,
   NO_SHOW_STATES,
+  REFUND_RULES,
   type Appointment,
   type AppointmentDetail,
   type AppointmentHistoryEntry,
   type AppointmentNoShow,
   type AppointmentPage,
+  type AppointmentRefund,
   type AppointmentRow,
   type AppointmentService,
   type AppointmentStatus,
@@ -21,6 +23,7 @@ import {
   type LocalizedName,
   type NoShowState,
 } from "@/features/appointments/domain/types";
+import { mapRefundRule } from "@/features/refund-policy/application/refund-policy.api";
 import {
   APPOINTMENT_CALLABLES,
   invokeAppointmentCallable,
@@ -138,6 +141,19 @@ function mapNoShow(value: unknown): AppointmentNoShow | null {
   };
 }
 
+function mapRefund(value: unknown): AppointmentRefund | null {
+  if (!value) return null;
+  const raw = asObject(value);
+  return {
+    duePiastres: asInt(raw.duePiastres),
+    keptPiastres: asInt(raw.keptPiastres),
+    rule: REFUND_RULES.find((r) => r === raw.rule) ?? null,
+    gatewayFeePiastres: asInt(raw.gatewayFeePiastres),
+    refundedPiastres: asInt(raw.refundedPiastres),
+    refundedAtMs: asMillis(raw.refundedAtMs),
+  };
+}
+
 function mapInvoiceLine(value: unknown): ExtraInvoiceLine {
   const raw = asObject(value);
   const nameEn = asString(raw.nameEn);
@@ -199,6 +215,8 @@ export function mapAppointment(value: unknown): Appointment {
       provider: Math.max(0, asInt(counts.provider)),
     },
     cancelReason: asNullableString(raw.cancelReason),
+    refundPolicy: raw.refundPolicy ? mapRefundRule(raw.refundPolicy) : null,
+    refund: mapRefund(raw.refund),
     noShow: mapNoShow(raw.noShow),
     completedAtMs: asMillis(raw.completedAtMs),
     statusHistory: asArray(raw.statusHistory).map(mapHistoryEntry),

@@ -1,3 +1,5 @@
+import type { RefundRule } from "@/features/refund-policy/domain/refund-policy";
+
 /**
  * Appointment shapes returned by the `vendor_appointments` callables. Money is
  * integer piastres; instants are epoch millis; `cairoDate`, `startLocal` and
@@ -97,6 +99,27 @@ export type AppointmentNoShow = {
   confirmedBy: NoShowConfirmer | null;
 };
 
+export const REFUND_RULES = [
+  "provider_cancelled",
+  "provider_moved",
+  "full_window",
+  "late",
+] as const;
+
+/** Why a cancelled booking gives this amount back. */
+export type RefundRuleName = (typeof REFUND_RULES)[number];
+
+/** What a cancelled paid booking returns and keeps. Calculated on the server. */
+export type AppointmentRefund = {
+  duePiastres: number;
+  keptPiastres: number;
+  rule: RefundRuleName | null;
+  /** Payment fee on the returned part, taken out of the kept part. */
+  gatewayFeePiastres: number;
+  refundedPiastres: number;
+  refundedAtMs: number | null;
+};
+
 export type HomeAddress = { text: string; lat: number | null; lng: number | null };
 
 export type Appointment = AppointmentRow & {
@@ -115,6 +138,9 @@ export type Appointment = AppointmentRow & {
   paymentMethod: string | null;
   rescheduleCount: { buyer: number; provider: number };
   cancelReason: string | null;
+  /** The rule saved with the booking; null on older bookings. */
+  refundPolicy: RefundRule | null;
+  refund: AppointmentRefund | null;
   noShow: AppointmentNoShow | null;
   completedAtMs: number | null;
   statusHistory: AppointmentHistoryEntry[];
