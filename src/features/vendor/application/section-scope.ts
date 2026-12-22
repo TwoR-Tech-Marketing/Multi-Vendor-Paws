@@ -17,7 +17,7 @@ export function currentSection() {
 }
 
 const scoped =
-  /^(vendor_(branches|availability|appointments|profile|hotel|telehealth|coupons|payouts|earnings)|appointment_reviews|stay_reviews)-/;
+  /^(vendor_(branches|availability|appointments|profile|hotel|telehealth|coupons|payouts|earnings)|refund_policy|appointment_reviews|stay_reviews)-/;
 
 export function sectionPayload(name: string, payload: unknown) {
   if (!selected || !scoped.test(name)) return payload;

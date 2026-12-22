@@ -71,6 +71,8 @@ export function makeAppointment(overrides: Partial<Appointment> = {}): Appointme
     paymentMethod: "dev_unpaid",
     rescheduleCount: { buyer: 1, provider: 0 },
     cancelReason: null,
+    refundPolicy: null,
+    refund: null,
     noShow: null,
     completedAtMs: null,
     statusHistory: [

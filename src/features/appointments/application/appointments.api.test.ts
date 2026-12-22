@@ -69,6 +69,36 @@ describe("appointment mapping", () => {
     expect(odd.held).toBe(false);
   });
 
+  it("maps the saved rule and the refund of a cancelled booking", () => {
+    const a = mapAppointment({
+      ...RAW_APPOINTMENT,
+      status: "cancelled_by_user",
+      refundPolicy: { fullRefundHours: 12, lateRefundPercent: 50 },
+      refund: {
+        duePiastres: 12_500,
+        keptPiastres: 12_500,
+        rule: "late",
+        cancelledBy: "buyer",
+        status: "to_refund",
+        refundedPiastres: 0,
+        refundedAtMs: null,
+        gatewayFeePiastres: 82,
+      },
+    });
+    expect(a.refundPolicy).toEqual({ fullRefundHours: 12, lateRefundPercent: 50 });
+    expect(a.refund).toEqual({
+      duePiastres: 12_500,
+      keptPiastres: 12_500,
+      rule: "late",
+      gatewayFeePiastres: 82,
+      refundedPiastres: 0,
+      refundedAtMs: null,
+    });
+    const older = mapAppointment(RAW_APPOINTMENT);
+    expect(older.refundPolicy).toBeNull();
+    expect(older.refund).toBeNull();
+  });
+
   it("maps the detail with snapshots, history roles and no uid", () => {
     const a = mapAppointment(RAW_APPOINTMENT);
     expect(a.buyerPhone).toBe("01000000000");

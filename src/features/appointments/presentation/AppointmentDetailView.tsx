@@ -1,5 +1,6 @@
 import type { Appointment, AppointmentAction } from "@/features/appointments/domain/types";
 import { AppointmentBadges } from "@/features/appointments/presentation/AppointmentBadges";
+import { RefundPanel } from "@/features/appointments/presentation/RefundPanel";
 import { NoShowPanel } from "@/features/appointments/presentation/NoShowPanel";
 import {
   appointmentWhen,
@@ -161,6 +162,7 @@ export function AppointmentDetailView({
       <SummaryPanel {...props} />
       <BuyerPanel {...props} />
       <ServicesPanel {...props} />
+      <RefundPanel {...props} />
       <NoShowPanel {...props} providerName={providerName} allowedActions={allowedActions} />
       <HistoryPanel {...props} />
     </>
