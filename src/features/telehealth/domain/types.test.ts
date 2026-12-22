@@ -7,6 +7,7 @@ import {
   checkPhotoFile,
   isSessionOpen,
   mergeMessages,
+  parseOwnPrice,
   type TelehealthMessage,
 } from "@/features/telehealth/domain/types";
 
@@ -78,5 +79,21 @@ describe("telehealth rules copies", () => {
       "buyerUid:ASCENDING,status:ASCENDING,createdAt:DESCENDING",
       "status:ASCENDING,endedAt:DESCENDING",
     ]);
+  });
+});
+
+describe("parseOwnPrice", () => {
+  const limits = { minPricePiastres: 10000, maxPricePiastres: 100000 };
+
+  it("reads EGP as piastres inside the limits", () => {
+    expect(parseOwnPrice("100", limits)).toBe(10000);
+    expect(parseOwnPrice(" 350.5 ", limits)).toBe(35050);
+    expect(parseOwnPrice("1000", limits)).toBe(100000);
+  });
+
+  it("refuses other text and prices outside the limits", () => {
+    for (const bad of ["", "99.99", "1000.01", "abc", "1e3", "-200", "200.555"]) {
+      expect(parseOwnPrice(bad, limits)).toBeNull();
+    }
   });
 });

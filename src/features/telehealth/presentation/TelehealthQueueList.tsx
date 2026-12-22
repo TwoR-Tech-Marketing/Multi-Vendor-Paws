@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/empty-state/EmptyState";
+import { formatEgp } from "@/features/products/domain/currency";
 import type { TelehealthQueueItem } from "@/features/telehealth/domain/types";
 import {
   formatPet,
@@ -44,6 +45,10 @@ export function TelehealthQueueList({
               </p>
               <p className={styles.rowText}>{item.intakeNote}</p>
               <div className={styles.rowMeta}>
+                {item.requested ? <span className={styles.chosen}>{t.chosenByOwner}</span> : null}
+                {item.pricePiastres > 0 ? (
+                  <span>{formatEgp(item.pricePiastres, locale === "ar" ? "ar" : "en")}</span>
+                ) : null}
                 <span>
                   {t.waitingSince.replace("{time}", formatTelehealthClock(item.queuedAtMs, locale))}
                 </span>

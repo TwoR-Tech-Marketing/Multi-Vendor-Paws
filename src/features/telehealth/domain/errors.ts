@@ -10,6 +10,7 @@ export type TelehealthErrorKey =
   | "offline"
   | "limit"
   | "closed"
+  | "priceLimits"
   | "notFound"
   | "notAllowed"
   | "invalidField"
@@ -29,6 +30,7 @@ export function mapTelehealthError(error: unknown): TelehealthErrorKey {
     case "failed-precondition": {
       const details = readField(error, "details");
       const reason = readField(details, "reason");
+      if (reason === "price_limits") return "priceLimits";
       return REASONS.find((r) => r === reason) ?? "closed";
     }
     case "not-found":

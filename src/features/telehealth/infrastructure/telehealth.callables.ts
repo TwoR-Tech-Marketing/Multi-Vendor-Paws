@@ -8,6 +8,7 @@ import { firebaseStorage } from "@/lib/firebase";
 export const TELEHEALTH_CALLABLES = {
   status: "vendor_telehealth-getMyTelehealthStatus",
   setAvailability: "vendor_telehealth-setMyTelehealthAvailability",
+  setPrice: "vendor_telehealth-setMyTelehealthPrice",
   queue: "vendor_telehealth-listTelehealthQueue",
   accept: "vendor_telehealth-acceptTelehealthSession",
   end: "vendor_telehealth-endTelehealthSession",

@@ -4,6 +4,8 @@
  * never carry the buyer uid or payment data.
  */
 
+import { egpToPiastres } from "@/features/products/domain/currency";
+
 export const TELEHEALTH_STATUSES = ["queued", "active", "ended", "refund_flagged"] as const;
 export type TelehealthStatus = (typeof TELEHEALTH_STATUSES)[number];
 
@@ -73,8 +75,23 @@ export type TelehealthQueueItem = {
   sessionId: string;
   buyer: TelehealthBuyer;
   intakeNote: string;
+  /** The pet owner chose this doctor; only this doctor sees the row. */
+  requested: boolean;
+  pricePiastres: number;
   queuedAtMs: number | null;
   expiresAtMs: number | null;
+};
+
+/** What a consultation with this doctor costs, and the limits for an own price. */
+export type TelehealthPrice = {
+  pricePiastres: number | null;
+  /** Null: the default price is used. */
+  customPricePiastres: number | null;
+  defaultPricePiastres: number | null;
+  minPricePiastres: number;
+  maxPricePiastres: number;
+  /** The own price is outside the limits, so the nearest limit counts. */
+  adjusted: boolean;
 };
 
 export type TelehealthMessage = {
@@ -92,6 +109,7 @@ export type TelehealthStatusSummary = {
   activeCount: number;
   queuedCount: number;
   pricePiastres: number | null;
+  price: TelehealthPrice | null;
 };
 
 export type TelehealthSessionPage = {
@@ -107,6 +125,22 @@ export type TelehealthMessagePage = {
 export type TelehealthSendPayload =
   | { type: "text"; text: string }
   | { type: "photo"; photoUrl: string; text?: string };
+
+/**
+ * The own price typed in EGP as integer piastres, or null when it is not a
+ * valid amount inside the limits.
+ */
+export function parseOwnPrice(
+  text: string,
+  limits: Pick<TelehealthPrice, "minPricePiastres" | "maxPricePiastres">,
+): number | null {
+  const value = text.trim();
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(value)) return null;
+  const piastres = egpToPiastres(Number(value));
+  return piastres >= limits.minPricePiastres && piastres <= limits.maxPricePiastres
+    ? piastres
+    : null;
+}
 
 /** Only an active session takes messages or an end action. */
 export function isSessionOpen(status: TelehealthSessionStatus): boolean {

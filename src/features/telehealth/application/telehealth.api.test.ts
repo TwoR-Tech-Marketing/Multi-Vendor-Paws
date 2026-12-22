@@ -31,6 +31,7 @@ import {
   newClientMessageId,
   sendTelehealthMessage,
   setMyTelehealthAvailability,
+  setMyTelehealthPrice,
   uploadTelehealthPhoto,
 } from "@/features/telehealth/application/telehealth.api";
 import { mapTelehealthError } from "@/features/telehealth/domain/errors";
@@ -83,6 +84,7 @@ describe("telehealth api", () => {
       activeCount: 2,
       queuedCount: 5,
       pricePiastres: 20000,
+      price: null,
     });
     expect(lastCall()).toEqual({ name: "vendor_telehealth-getMyTelehealthStatus", payload: {} });
   });
@@ -95,7 +97,34 @@ describe("telehealth api", () => {
       activeCount: 0,
       queuedCount: 0,
       pricePiastres: null,
+      price: null,
     });
+  });
+
+  it("reads and saves the doctor's own price", async () => {
+    const price = {
+      pricePiastres: 35000,
+      customPricePiastres: 35000,
+      defaultPricePiastres: 20000,
+      minPricePiastres: 10000,
+      maxPricePiastres: 100000,
+      adjusted: false,
+    };
+    mocks.callableFn.mockResolvedValue({ data: { ok: true, price } });
+    expect((await getMyTelehealthStatus()).price).toEqual(price);
+    expect(await setMyTelehealthPrice(35000)).toEqual(price);
+    expect(lastCall()).toEqual({
+      name: "vendor_telehealth-setMyTelehealthPrice",
+      payload: { pricePiastres: 35000 },
+    });
+    await setMyTelehealthPrice(null);
+    expect(lastCall().payload).toEqual({ pricePiastres: null });
+    expect(
+      mapTelehealthError({
+        code: "functions/failed-precondition",
+        details: { reason: "price_limits" },
+      }),
+    ).toBe("priceLimits");
   });
 
   it("sets availability and goes offline quietly on errors", async () => {
@@ -134,7 +163,7 @@ describe("telehealth api", () => {
       data: {
         ok: true,
         items: [
-          { sessionId: "q1", buyer: { displayName: "Mona", petName: null }, intakeNote: "Hi", queuedAtMs: 10, expiresAtMs: 900010, buyerUid: "secret" },
+          { sessionId: "q1", buyer: { displayName: "Mona", petName: null }, intakeNote: "Hi", requested: true, pricePiastres: 35000, queuedAtMs: 10, expiresAtMs: 900010, buyerUid: "secret" },
         ],
       },
     });
@@ -145,6 +174,8 @@ describe("telehealth api", () => {
         sessionId: "q1",
         buyer: { displayName: "Mona", petName: null, petType: null },
         intakeNote: "Hi",
+        requested: true,
+        pricePiastres: 35000,
         queuedAtMs: 10,
         expiresAtMs: 900010,
       },

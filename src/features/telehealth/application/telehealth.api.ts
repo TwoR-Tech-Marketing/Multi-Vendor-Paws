@@ -6,6 +6,7 @@ import {
   type TelehealthBuyer,
   type TelehealthMessage,
   type TelehealthMessagePage,
+  type TelehealthPrice,
   type TelehealthQueueItem,
   type TelehealthSendPayload,
   type TelehealthSession,
@@ -41,6 +42,10 @@ function asNullableString(value: unknown): string | null {
 
 function asInt(value: unknown): number {
   return typeof value === "number" && Number.isInteger(value) ? Math.max(0, value) : 0;
+}
+
+function asPrice(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
 }
 
 function asMillis(value: unknown): number | null {
@@ -94,6 +99,8 @@ export function mapQueueItem(value: unknown): TelehealthQueueItem {
     sessionId: asString(raw.sessionId),
     buyer: mapBuyer(raw.buyer),
     intakeNote: asString(raw.intakeNote),
+    requested: raw.requested === true,
+    pricePiastres: asInt(raw.pricePiastres),
     queuedAtMs: asMillis(raw.queuedAtMs),
     expiresAtMs: asMillis(raw.expiresAtMs),
   };
@@ -111,6 +118,21 @@ export function mapMessage(value: unknown): TelehealthMessage {
   };
 }
 
+function mapPrice(value: unknown): TelehealthPrice | null {
+  const raw = asObject(value);
+  const min = asPrice(raw.minPricePiastres);
+  const max = asPrice(raw.maxPricePiastres);
+  if (min === null || max === null) return null;
+  return {
+    pricePiastres: asPrice(raw.pricePiastres),
+    customPricePiastres: asPrice(raw.customPricePiastres),
+    defaultPricePiastres: asPrice(raw.defaultPricePiastres),
+    minPricePiastres: min,
+    maxPricePiastres: max,
+    adjusted: raw.adjusted === true,
+  };
+}
+
 export function mapStatus(value: unknown): TelehealthStatusSummary {
   const raw = asObject(value);
   return {
@@ -122,6 +144,7 @@ export function mapStatus(value: unknown): TelehealthStatusSummary {
       typeof raw.pricePiastres === "number" && Number.isInteger(raw.pricePiastres)
         ? raw.pricePiastres
         : null,
+    price: mapPrice(raw.price),
   };
 }
 
@@ -135,6 +158,13 @@ export async function getMyTelehealthStatus(): Promise<TelehealthStatusSummary> 
 
 export async function setMyTelehealthAvailability(online: boolean): Promise<boolean> {
   return (await call(TELEHEALTH_CALLABLES.setAvailability, { online })).online === true;
+}
+
+/** Saves the doctor's own price; null goes back to the default price. */
+export async function setMyTelehealthPrice(
+  pricePiastres: number | null,
+): Promise<TelehealthPrice | null> {
+  return mapPrice((await call(TELEHEALTH_CALLABLES.setPrice, { pricePiastres })).price);
 }
 
 /** Longest wait for going offline before sign out continues anyway. */

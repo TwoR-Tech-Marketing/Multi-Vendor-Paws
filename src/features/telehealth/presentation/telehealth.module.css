@@ -344,3 +344,57 @@
 .badgeClosed {
   composes: neutral from "../../../components/ui/badge/statusBadge.module.css";
 }
+
+.chosen {
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.priceForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tp-space-3);
+}
+
+.priceChoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.priceChoice {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-2);
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-primary);
+  cursor: pointer;
+}
+
+.priceChoice input {
+  accent-color: var(--tp-color-action-primary);
+}
+
+.priceField {
+  composes: field from "../../../components/ui/field/field.module.css";
+}
+
+.priceLabel {
+  composes: label from "../../../components/ui/field/field.module.css";
+}
+
+.priceInput {
+  composes: input from "../../../components/ui/field/field.module.css";
+}
+
+.priceHint {
+  composes: hint from "../../../components/ui/field/field.module.css";
+}
+
+.priceError {
+  composes: error from "../../../components/ui/field/field.module.css";
+}

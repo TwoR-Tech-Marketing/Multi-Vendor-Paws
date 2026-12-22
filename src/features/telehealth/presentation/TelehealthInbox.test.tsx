@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  makePrice,
   makeQueueItem,
   makeSession,
   makeStatus,
@@ -30,6 +31,7 @@ vi.mock("@/features/telehealth/application/telehealth.api", () => ({
   listMyTelehealthSessions: vi.fn(),
   listTelehealthQueue: vi.fn(),
   setMyTelehealthAvailability: vi.fn(),
+  setMyTelehealthPrice: vi.fn(),
 }));
 
 import { TelehealthAvailabilityToggle } from "@/features/telehealth/presentation/TelehealthAvailabilityToggle";
@@ -39,6 +41,7 @@ import {
 } from "@/features/telehealth/presentation/TelehealthInboxSection";
 import { TelehealthInboxView } from "@/features/telehealth/presentation/TelehealthInboxView";
 import { TelehealthQueueList } from "@/features/telehealth/presentation/TelehealthQueueList";
+import { TelehealthPricePanel } from "@/features/telehealth/presentation/TelehealthPricePanel";
 import { TelehealthInboxSkeleton } from "@/features/telehealth/presentation/TelehealthSkeletons";
 
 const en = getStrings("en");
@@ -163,6 +166,22 @@ describe("TelehealthQueueList", () => {
     expect(html.match(/disabled=""/g)).toHaveLength(2);
   });
 
+  it("marks a consultation that chose this doctor and shows its price", () => {
+    const render = (requested: boolean) =>
+      renderToStaticMarkup(
+        <TelehealthQueueList
+          items={[makeQueueItem({ requested, pricePiastres: 35000 })]}
+          strings={en}
+          locale="en"
+          acceptingId={null}
+          onAccept={noop}
+        />,
+      );
+    expect(render(true)).toContain(en.telehealth.chosenByOwner);
+    expect(render(true)).toContain("350.00 EGP");
+    expect(render(false)).not.toContain(en.telehealth.chosenByOwner);
+  });
+
   it("shows the empty queue", () => {
     const html = renderToStaticMarkup(
       <TelehealthQueueList items={[]} strings={en} locale="en" acceptingId={null} onAccept={noop} />,
@@ -185,6 +204,48 @@ describe("TelehealthQueueList", () => {
     );
     expect(html).toContain(`title="${name}"`);
     expect(html).toContain(`aria-label="${en.telehealth.accept} ${name}"`);
+  });
+});
+
+describe("TelehealthPricePanel", () => {
+  function render(props: Partial<Parameters<typeof TelehealthPricePanel>[0]> = {}) {
+    return renderToStaticMarkup(
+      <TelehealthPricePanel
+        price={makePrice()}
+        strings={en}
+        locale="en"
+        isSaving={false}
+        result={null}
+        onSave={noop}
+        {...props}
+      />,
+    );
+  }
+
+  it("starts on the default price without a price field", () => {
+    const html = render();
+    expect(html).toContain("Use the default price (200.00 EGP)");
+    expect(html).not.toContain("telehealth-own-price");
+    expect(html).not.toContain("disabled");
+  });
+
+  it("shows the own price with its range and blocks a price outside it", () => {
+    const html = render({ price: makePrice({ customPricePiastres: 35000, pricePiastres: 35000 }) });
+    expect(html).toContain('value="350"');
+    expect(html).toContain("From 100.00 EGP to 1,000.00 EGP.");
+    expect(html).toContain('aria-invalid="false"');
+    const outside = render({
+      price: makePrice({ customPricePiastres: 35000, pricePiastres: 30000, maxPricePiastres: 30000, adjusted: true }),
+    });
+    expect(outside).toContain("Pet owners now see 300.00 EGP for you");
+    expect(outside).toContain('aria-invalid="true"');
+    expect(outside).toContain('disabled=""');
+  });
+
+  it("shows the result and Arabic copy", () => {
+    const html = render({ strings: ar, locale: "ar", result: { tone: "error", message: "x" } });
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(ar.telehealth.myPrice.title);
   });
 });
 

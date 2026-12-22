@@ -12,6 +12,7 @@ import {
   listMyTelehealthSessions,
   listTelehealthQueue,
   setMyTelehealthAvailability,
+  setMyTelehealthPrice,
 } from "@/features/telehealth/application/telehealth.api";
 import {
   TELEHEALTH_POLL_MS,
@@ -24,6 +25,7 @@ import {
   TelehealthInboxView,
   type SessionListState,
 } from "@/features/telehealth/presentation/TelehealthInboxView";
+import { TelehealthPricePanel } from "@/features/telehealth/presentation/TelehealthPricePanel";
 import { TelehealthInboxSkeleton } from "@/features/telehealth/presentation/TelehealthSkeletons";
 import { telehealthErrorMessage } from "@/features/telehealth/presentation/telehealth-copy";
 import { usePolling } from "@/features/telehealth/presentation/usePolling";
@@ -32,6 +34,8 @@ import { usePortalSession } from "@/features/vendor/presentation/PortalSessionCo
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./telehealth.module.css";
+
+type ActionStatus = { tone: "error" | "success"; message: string };
 
 const EMPTY_LIST: SessionListState = { items: [], nextCursor: null };
 
@@ -61,6 +65,8 @@ export function TelehealthInboxSection() {
   const [isToggling, setIsToggling] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isSavingPrice, setIsSavingPrice] = useState(false);
+  const [priceResult, setPriceResult] = useState<ActionStatus | null>(null);
 
   const loadTab = useCallback(
     async (current: TelehealthListTab, online: boolean) => {
@@ -140,6 +146,22 @@ export function TelehealthInboxSection() {
     }
   }
 
+  async function savePrice(pricePiastres: number | null) {
+    setIsSavingPrice(true);
+    setPriceResult(null);
+    try {
+      const price = await setMyTelehealthPrice(pricePiastres);
+      setStatus((prev) =>
+        prev && price ? { ...prev, price, pricePiastres: price.pricePiastres } : prev,
+      );
+      setPriceResult({ tone: "success", message: t.myPrice.saved });
+    } catch (error) {
+      setPriceResult({ tone: "error", message: telehealthErrorMessage(error, strings) });
+    } finally {
+      setIsSavingPrice(false);
+    }
+  }
+
   async function loadMore() {
     if (tab === "queue") return;
     const cursor = lists[tab].nextCursor;
@@ -202,6 +224,17 @@ export function TelehealthInboxSection() {
         onAccept={(id) => void accept(id)}
         onLoadMore={() => void loadMore()}
       />
+      {sessionKind === "active" && status.price ? (
+        <TelehealthPricePanel
+          key={String(status.price.customPricePiastres)}
+          price={status.price}
+          strings={strings}
+          locale={locale}
+          isSaving={isSavingPrice}
+          result={priceResult}
+          onSave={(price) => void savePrice(price)}
+        />
+      ) : null}
     </div>
   );
 }

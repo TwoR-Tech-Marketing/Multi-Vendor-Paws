@@ -1,5 +1,6 @@
 import type {
   TelehealthMessage,
+  TelehealthPrice,
   TelehealthQueueItem,
   TelehealthSession,
   TelehealthStatusSummary,
@@ -9,7 +10,19 @@ import type {
 export const FIXED_MS = Date.UTC(2026, 10, 12, 10, 0, 0);
 
 export function makeStatus(patch: Partial<TelehealthStatusSummary> = {}): TelehealthStatusSummary {
-  return { online: true, canGoOnline: true, activeCount: 1, queuedCount: 2, pricePiastres: 20000, ...patch };
+  return { online: true, canGoOnline: true, activeCount: 1, queuedCount: 2, pricePiastres: 20000, price: makePrice(), ...patch };
+}
+
+export function makePrice(patch: Partial<TelehealthPrice> = {}): TelehealthPrice {
+  return {
+    pricePiastres: 20000,
+    customPricePiastres: null,
+    defaultPricePiastres: 20000,
+    minPricePiastres: 10000,
+    maxPricePiastres: 100000,
+    adjusted: false,
+    ...patch,
+  };
 }
 
 export function makeQueueItem(patch: Partial<TelehealthQueueItem> = {}): TelehealthQueueItem {
@@ -17,6 +30,8 @@ export function makeQueueItem(patch: Partial<TelehealthQueueItem> = {}): Telehea
     sessionId: "q1",
     buyer: { displayName: "Mona", petName: "Max", petType: "dog" },
     intakeNote: "Max is not eating since yesterday",
+    requested: false,
+    pricePiastres: 20000,
     queuedAtMs: FIXED_MS,
     expiresAtMs: FIXED_MS + 15 * 60 * 1000,
     ...patch,
