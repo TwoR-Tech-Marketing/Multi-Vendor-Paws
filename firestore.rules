@@ -632,15 +632,13 @@ service cloud.firestore {
     }
     match /telehealthSessionPayments/{sessionId} { allow read: if isAdmin(); allow write: if false; }
 
-    // Appointments. All writes are Cloud Functions only. The provider
-    // (vendorId) and the buyer (buyerUid) read their own; admins read all.
+    // Appointments. All writes are Cloud Functions only. The provider and
+    // the buyer get their own through callables, which leave out the refund
+    // fee and reference; only admins read the documents.
     match /appointments/{id} {
-      allow read: if isAdmin() || (isSignedIn() && (resource.data.vendorId == request.auth.uid || resource.data.buyerUid == request.auth.uid));
+      allow read: if isAdmin();
       allow write: if false;
-      match /extraInvoices/{invoiceId} {
-        allow read: if isAdmin() || (isSignedIn() && (resource.data.vendorId == request.auth.uid || resource.data.buyerUid == request.auth.uid));
-        allow write: if false;
-      }
+      match /extraInvoices/{invoiceId} { allow read: if isAdmin(); allow write: if false; }
     }
     match /supportCases/{id} { allow read: if isAdmin(); allow write: if false; }
     match /appointmentsConfig/{id} { allow read: if isAdmin(); allow write: if false; }
@@ -651,17 +649,14 @@ service cloud.firestore {
     match /pointsBalances/{id} { allow read: if isAdmin(); allow write: if false; }
     match /pointsConfig/{id}   { allow read: if isAdmin(); allow write: if false; }
 
-    // Server payments. Functions only. The owning buyer reads their
-    // payment (status screen); everything else is admin read only.
-    match /payments/{id} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
-      allow write: if false;
-    }
+    // Server payments. Functions only; buyers use the payments callables.
+    match /payments/{id} { allow read: if isAdmin(); allow write: if false; }
     match /platformFees/{id} { allow read: if isAdmin(); allow write: if false; }
     match /savedCards/{id} { allow read, write: if false; }
     match /cardSaveSessions/{id} { allow read, write: if false; }
     match /planRenewals/{id} { allow read, write: if false; }
     match /gatewayRefundIds/{id} { allow read, write: if false; }
+    match /refundProofs/{id} { allow read, write: if false; }
     match /fawaterakTokens/{id} { allow read, write: if false; }
     match /paymentInvoices/{id}      { allow read: if isAdmin(); allow write: if false; }
     match /paymentWebhookEvents/{id} { allow read: if isAdmin(); allow write: if false; }
@@ -724,8 +719,7 @@ service cloud.firestore {
     }
 
     match /hotelStays/{id} {
-      allow read: if isAdmin() || (isSignedIn() &&
-        (resource.data.vendorId == request.auth.uid || resource.data.buyerUid == request.auth.uid));
+      allow read: if isAdmin();
       allow write: if false;
     }
     match /hotelStaysConfig/{id} {
