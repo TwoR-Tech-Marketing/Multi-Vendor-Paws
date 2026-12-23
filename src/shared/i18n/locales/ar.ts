@@ -197,6 +197,7 @@ export const arStrings: AppStrings = {
     pending: "قيد المراجعة", rejected: "مرفوض", approved: "معتمد", suspended: "موقوف",
     uploaded: "تم الرفع", upload: "رفع المستند", documents: "المستندات",
     fileError: "اختر ملف JPG أو PNG أو WebP أو PDF بحجم لا يتجاوز ٥ ميجابايت. استخدم ملف صورة للصور.",
+    uploadFailed: "لم يتم رفع المستند. حاول مرة أخرى.",
     empty: "لا توجد بيانات لعرضها بعد.", balance: "رصيد الحساب", subtotal: "رصيد النشاط",
     deal: "اتفاقيتك", unallocated: "غير مخصص", reviews: "التقييمات", setup: "متابعة الإعداد",
     open: "فتح", ends: "حتى", saved: "تم استلام طلبك.",
@@ -757,6 +758,18 @@ export const arStrings: AppStrings = {
       accountSuspended: {
         title: "تم تعليق الحساب",
         body: "تم تعليق حساب {provider}. افتح ملفك الشخصي لمعرفة التفاصيل.",
+      },
+      accountReactivated: {
+        title: "عاد الحساب للعمل",
+        body: "حساب {provider} يعمل مرة أخرى.",
+      },
+      serviceSuspended: {
+        title: "تم تعليق خدمة واحدة",
+        body: "الخدمة المعلّقة: {service}. باقي حسابك لم يتأثر. افتح ملفك الشخصي لمعرفة التفاصيل.",
+      },
+      serviceReactivated: {
+        title: "عادت الخدمة للعمل",
+        body: "الخدمة التي عادت للعمل: {service}.",
       },
       payoutRecorded: {
         title: "تم تسجيل دفعة",

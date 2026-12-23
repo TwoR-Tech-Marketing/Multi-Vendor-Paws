@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Routes } from "@/constants/routes";
 import { requestPasswordReset } from "@/features/auth/application/request-password-reset";
-import { useStrings } from "@/shared/preferences/PreferencesContext";
+import { usePreferences } from "@/shared/preferences/PreferencesContext";
 
 import { authErrorMessage } from "./auth-copy";
 import { PartnerHomeLink } from "./PartnerHomeLink";
@@ -13,7 +13,7 @@ import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
 export function ForgotPasswordClient() {
-  const strings = useStrings();
+  const { locale, strings } = usePreferences();
   const t = strings.auth;
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function ForgotPasswordClient() {
     setIsSubmitting(true);
 
     try {
-      await requestPasswordReset(email);
+      await requestPasswordReset(email, locale);
       setMessage(t.resetSent);
     } catch (resetError) {
       setError(authErrorMessage(resetError, strings));

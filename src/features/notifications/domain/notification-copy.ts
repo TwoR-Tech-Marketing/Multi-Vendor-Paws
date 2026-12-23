@@ -1,6 +1,7 @@
 import { notificationProvider } from "@/features/notifications/domain/notification-provider";
 import { formatDayLabel, formatTime12, isIsoDate } from "@/features/availability/domain/time";
 import { formatEgp } from "@/features/products/domain/currency";
+import { isKnownVendorType } from "@/features/vendor/domain/vendor-type-config";
 import type { VendorNotification } from "@/features/notifications/domain/types";
 import type { AppStrings } from "@/shared/i18n/types";
 import type { AppLocale } from "@/shared/preferences/domain/types";
@@ -22,6 +23,9 @@ const TYPE_TO_KEY: Record<string, TypeKey> = {
   account_rejected: "accountRejected",
   document_reviewed: "documentReviewed",
   account_suspended: "accountSuspended",
+  account_reactivated: "accountReactivated",
+  service_suspended: "serviceSuspended",
+  service_reactivated: "serviceReactivated",
   payout_recorded: "payoutRecorded",
   appointment_new: "appointmentNew",
   appointment_cancelled: "appointmentCancelled",
@@ -51,6 +55,9 @@ function typeKeyFor(notification: VendorNotification): TypeKey | undefined {
   if (notification.type === "account_deletion_deferred" && notification.params.direction === "owed") {
     return "accountDeletionDeferredOwed";
   }
+  // Notices written before the service types existed carry only the service.
+  if (notification.params.serviceType && notification.type === "account_suspended") return "serviceSuspended";
+  if (notification.params.serviceType && notification.type === "account_reactivated") return "serviceReactivated";
   return TYPE_TO_KEY[notification.type];
 }
 
@@ -115,7 +122,11 @@ export function resolveNotificationCopy(
   const key = typeKeyFor(notification);
   if (key) {
     const params = paramsForDisplay(notification, strings, locale);
-    if (key === "accountApproved" || key === "accountSuspended") {
+    if (key === "serviceSuspended" || key === "serviceReactivated") {
+      const type = params.serviceType;
+      params.service = strings.vendorTypes[isKnownVendorType(type) ? type : "other"].label;
+    }
+    if (key === "accountApproved" || key === "accountSuspended" || key === "accountReactivated") {
       params.provider = notificationProvider(
         strings,
         params.vendorType || profile?.vendorType,
