@@ -75,6 +75,22 @@ service cloud.firestore {
         && request.resource.data.stock < resource.data.stock;
     }
 
+    // Suspension fields. Written by Cloud Functions or an admin only.
+    // The two flags are compared by value on user documents, see below.
+    function suspendFields() {
+      return ['suspension', 'suspendReason', 'suspend_reason',
+        'suspendedAt', 'suspended_at', 'suspendedBy', 'suspended_by',
+        'suspendExpiresAt', 'suspend_expires_at', 'suspendDurationDays', 'suspend_duration_days'];
+    }
+    // Everything on a vendor document that decides whether it is open.
+    function accessFields() {
+      return ['accountStatus', 'status', 'approvalStatus', 'is_active',
+        'ban', 'isBanned', 'is_banned', 'banReason', 'ban_reason',
+        'bannedAt', 'banned_at', 'bannedBy', 'banned_by',
+        'banExpiresAt', 'ban_expires_at', 'banDurationDays', 'ban_duration_days',
+        'isSuspended', 'is_suspended'];
+    }
+
     // Keys a client may never change on its own user document.
     // Compared by value with defaults (an absent key equals null / false), so
     // an old build that rewrites its whole profile with the values it loaded
@@ -91,8 +107,11 @@ service cloud.firestore {
           'ban', 'banReason', 'ban_reason', 'bannedAt', 'banned_at',
           'bannedBy', 'banned_by', 'banExpiresAt', 'ban_expires_at',
           'banDurationDays', 'ban_duration_days'])
+        && !n.diff(o).affectedKeys().hasAny(suspendFields())
         && n.get('is_banned', false) == o.get('is_banned', false)
         && n.get('isBanned', false) == o.get('isBanned', false)
+        && n.get('isSuspended', false) == o.get('isSuspended', false)
+        && n.get('is_suspended', false) == o.get('is_suspended', false)
         && n.get('is_active', true) == o.get('is_active', true)
         && n.get('is_verified', false) == o.get('is_verified', false)
         && (!vipOf(n) || vipOf(o));
@@ -120,8 +139,11 @@ service cloud.firestore {
           'ban', 'banReason', 'ban_reason', 'bannedAt', 'banned_at',
           'bannedBy', 'banned_by', 'banExpiresAt', 'ban_expires_at',
           'banDurationDays', 'ban_duration_days'])
+        && !d.keys().hasAny(suspendFields())
         && d.get('is_vip', false) == false
         && d.get('is_verified', false) == false
+        && d.get('isSuspended', false) == false
+        && d.get('is_suspended', false) == false
         && d.get('is_active', true) == true;
     }
 
@@ -270,14 +292,15 @@ service cloud.firestore {
       // vendor, commission or fee fields, which Cloud Functions own.
       allow update: if isOwner(vendorId) && isVendor()
         && resource.data.get('multiTypeEnabled', false) == false
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(accessFields())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(suspendFields())
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(typedFields())
         && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(['vendorType', 'providerProfile', 'serviceCategoryId',
-                'categorySuggestion', 'isTest', 'preferences', 'suspension',
-                'status', 'approvalStatus', 'accountStatus', 'isBanned',
-                'isSuspended', 'bannedAt', 'bannedBy', 'banReason',
-                'banExpiresAt', 'banDurationDays', 'suspendedAt',
-                'suspendedBy', 'suspendReason', 'isHalo', 'platformVendor',
+                'categorySuggestion', 'isTest', 'preferences',
+                'approvedAt', 'approvedBy', 'signupRequestId', 'banCaseId', 'originalType',
+                'holdState', 'heldAt', 'heldReason', 'holdReleasedAt',
+                'isHalo', 'platformVendor',
                 'commissionPercent', 'commissionRate', 'commissionType',
                 'feeModel', 'deal', 'vendorId', 'ownerUid', 'userId']);
     }
@@ -386,10 +409,22 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if isSignedIn();
 
+      function restricted(data) {
+        return data.get('isBanned', false) == true
+          || data.get('is_banned', false) == true
+          || data.get('isSuspended', false) == true
+          || data.get('is_suspended', false) == true
+          || data.get('status', '') in ['suspended', 'banned']
+          || data.get('accountStatus', '') in ['suspended', 'banned'];
+      }
+
       function productWritesAllowed() {
         let vendor = /databases/$(database)/documents/vendors/$(request.auth.uid);
-        let type = exists(vendor) ? get(vendor).data.get('vendorType', 'store') : 'store';
-        return legacyVendor(request.auth.uid) && !(type is string && type.trim() in ['walker', 'trainer', 'other', 'hotel']);
+        let profile = exists(vendor) ? get(vendor).data : {};
+        let type = profile.get('vendorType', 'store');
+        return legacyVendor(request.auth.uid) &&
+          !restricted(profile) && !restricted(userDoc()) &&
+          (type == null || (type is string && type.trim() in ['', 'store']));
       }
 
       // A vendor may not mark a product as a test, as the platform
@@ -623,7 +658,7 @@ service cloud.firestore {
     }
     match /doctorAvailability/{doctorId} { allow read: if isOwner(doctorId) || isAdmin(); allow write: if false; }
     match /telehealthConfig/{docId}      { allow read: if isSignedIn(); allow write: if false; }
-    // D41: a doctor's own price. Doctors and buyers get it from the functions.
+    // A doctor's own price. Doctors and buyers get it from the functions.
     match /doctorPrices/{doctorId}       { allow read: if isAdmin(); allow write: if false; }
     // Commission deals, per vendor and per type. Vendors get theirs from the functions.
     match /vendorDeals/{vendorId} {
