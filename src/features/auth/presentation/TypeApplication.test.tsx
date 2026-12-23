@@ -159,3 +159,114 @@ it("shows the hotel section separately from appointments and renders RTL account
   expect(getPortalSidebarNavItems(t, "clinic", true).map((item) => item.id)).toContain("reviews");
   expect(getPortalSidebarNavItems(t, "clinic").map((item) => item.id)).not.toContain("reviews");
 });
+
+it.each(["en", "ar"] as const)("explains review only under the main service question (%s)", async (language) => {
+  locale = language;
+  const { choosePrimary, mainService } = getStrings(locale).sections;
+  await act(async () => root.render(<TypeApplication options={options} />));
+  await click("[name=type][value=clinic]");
+  expect(document.body.textContent).not.toContain(mainService.hint);
+  await click("[name=type][value=doctor]");
+  const legend = [...document.querySelectorAll("legend")].find((el) => el.textContent === choosePrimary);
+  expect(legend?.nextElementSibling?.textContent).toBe(mainService.hint);
+});
+
+const pending = { ...approved, status: "pending", effective: "pending", actions: [] };
+const reviewing = typeSessionSchema.parse({
+  ...session,
+  accountStatus: "pending",
+  typeStatus: { ...session.typeStatus, clinic: pending, doctor: pending, trainer: pending },
+});
+const main = getStrings("en").sections.mainService;
+const trigger = 'button[aria-haspopup="dialog"]';
+const confirm = '[role="dialog"] > button:last-child';
+
+it("offers only other pending applications and restores focus on Escape", async () => {
+  await act(async () => root.render(<BusinessOverview types={reviewing} />));
+  expect(document.body.textContent).toContain("Main service: Veterinary clinic");
+  expect(document.body.textContent).toContain(main.hint);
+  input(trigger).focus();
+  await click(trigger);
+  const radios = document.querySelectorAll<HTMLInputElement>('[role="dialog"] input');
+  expect([...radios].map((radio) => radio.value).sort()).toEqual(["doctor", "trainer"]);
+  const cancel = input('[role="dialog"] button');
+  expect(document.activeElement).toBe(cancel);
+  await click("[value=doctor]");
+  input(confirm).focus();
+  input(confirm).dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  expect(document.activeElement).toBe(cancel);
+  act(() => {
+    cancel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+  expect(document.activeElement).toBe(input(trigger));
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(applyForTypes).not.toHaveBeenCalled();
+});
+
+it("reuses the exact main service request on retry and refreshes after success", async () => {
+  const refresh = vi.fn();
+  const send = vi.mocked(applyForTypes);
+  send.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(undefined);
+  await act(async () => root.render(<BusinessOverview types={reviewing} onChanged={refresh} />));
+  await click(trigger);
+  await click("[value=doctor]");
+  await click(confirm);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(input('[role="alert"]').textContent).toBe(main.retry);
+  const first = send.mock.calls[0][0];
+  expect(first).toEqual({
+    schemaVersion: 2, action: "main", type: "doctor", expectedRevision: 7, requestId: expect.any(String),
+  });
+  await click(confirm);
+  expect(send).toHaveBeenNthCalledWith(2, first, false);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(document.body.textContent).toContain(main.saved);
+});
+
+it("refreshes a stale session and asks for another attempt", async () => {
+  const refresh = vi.fn();
+  vi.mocked(applyForTypes).mockRejectedValueOnce({ code: "functions/aborted", message: "stale_revision" });
+  await act(async () => root.render(<BusinessOverview types={reviewing} onChanged={refresh} />));
+  await click(trigger);
+  await click("[value=trainer]");
+  await click(confirm);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.body.textContent).toContain(main.stale);
+});
+
+it.each(["active", "suspended"] as const)("links to support without a change action when %s", async (accountStatus) => {
+  await act(async () => root.render(<BusinessOverview types={{ ...reviewing, accountStatus }} />));
+  expect(document.querySelector('a[href^="mailto:"]')?.textContent).toBe(main.support);
+  expect(document.querySelector(trigger)).toBeNull();
+  expect(applyForTypes).not.toHaveBeenCalled();
+});
+
+it("shows only the summary without another pending application", async () => {
+  const types = { ...reviewing, typeStatus: { ...session.typeStatus, clinic: reviewing.typeStatus.clinic } };
+  await act(async () => root.render(<BusinessOverview types={types} />));
+  expect(document.body.textContent).toContain(main.hint);
+  expect(document.body.textContent).not.toContain(main.support);
+  expect(document.querySelector(trigger)).toBeNull();
+});
+
+it.each([
+  ["active_account", main.support],
+  ["type_not_pending", main.unavailable],
+  ["already_main", main.already],
+  ["account_restricted", main.restricted],
+  ["verified_owner_required", main.verify],
+  ["key_conflict", main.retry],
+])("shows plain feedback for %s", async (message, expected) => {
+  vi.mocked(applyForTypes).mockRejectedValueOnce(new Error(message));
+  await act(async () => root.render(<BusinessOverview types={reviewing} />));
+  await click(trigger);
+  await click("[value=doctor]");
+  await click(confirm);
+  expect(input('[role="alert"]').textContent).toBe(expected);
+  if (message === "key_conflict") {
+    await click(confirm);
+    const [first, second] = vi.mocked(applyForTypes).mock.calls;
+    expect(second[0]).not.toEqual(first[0]);
+  }
+});

@@ -59,6 +59,7 @@ export function TypeChoices({ types, selected, single, change, errors = {} }: Ch
       {!single && selected.length > 1 && (
         <fieldset className={styles.group} {...groupProps("primary", errors.primary)}>
           <legend>{sections.choosePrimary}</legend>
+          <p className={styles.hint}>{sections.mainService.hint}</p>
           <div className={styles.row}>
             {types
               .filter((t) => selected.includes(t))
