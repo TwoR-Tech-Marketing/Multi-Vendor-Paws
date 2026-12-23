@@ -157,10 +157,12 @@ export async function fetchVendorNotifications(
 
 /**
  * Unread count for the top bar badge. Returns null on the BFF source, which
- * shows no badge (same as before the inbox).
+ * shows no badge (same as before the inbox). A vendor with several services
+ * gets the count of the inbox that is open.
  */
 export async function fetchVendorUnreadCount(): Promise<number | null> {
-  if (currentSection() || getNotificationsDataSource() !== "callable") return null;
+  if (currentSection()) return (await fetchVendorNotifications()).unreadCount;
+  if (getNotificationsDataSource() !== "callable") return null;
   return withMappedErrors(async () => {
     const result = await invokeCallable(CALLABLE_UNREAD, {});
     const data = (result ?? {}) as Record<string, unknown>;
@@ -168,10 +170,31 @@ export async function fetchVendorUnreadCount(): Promise<number | null> {
   });
 }
 
+/** Largest number of ids one request may carry. */
+const MARK_IDS_LIMIT = 50;
+
+/** One inbox shows one service, so only the listed notifications are marked. */
+async function markShownRead(
+  request: VendorNotificationsMarkRequest,
+): Promise<VendorNotificationsMarkResult> {
+  const ids = "notificationIds" in request ? request.notificationIds : [];
+  return withMappedErrors(async () => {
+    let updatedCount = 0;
+    for (let start = 0; start < ids.length; start += MARK_IDS_LIMIT) {
+      const result = await invokeCallable(CALLABLE_MARK, {
+        notificationIds: ids.slice(start, start + MARK_IDS_LIMIT),
+      });
+      updatedCount += toCount(((result ?? {}) as Record<string, unknown>).updatedCount);
+    }
+    return { updatedCount, unreadCount: 0 };
+  });
+}
+
 export async function markVendorNotificationsRead(
   request: VendorNotificationsMarkRequest,
 ): Promise<VendorNotificationsMarkResult> {
-  if (currentSection() || getNotificationsDataSource() !== "callable") {
+  if (currentSection()) return markShownRead(request);
+  if (getNotificationsDataSource() !== "callable") {
     return { updatedCount: 0, unreadCount: 0 };
   }
   return withMappedErrors(async () => {

@@ -66,6 +66,8 @@ export type VendorSessionKind =
 export type VendorSessionResolution = {
   types?: import("@/features/vendor/domain/type-session").TypeSession;
   intake?: boolean;
+  /** Single-type vendors only: whether a second service can be added. */
+  addService?: import("@/features/vendor/domain/add-service").AddServiceOffer;
   kind: VendorSessionKind;
   profile: VendorProfile | null;
   message: string;

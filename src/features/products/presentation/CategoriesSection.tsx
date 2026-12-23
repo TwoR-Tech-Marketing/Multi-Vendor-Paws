@@ -10,6 +10,7 @@ import {
 import type { ProductCategoryOption } from "@/features/products/application/products.api";
 import { CategoriesSkeleton } from "@/features/products/presentation/CategoriesSkeleton";
 import { ProductStatusBadge } from "@/features/products/presentation/ProductStatusBadge";
+import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./products.module.css";
@@ -18,6 +19,8 @@ type CategoryRow = ProductCategoryOption & { isUpdating: boolean };
 
 export function CategoriesSection() {
   const strings = useStrings();
+  // Vendors with several services see the shared list, which they cannot change.
+  const { types } = usePortalSession();
   const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export function CategoriesSection() {
                 <tr>
                   <th>{strings.products.categories.tableName}</th>
                   <th>{strings.products.categories.tableStatus}</th>
-                  <th>{strings.products.categories.tableActions}</th>
+                  {!types && <th>{strings.products.categories.tableActions}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -128,24 +131,26 @@ export function CategoriesSection() {
                         strings={strings}
                       />
                     </td>
-                    <td>
-                      <div className={styles.actions}>
-                        <button
-                          type="button"
-                          className={
-                            category.isActive ? styles.btnSecondary : styles.btnPrimary
-                          }
-                          disabled={category.isUpdating}
-                          onClick={() => void toggleCategoryStatus(category)}
-                        >
-                          {category.isUpdating
-                            ? strings.common.loading
-                            : category.isActive
-                              ? strings.products.categories.deactivate
-                              : strings.products.categories.activate}
-                        </button>
-                      </div>
-                    </td>
+                    {!types && (
+                      <td>
+                        <div className={styles.actions}>
+                          <button
+                            type="button"
+                            className={
+                              category.isActive ? styles.btnSecondary : styles.btnPrimary
+                            }
+                            disabled={category.isUpdating}
+                            onClick={() => void toggleCategoryStatus(category)}
+                          >
+                            {category.isUpdating
+                              ? strings.common.loading
+                              : category.isActive
+                                ? strings.products.categories.deactivate
+                                : strings.products.categories.activate}
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

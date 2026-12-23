@@ -1,6 +1,7 @@
 import { APP_CURRENCY } from "@/features/products/domain/currency";
 import type { VendorSettingsSnapshot } from "@/features/settings/domain/types";
 import { vendorApiGet } from "@/lib/auth-client";
+import { currentSection } from "@/features/vendor/application/section-scope";
 import { invokeCallable } from "@/lib/callable";
 import { getSettingsDataSource } from "@/lib/vendor-data-source";
 
@@ -25,7 +26,7 @@ export function mapSettingsSummary(raw: unknown): VendorSettingsSnapshot {
 }
 
 export async function fetchVendorSettingsFromApi(): Promise<VendorSettingsSnapshot> {
-  if (getSettingsDataSource() === "callable") {
+  if (currentSection() || getSettingsDataSource() === "callable") {
     const result = await invokeCallable(CALLABLE_SUMMARY, {});
     return mapSettingsSummary(result);
   }

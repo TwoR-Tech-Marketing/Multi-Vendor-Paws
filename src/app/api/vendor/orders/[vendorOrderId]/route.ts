@@ -17,6 +17,7 @@ import {
   apiGenericError,
   apiUnauthorized,
 } from "@/lib/api/response";
+import { storeRestrictedResponse } from "@/lib/api/vendor-message";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 import { Strings } from "@/constants/strings";
 import { getStrings } from "@/shared/i18n/get-strings";
@@ -87,6 +88,6 @@ export async function PATCH(request: Request, context: RouteContext) {
         : strings.orders.cancelledNotice;
       return apiError(message, 409);
     }
-    return apiGenericError();
+    return storeRestrictedResponse(apiContext.session, error) ?? apiGenericError();
   }
 }

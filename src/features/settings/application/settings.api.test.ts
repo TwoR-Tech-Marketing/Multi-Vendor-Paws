@@ -17,6 +17,7 @@ import {
   fetchVendorSettingsFromApi,
   mapSettingsSummary,
 } from "@/features/settings/application/settings.api";
+import { setSection } from "@/features/vendor/application/section-scope";
 import type { VendorSettingsSnapshot } from "@/features/settings/domain/types";
 
 const bffSnapshot: VendorSettingsSnapshot = {
@@ -70,4 +71,15 @@ describe("settings adapter", () => {
       currency: "EGP",
     });
   });
+});
+
+it("uses the shared summary for a vendor with several services", async () => {
+  setSection("clinic", 2, "owner");
+  try {
+    callableImpl.mockResolvedValue({ data: { ok: true, ...bffSnapshot } });
+    await expect(fetchVendorSettingsFromApi()).resolves.toEqual(bffSnapshot);
+    expect(vendorApiGet).not.toHaveBeenCalled();
+  } finally {
+    setSection();
+  }
 });

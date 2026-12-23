@@ -4,9 +4,11 @@ import { fetchCurrentSession } from "@/lib/auth-client";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 import { sectionScreen } from "../domain/section-route";
 import { canOpen, type TypeSession } from "../domain/type-session";
+import { AccountStatusBanner } from "./AccountStatusBanner";
 import { BusinessOverview } from "./BusinessOverview";
 import { usePortalSession } from "./PortalSessionContext";
 import { PortalContentSkeleton } from "./PortalContentSkeleton";
+import styles from "./BusinessOverview.module.css";
 
 export function SectionBoundary({
   types,
@@ -17,7 +19,7 @@ export function SectionBoundary({
   pathname: string;
   children: ReactNode;
 }) {
-  const { profile, user, intake, invalidSection, isActiveVendor } = usePortalSession();
+  const { profile, user, intake, invalidSection, isActiveVendor, refreshStoreBranding } = usePortalSession();
   const strings = useStrings();
   const screen = sectionScreen(pathname);
   const [checked, setChecked] = useState(pathname);
@@ -65,7 +67,20 @@ export function SectionBoundary({
     );
   }
   if (screen === "dashboard" || (screen === "profile" && (!isActiveVendor || types.servicingOnly))) {
-    return <BusinessOverview types={types} intake={intake} />;
+    return (
+      <div className={styles.page}>
+        {(types.accountStatus === "pending" || types.accountStatus === "rejected") && (
+          <AccountStatusBanner sessionKind={types.accountStatus} profile={profile} />
+        )}
+        <BusinessOverview
+          types={types}
+          intake={intake}
+          email={user.email}
+          onChanged={refreshStoreBranding}
+        />
+        {screen === "dashboard" && isActiveVendor && !types.servicingOnly && children}
+      </div>
+    );
   }
   return children;
 }

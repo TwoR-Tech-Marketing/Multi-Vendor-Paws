@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { intakeEnabled } from "@/features/auth/application/type-gate.server";
 import { portalSessionBodySchema } from "@/features/auth/domain/session-body";
 import { resolveVendorSessionViaCallable } from "@/features/auth/infrastructure/resolve-vendor-session.callable";
 import { isAllowedPortalSessionKind } from "@/features/auth/infrastructure/resolve-vendor-session.server";
@@ -69,6 +70,13 @@ export async function POST(request: Request) {
     const resolution = await resolveVendorSessionViaCallable(body.idToken);
 
     if (!isAllowedPortalSessionKind(resolution.kind)) {
+      // The owner confirmed an account but never sent the application.
+      if (resolution.kind === "not_vendor" && (await intakeEnabled())) {
+        return NextResponse.json(
+          { error: "unfinished", messageKey: "unfinished" },
+          { status: 403 },
+        );
+      }
       return apiForbidden();
     }
 

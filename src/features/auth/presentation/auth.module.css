@@ -80,7 +80,7 @@
 }
 
 .alertError {
-  border-color: var(--partner-orange);
+  border-color: var(--partner-orange, var(--tp-color-status-danger-fg));
 }
 
 .formStack {
@@ -379,4 +379,53 @@
 .deliveryArea {
   margin-block-start: var(--tp-space-6);
   min-inline-size: 0;
+}
+
+.verifyText {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.verifyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-3);
+}
+
+.serviceSection {
+  display: grid;
+  gap: var(--tp-space-4);
+  padding-block-start: var(--tp-space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.serviceTitle {
+  margin: 0;
+  font-size: var(--tp-font-size-16);
+  font-weight: var(--tp-font-weight-semibold);
+}
+
+.documentList {
+  margin: 0;
+  padding-inline-start: var(--tp-space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.stepList {
+  margin-block-start: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-semibold);
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
 }

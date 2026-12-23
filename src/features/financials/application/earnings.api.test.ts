@@ -13,7 +13,9 @@ vi.mock("@/lib/client-auth", () => ({ ensureClientAuth: async () => undefined })
 vi.mock("@/lib/firebase", () => ({ firebaseFunctions: {} }));
 vi.mock("@/lib/auth-client", () => ({ vendorApiGet: (path: string) => vendorApiGet(path) }));
 
+import { setSection } from "@/features/vendor/application/section-scope";
 import {
+  fetchDashboardStatsFromApi,
   fetchVendorEarningsEntries,
   fetchVendorEarningsOverview,
   isEarningsLedgerPaged,
@@ -192,5 +194,40 @@ describe("callable mappers", () => {
     expect(summary.totalSalesPiastres).toBe(0);
     expect(summary.pendingPayoutPiastres).toBe(0);
     expect(summary.updatedAt.getTime()).toBe(0);
+  });
+});
+
+describe("dashboard totals", () => {
+  afterEach(() => setSection());
+
+  it("stay on the current route for a vendor with one service", async () => {
+    const stats = { openOrders: 1, totalSales: 2, commission: 3, netEarnings: 4, currency: "EGP" };
+    vendorApiGet.mockResolvedValue(stats);
+    await expect(fetchDashboardStatsFromApi()).resolves.toEqual(stats);
+    expect(httpsCallable).not.toHaveBeenCalled();
+  });
+
+  it("come from the shared totals for a vendor with several services", async () => {
+    setSection("clinic", 2, "owner");
+    respondByName({
+      "vendor_dashboard-getMyVendorDashboardStats": {
+        ok: true,
+        stats: {
+          netEarningsPiastres: 900,
+          totalSalesPiastres: 1000,
+          totalCommissionPiastres: 100,
+          currency: "EGP",
+          openOrders: null,
+        },
+      },
+    });
+    await expect(fetchDashboardStatsFromApi()).resolves.toEqual({
+      openOrders: 0,
+      totalSales: 1000,
+      commission: 100,
+      netEarnings: 900,
+      currency: "EGP",
+    });
+    expect(vendorApiGet).not.toHaveBeenCalled();
   });
 });

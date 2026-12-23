@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
+import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import { SkeletonField, SkeletonText } from "@/components/ui/skeleton";
 import { usePreferences } from "@/shared/preferences/PreferencesContext";
 import type { VendorType } from "@/features/vendor/domain/vendor-type-config";
 import { listEvidence, uploadEvidence } from "../application/type-application";
+import styles from "./TypeEvidence.module.css";
 
 export function TypeEvidence({ type }: { type: VendorType }) {
   const {
     locale,
-    strings: { sections, errors, common },
+    strings: { sections, errors, common, accountStatus },
   } = usePreferences();
   const [docs, setDocs] = useState<Awaited<ReturnType<typeof listEvidence>>>();
   const [error, setError] = useState("");
@@ -57,41 +59,59 @@ export function TypeEvidence({ type }: { type: VendorType }) {
         <SkeletonField />
       </div>
     );
+  if (docs && !docs.length) return error ? <p role="alert">{error}</p> : null;
   return (
     <div>
-      {error && <p role="alert">{error}</p>}
-      {docs?.map((d) => (
-        <div key={d.id}>
-          <label>
-            {locale === "ar" ? d.nameAr : d.nameEn} {d.required ? "*" : ""}
-            {d.evidence?.status !== "approved" && (
-              <input
-                type="file"
-                disabled={busy}
-                accept={
-                  "image/jpeg,image/png,image/webp" +
-                  (d.id === "profile_photo" ? "" : ",application/pdf")
-                }
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void upload(d.id, file);
-                }}
-              />
-            )}
-          </label>
-          <span role="status">
-            {done.includes(d.id)
-              ? sections.uploaded
-              : d.evidence?.status === "approved"
-                ? sections.approved
-                : d.evidence?.status === "rejected"
-                  ? d.evidence.reason || sections.rejected
-                  : d.evidence
-                    ? sections.pending
-                    : null}
-          </span>
-        </div>
-      ))}
+      <h4 className={styles.title}>{sections.documents}</h4>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      <ul className={styles.list}>
+        {docs?.map((d) => {
+          const status = done.includes(d.id) ? "uploaded" : d.evidence?.status;
+          const badge =
+            status === "uploaded"
+              ? { tone: "info" as const, label: sections.uploaded }
+              : status === "approved"
+                ? { tone: "success" as const, label: sections.approved }
+                : status === "rejected"
+                  ? { tone: "danger" as const, label: accountStatus.documentRejected }
+                  : status
+                    ? { tone: "warning" as const, label: sections.pending }
+                    : null;
+          const name = locale === "ar" ? d.nameAr : d.nameEn;
+          return (
+            <li key={d.id} className={styles.row}>
+              <div className={styles.name}>
+                <span>
+                  {name} {d.required ? "*" : ""}
+                </span>
+                {badge && <StatusBadge tone={badge.tone} label={badge.label} status={status} />}
+              </div>
+              {status === "rejected" && d.evidence?.reason && (
+                <p className={styles.reason}>{d.evidence.reason}</p>
+              )}
+              {status !== "approved" && (
+                <input
+                  type="file"
+                  aria-label={sections.upload + ": " + name}
+                  disabled={busy}
+                  accept={
+                    "image/jpeg,image/png,image/webp" +
+                    (d.id === "profile_photo" ? "" : ",application/pdf")
+                  }
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void upload(d.id, file);
+                  }}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

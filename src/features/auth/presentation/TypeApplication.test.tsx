@@ -9,7 +9,8 @@ import { getPortalSidebarNavItems } from "@/features/vendor/presentation/portal-
 import { BusinessOverview } from "@/features/vendor/presentation/BusinessOverview";
 import { typeOptionsSchema } from "../domain/type-application";
 import { applyForTypes } from "../application/type-application";
-import { TypeApplication, AddType } from "./TypeApplication";
+import { AddType } from "./AddType";
+import { TypeApplication } from "./TypeApplication";
 import { RegisterClient } from "./RegisterClient";
 import { VerifiedRegistration } from "./VerifiedRegistration";
 
@@ -25,6 +26,8 @@ vi.mock("../application/vendor-signup", () => ({
   loadSignupGovernorates: async () => [],
 }));
 vi.mock("../application/type-application", () => ({
+  uploadSignupLogo: vi.fn(),
+  unfinishedOwner: async () => null,
   readOptions: async (existing: boolean) => {
     if (!existing) throw new Error();
     return options;
@@ -113,7 +116,7 @@ it.each(["doctor", "other"])(
   "submits one addition or reapplication with revision for %s",
   async (type) => {
     await act(async () => root.render(<AddType session={session} />));
-    await click("summary");
+    await click("button");
     expect(document.querySelector("[value=clinic]")).toBeNull();
     await click("[value=" + type + "]");
     input('[name="' + type + '.storeName"]').value = "Business";

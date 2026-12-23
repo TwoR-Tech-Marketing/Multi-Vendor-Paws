@@ -7,6 +7,7 @@ import { HotelOverview } from "@/features/hotel/presentation/HotelOverview";
 import { ProviderDashboardSection } from "@/features/provider-dashboard/presentation/ProviderDashboardSection";
 import { MissingCoverageBanner } from "@/features/coverage/presentation/MissingCoverageBanner";
 import { fetchDashboardStatsFromApi } from "@/features/financials/application/earnings.api";
+import { AddServiceCard } from "@/features/vendor/presentation/AddServiceCard";
 import { DashboardSkeleton } from "@/features/vendor/presentation/DashboardSkeleton";
 import { DashboardStats } from "@/features/vendor/presentation/DashboardStatsGrid";
 import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
@@ -62,6 +63,7 @@ export function DashboardSection() {
         totalSales={totalSales}
         locale={locale}
       />
+      <AddServiceCard />
       {isScreenVisible(profile.vendorType, "stays") ? <HotelOverview /> :
         isScreenVisible(profile.vendorType, "reviews") ? <ProviderDashboardSection vendorType={profile.vendorType} /> : null}
     </section>

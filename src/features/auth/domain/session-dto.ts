@@ -17,6 +17,8 @@ export type PortalUserDto = {
 export type VendorSessionDto = {
   types?: import("@/features/vendor/domain/type-session").TypeSession;
   intake?: boolean;
+  /** Single-type vendors only: whether a second service can be added. */
+  addService?: import("@/features/vendor/domain/add-service").AddServiceOffer;
   user: PortalUserDto;
   sessionKind: VendorSessionKind;
   profile: VendorProfile;

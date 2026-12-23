@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
 import { LogoutConfirmDialog } from "@/components/ui/LogoutConfirmDialog";
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
 import {
   archiveVendorProductFromApi,
   fetchProductCategoriesFromApi,
@@ -114,8 +115,9 @@ export function ProductsSection() {
       setSuccess(strings.products.deleteSuccess);
       setDeleteTarget(null);
       await loadProducts();
-    } catch {
-      setError(strings.products.deleteError);
+    } catch (failure) {
+      const key = vendorMessageKey(failure);
+      setError(key ? strings.vendorTypes.errors[key] : strings.products.deleteError);
     } finally {
       setIsDeleting(false);
     }

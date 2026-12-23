@@ -67,6 +67,8 @@ function submitErrorMessage(
       return strings.profile.pendingChangeExists;
     case "not_allowed":
       return lockMessage(profile.status === "suspended" ? "suspended" : "notApproved", strings);
+    case "account_changed":
+      return strings.errors.accountChanged;
     case "logo_too_large":
       return strings.profile.errors.logoTooLarge;
     case "photo_too_large":

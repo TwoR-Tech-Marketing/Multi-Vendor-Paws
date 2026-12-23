@@ -21,7 +21,8 @@ export function formatDealTerms(deal: DealTerms, strings: AppStrings, locale: Ap
 export function branchesErrorMessage(error: unknown, strings: AppStrings, hotel = false): string {
   const key = mapBranchesError(error);
   if (hotel && key === "limit") return strings.hotel.locationLimit;
-  return key === "generic" ? strings.errors.generic : strings.errors.branches[key];
+  if (key === "generic" || key === "accountChanged") return strings.errors[key];
+  return strings.errors.branches[key];
 }
 
 /** Availability is linked from active branches of types that have it. */

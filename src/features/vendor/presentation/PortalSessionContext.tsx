@@ -12,7 +12,8 @@ import {
 import { useRouter } from "next/navigation";
 
 import { setSection } from "../application/section-scope";
-import { defaultSection } from "../domain/type-session";
+import { chooseSection } from "../domain/section-route";
+import { readLastSection, rememberSection } from "../application/last-section";
 import { isKnownVendorType } from "../domain/vendor-type-config";
 import { Routes } from "@/constants/routes";
 import type { PortalUserDto, VendorSessionDto } from "@/features/auth/domain/session-dto";
@@ -32,10 +33,12 @@ import { mapSessionPreferences } from "@/shared/preferences/domain/session-prefe
 import type { PreferencesScope } from "@/shared/preferences/domain/types";
 import { readCachedPreferences } from "@/shared/preferences/preferences-cache";
 
-type PortalSessionContextValue = {
+export type PortalSessionContextValue = {
   types?: VendorSessionDto["types"];
   intake?: boolean;
   invalidSection?: boolean;
+  /** Set only for a single-type vendor who may add a second service. */
+  addService?: VendorSessionDto["addService"];
   user: PortalUserDto;
   profile: VendorProfile;
   sessionKind: VendorSessionKind;
@@ -65,6 +68,17 @@ export function usePortalSession(): PortalSessionContextValue {
   return value;
 }
 
+/** Replaces the session for one part of the page, such as setting up a new service. */
+export function PortalSessionOverride({
+  value,
+  children,
+}: {
+  value: PortalSessionContextValue;
+  children: ReactNode;
+}) {
+  return <PortalSessionContext.Provider value={value}>{children}</PortalSessionContext.Provider>;
+}
+
 type PortalSessionProviderProps = {
   children: ReactNode;
 };
@@ -72,7 +86,8 @@ type PortalSessionProviderProps = {
 function mapSessionDto(dto: VendorSessionDto): PortalSessionContextValue {
   const types = dto.types;
   const requested = types ? new URLSearchParams(window.location.search).get("serviceType") : null;
-  const selected = types && (requested ?? defaultSection(types));
+  const selected =
+    types && chooseSection(types, window.location.pathname, requested, readLastSection(dto.user.uid));
   const type = isKnownVendorType(selected) && types?.typeStatus[selected] ? selected : undefined;
   const row = type && types?.typeStatus[type];
   const kind =
@@ -81,6 +96,7 @@ function mapSessionDto(dto: VendorSessionDto): PortalSessionContextValue {
     types,
     intake: dto.intake,
     invalidSection: !!types && !type,
+    ...(!types && dto.addService ? { addService: dto.addService } : {}),
     user: dto.user,
     profile: type ? { ...dto.profile, vendorType: type } : dto.profile,
     sessionKind: kind,
@@ -88,7 +104,7 @@ function mapSessionDto(dto: VendorSessionDto): PortalSessionContextValue {
     isTestAccount: dto.profile.isTest === true,
     isLoggingOut: false,
     storeBranding: dto.storeBranding,
-    preferencesScope: dto.types ? "local" : mapSessionPreferences(dto).preferencesScope,
+    preferencesScope: mapSessionPreferences(dto).preferencesScope,
     preferencesSet: mapSessionPreferences(dto).preferencesSet,
     refreshStoreBranding: async () => {},
     signOut: async () => {},
@@ -134,16 +150,11 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
     const next = mapSessionDto(dto);
     // Session-load rule: keep device, apply account, or save device values once.
     const sessionPreferences = mapSessionPreferences(dto);
-    void syncSessionPreferences(
-      dto.types && !sessionPreferences.preferencesSet
-        ? { ...sessionPreferences, preferencesScope: "local" }
-        : sessionPreferences,
-      {
-        applyAccount: applyAccountPreferences,
-        readDevice: () => readCachedPreferences(),
-        save: saveVendorPreferences,
-      },
-    ).then((stored) => {
+    void syncSessionPreferences(sessionPreferences, {
+      applyAccount: applyAccountPreferences,
+      readDevice: () => readCachedPreferences(),
+      save: saveVendorPreferences,
+    }).then((stored) => {
       if (stored && !sessionPreferences.preferencesSet) {
         setSession((current) => (current ? { ...current, preferencesSet: true } : current));
       }
@@ -166,6 +177,9 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
           next.types?.typeRevision,
           next.types ? next.user.uid : undefined,
         );
+        if (next.types && next.isActiveVendor) {
+          rememberSection(next.user.uid, next.profile.vendorType);
+        }
         setSession(next);
       }
       setIsBootstrapping(false);
@@ -188,6 +202,7 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
       current
         ? {
             ...current,
+            addService: dto.addService,
             storeBranding: dto.storeBranding,
             profile: dto.profile,
             sessionKind: dto.sessionKind,
@@ -199,6 +214,29 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
         : current,
     );
   }, [session?.types]);
+
+  // An application can be decided while the portal is open. Coming back to the
+  // page shows the answer, and an approval opens the portal with both services.
+  const offered = !!session?.addService;
+  useEffect(() => {
+    if (!offered) return;
+    async function recheck() {
+      const dto = await fetchCurrentSession().catch(() => null);
+      if (!dto) return;
+      if (dto.types) {
+        window.location.reload();
+        return;
+      }
+      setSession((current) =>
+        current && JSON.stringify(current.addService) !== JSON.stringify(dto.addService)
+          ? { ...current, addService: dto.addService }
+          : current,
+      );
+    }
+    const onFocus = () => void recheck();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [offered]);
 
   const isDoctor = session?.types
     ? !!session.types.typeStatus.doctor

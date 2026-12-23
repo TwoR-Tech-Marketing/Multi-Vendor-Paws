@@ -23,6 +23,7 @@ import {
 } from "@/features/orders/lib/orderListFilters";
 import { toVendorOrderStatusHistory } from "@/features/orders/infrastructure/vendor-order-history.mapper";
 import { syncVendorOrdersForVendor } from "@/features/orders/infrastructure/orders-split.admin.service";
+import { assertStoreOpen } from "@/features/vendor/infrastructure/store-access.admin";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 
 const VENDOR_ORDERS_COLLECTION = "vendorOrders";
@@ -219,6 +220,7 @@ export async function updateVendorOrderStatus(
 
     const current = toVendorOrder(snap);
     if (current.vendorId !== vendorId) return null;
+    await assertStoreOpen(tx, vendorId);
 
     assertOrderNotCancelled(current);
 

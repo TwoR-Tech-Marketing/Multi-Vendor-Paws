@@ -13,6 +13,7 @@ import { invokeCallable } from "@/lib/callable";
 import { getEarningsDataSource } from "@/lib/vendor-data-source";
 
 const CALLABLE_SUMMARY = "vendor_earnings-getMyVendorEarningsSummary";
+const CALLABLE_STATS = "vendor_dashboard-getMyVendorDashboardStats";
 const CALLABLE_ENTRIES = "vendor_earnings-listMyVendorEarningsEntries";
 export const EARNINGS_PAGE_SIZE = 20;
 
@@ -184,5 +185,16 @@ export async function fetchVendorEarningsOverview(
 }
 
 export async function fetchDashboardStatsFromApi(): Promise<DashboardStatsResponse> {
+  if (currentSection()) {
+    const result = await invokeCallable<{ stats?: Record<string, unknown> }>(CALLABLE_STATS, {});
+    const stats = result?.stats ?? {};
+    return {
+      openOrders: toInt(stats.openOrders),
+      totalSales: toInt(stats.totalSalesPiastres),
+      commission: toInt(stats.totalCommissionPiastres),
+      netEarnings: toInt(stats.netEarningsPiastres),
+      currency: "EGP",
+    };
+  }
   return vendorApiGet<DashboardStatsResponse>("/api/vendor/dashboard");
 }

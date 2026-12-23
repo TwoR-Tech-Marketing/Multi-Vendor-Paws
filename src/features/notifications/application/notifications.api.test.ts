@@ -23,6 +23,7 @@ import {
   markVendorNotificationsRead,
   NotificationsApiError,
 } from "@/features/notifications/application/notifications.api";
+import { setSection } from "@/features/vendor/application/section-scope";
 import { ApiClientError } from "@/lib/auth-client";
 
 const callableItem = {
@@ -135,5 +136,33 @@ describe("mapVendorNotification", () => {
   it("drops unknown link targets and rows without an id", () => {
     expect(mapVendorNotification({ ...callableItem, link: { target: "nowhere" } })?.link).toBeNull();
     expect(mapVendorNotification({ type: "order_new" })).toBeNull();
+  });
+});
+
+describe("inbox of a vendor with several services", () => {
+  beforeEach(() => setSection("clinic", 5, "owner"));
+  afterEach(() => setSection());
+
+  it("marks only the listed notifications, in requests the server accepts", async () => {
+    callableImpl.mockResolvedValue({ data: { ok: true, updatedCount: 50, unreadCount: 99 } });
+    const notificationIds = Array.from({ length: 60 }, (_, index) => "n" + index);
+    await expect(markVendorNotificationsRead({ notificationIds })).resolves.toEqual({
+      updatedCount: 100,
+      unreadCount: 0,
+    });
+    expect(callableImpl.mock.calls.map(([input]) => input.notificationIds.length)).toEqual([50, 10]);
+  });
+
+  it("never marks another service when asked for everything", async () => {
+    await expect(markVendorNotificationsRead({ all: true })).resolves.toMatchObject({
+      updatedCount: 0,
+    });
+    expect(callableImpl).not.toHaveBeenCalled();
+  });
+
+  it("counts the unread notifications of the open service", async () => {
+    vendorApiGet.mockResolvedValue({ items: [], nextCursor: null, unreadCount: 4 });
+    await expect(fetchVendorUnreadCount()).resolves.toBe(4);
+    expect(vendorApiGet.mock.calls[0][0]).toContain("serviceType=clinic");
   });
 });

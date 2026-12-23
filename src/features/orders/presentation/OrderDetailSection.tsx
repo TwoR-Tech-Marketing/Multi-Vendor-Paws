@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
 import {
   fetchVendorOrderFromApi,
   recoverOrderCancellation,
@@ -129,7 +130,9 @@ export function OrderDetailSection({ vendorOrderId }: OrderDetailSectionProps) {
       if (cancelled) {
         setOrder(cancelled);
       } else {
-        setError(err instanceof ApiClientError ? err.message : strings.orders.updateError);
+        const key = vendorMessageKey(err);
+        setError(key ? strings.vendorTypes.errors[key]
+          : err instanceof ApiClientError ? err.message : strings.orders.updateError);
         if (err instanceof ApiClientError && err.status === 409) await loadOrder();
       }
     } finally {

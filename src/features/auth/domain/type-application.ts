@@ -114,6 +114,7 @@ export function profileSchema(type: VendorType, options: TypeOptions) {
         .min(1)
         .max(type === "doctor" ? 500 : 1000),
       providerProfile: providerProfileSchema(type, "signup"),
+      logoUrl: z.url().optional(),
       ...(type === "store" ? { deliveryCoverage: coverage } : {}),
       ...(type === "other"
         ? {
@@ -139,6 +140,7 @@ export function applicationPayload(
   location: unknown,
   deliveryCoverage: unknown,
   session?: TypeSession,
+  logos: Partial<Record<VendorType, string>> = {},
 ) {
   const selected = form.getAll("type").map((t) => typeKey.parse(t));
   const vendorTypes = VENDOR_TYPES.filter((t) => selected.includes(t));
@@ -163,6 +165,7 @@ export function applicationPayload(
           }
         : {}),
       ...(t === "store" ? { deliveryCoverage } : {}),
+      ...(logos[t] ? { logoUrl: logos[t] } : {}),
     });
   }
   if (session) {

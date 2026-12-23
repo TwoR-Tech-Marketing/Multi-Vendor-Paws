@@ -4,7 +4,7 @@ import { authorizeSection, sectionRequest } from "./section-request";
 import { canOpen, readTypeSession, typeSessionSchema } from "./type-session";
 import { VENDOR_TYPES } from "./vendor-type-config";
 import { sectionScreen } from "./section-route";
-import { sectionPayload, setSection } from "../application/section-scope";
+import { currentSection, sectionPayload, setPreparing, setSection } from "../application/section-scope";
 import { sectionEntries, sectionSummary } from "@/features/financials/domain/section-earnings";
 
 const row = {
@@ -38,6 +38,8 @@ it.each([
   ["clinic", path.stayCalendar("b"), false],
   ["hotel", path.stayDetail("s"), true],
   ["walker", path.branches, true],
+  ["walker", path.branchAvailability("b"), true],
+  ["other", path.branchAvailability("b"), false],
   ["walker", path.appointments, false],
   ["other", path.reviews, false],
   ["doctor", path.telehealthChat("a"), true],
@@ -91,6 +93,29 @@ it("keeps legacy payloads intact and isolates the selected service", () => {
   expect(sectionPayload(method, input)).toMatchObject({ serviceType: "clinic" });
   setSection();
   expect(sectionPayload(method, input)).toBe(input);
+});
+it("scopes only branches and hours to a service that is being set up", () => {
+  const input = { branchId: "b" };
+  setPreparing("clinic");
+  try {
+    for (const name of ["vendor_branches-listVendorBranches", "vendor_availability-getAvailability"]) {
+      expect(sectionPayload(name, input)).toEqual({ ...input, schemaVersion: 2, serviceType: "clinic" });
+    }
+    for (const name of ["vendor_coupons-listCoupons", "vendor_earnings-list", "vendor_products-list"]) {
+      expect(sectionPayload(name, input)).toBe(input);
+    }
+    expect(currentSection()).toBeUndefined();
+  } finally {
+    setPreparing();
+  }
+  expect(sectionPayload("vendor_branches-listVendorBranches", input)).toBe(input);
+});
+it("scopes the delivery area to the store of a vendor with several services", () => {
+  const name = "vendors-getVendorDeliveryCoverage";
+  expect(sectionPayload(name, {})).toEqual({});
+  setSection("store", 4);
+  expect(sectionPayload(name, {})).toEqual({ schemaVersion: 2, serviceType: "store" });
+  expect(sectionPayload("vendors-listSignupOptions", { schemaVersion: 2 })).toEqual({ schemaVersion: 2 });
 });
 it("applies a combined payout once, retains account totals and rejects imbalance", () => {
   const payout = { type: "payout", netPiastres: -800, allocations: { clinic: 300, hotel: 500 } };

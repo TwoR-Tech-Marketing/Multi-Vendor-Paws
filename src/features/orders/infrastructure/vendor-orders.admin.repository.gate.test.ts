@@ -160,6 +160,36 @@ describe("order status restrictions", () => {
     seed(cancellation);
   });
 
+  it.each([
+    ["en", "suspended", 409],
+    ["ar", "pending", 409],
+    ["en", "approved", 200],
+  ])("answers in %s when the store of a vendor with several services is %s", async (language, status, code) => {
+    seed({ status: "pending" });
+    store.language = language;
+    store.docs.set("vendors/vendor_a", {
+      storeName: "A",
+      status: "active",
+      multiTypeEnabled: true,
+      typeStatus: { clinic: { status: "approved" }, store: { status } },
+    });
+    const response = await PATCH(
+      new Request(url, { method: "PATCH", body: JSON.stringify({ status: "confirmed" }) }),
+      context,
+    );
+    expect(response.status).toBe(code);
+    expect(store.docs.get(VENDOR_ORDER)?.status).toBe(code === 200 ? "confirmed" : "pending");
+    if (code === 409) {
+      const { vendorTypes } = (await import("@/shared/i18n/get-strings")).getStrings(
+        language as "en" | "ar",
+      );
+      expect(await response.json()).toMatchObject({
+        messageKey: "type_restricted",
+        error: vendorTypes.errors.type_restricted,
+      });
+    }
+  });
+
   it.each(VENDOR_ORDER_STATUS_VALUES)("checks delivered to %s", (status) => {
     expect(isValidStatusTransition("delivered", status)).toBe(status === "cancelled");
   });

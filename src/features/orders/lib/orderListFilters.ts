@@ -89,7 +89,8 @@ function buildOrderSearchHaystack(order: VendorOrder): string[] {
       event.note ?? "",
     ]),
   ]
-    .map((part) => part.trim().toLowerCase())
+    // Orders read through the shared functions can leave optional texts out.
+    .map((part) => (part ?? "").trim().toLowerCase())
     .filter(Boolean);
 }
 

@@ -3,11 +3,15 @@ import { signOutVendor } from "@/lib/auth";
 import { sendApplication } from "../infrastructure/type-application";
 export {
   verifyOwner,
-  verifiedToken,
+  sendOwnerVerification,
+  ownerIsVerified,
+  unfinishedOwner,
   readOptions,
   listEvidence,
   uploadEvidence,
 } from "../infrastructure/type-application";
+
+export { uploadSignupLogo } from "../infrastructure/vendor-signup.service";
 
 export async function applyForTypes(payload: object, retry: boolean) {
   const token = await sendApplication(payload, retry);

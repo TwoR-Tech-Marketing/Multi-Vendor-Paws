@@ -15,6 +15,7 @@ import {
   apiGenericError,
   apiUnauthorized,
 } from "@/lib/api/response";
+import { storeRestrictedResponse } from "@/lib/api/vendor-message";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 import { Strings } from "@/constants/strings";
 
@@ -91,8 +92,8 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     return NextResponse.json({ product: serializeProduct(product) });
-  } catch {
-    return apiGenericError();
+  } catch (error) {
+    return storeRestrictedResponse(apiContext.session, error) ?? apiGenericError();
   }
 }
 
@@ -123,7 +124,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     return NextResponse.json({ success: true as const });
-  } catch {
-    return apiGenericError();
+  } catch (error) {
+    return storeRestrictedResponse(apiContext.session, error) ?? apiGenericError();
   }
 }

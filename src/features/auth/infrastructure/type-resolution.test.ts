@@ -64,3 +64,68 @@ it.each([
   reply({ ...typed, ...patch });
   await expect(resolveVendorSessionViaCallable("token")).rejects.toThrow("UNSUPPORTED_ACCOUNT");
 });
+
+const offer = {
+  available: true,
+  reason: null,
+  accountStatus: "active",
+  primaryType: "store",
+  typeRevision: 0,
+  typeStatus: {
+    store: {
+      status: "approved",
+      effective: "approved",
+      reason: null,
+      expiresAt: null,
+      ready: true,
+      actions: ["setup", "history", "operate"],
+    },
+  },
+};
+const single = { kind: "active", profile: { vendorType: "store" } };
+it("passes the offer of a second service on without opening the typed portal", async () => {
+  vi.stubEnv("MULTI_TYPE_VENDORS_ENABLED", "true");
+  reply({ ...single, addService: offer });
+  const session = await resolveVendorSessionViaCallable("token");
+  expect(session.addService).toEqual(offer);
+  expect(session.types).toBeUndefined();
+  expect(session.profile?.vendorType).toBe("store");
+});
+it("ignores the offer while the switch is off", async () => {
+  reply(single);
+  const today = await resolveVendorSessionViaCallable("token");
+  reply({ ...single, addService: offer });
+  expect(await resolveVendorSessionViaCallable("token")).toEqual(today);
+  expect(payload(1)).toEqual({});
+});
+it.each([{ ...offer, typeRevision: "0" }, { ...offer, primaryType: "clinic" }, "open", null])(
+  "signs the vendor in as before when the offer is not usable %#",
+  async (addService) => {
+    vi.stubEnv("MULTI_TYPE_VENDORS_ENABLED", "true");
+    reply({ ...single, addService });
+    const session = await resolveVendorSessionViaCallable("token");
+    expect(session).not.toHaveProperty("addService");
+    expect(session.kind).toBe("active");
+  },
+);
+it("never offers a second service to an account that already has several", async () => {
+  vi.stubEnv("MULTI_TYPE_VENDORS_ENABLED", "true");
+  reply({ ...typed, addService: offer });
+  const session = await resolveVendorSessionViaCallable("token");
+  expect(session.types?.primaryType).toBe("doctor");
+  expect(session).not.toHaveProperty("addService");
+});
+it.each(["pending", "rejected"])(
+  "keeps an applicant from the earlier form on the %s page after the switch",
+  async (kind) => {
+    vi.stubEnv("MULTI_TYPE_VENDORS_ENABLED", "true");
+    reply({ kind, profile: { vendorType: "clinic", rejectionReason: "Licence is missing" } });
+    const session = await resolveVendorSessionViaCallable("token");
+    expect(session.kind).toBe(kind);
+    expect(session.types).toBeUndefined();
+    expect(session.profile).toMatchObject({
+      vendorType: "clinic",
+      rejectionReason: "Licence is missing",
+    });
+  },
+);

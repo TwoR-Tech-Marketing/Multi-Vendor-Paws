@@ -1,4 +1,5 @@
 import "server-only";
+import { readAddService } from "@/features/vendor/domain/add-service";
 import { readTypeSession } from "@/features/vendor/domain/type-session";
 import { isKnownVendorType } from "@/features/vendor/domain/vendor-type-config";
 import { portalTypesEnabled } from "./type-gate.server";
@@ -21,6 +22,7 @@ type CallableSessionResponse = {
     preferences?: unknown;
     preferencesScope?: unknown;
     preferencesSet?: unknown;
+    addService?: unknown;
   };
   error?: { message?: string; status?: string };
 };
@@ -77,8 +79,13 @@ export async function resolveVendorSessionViaCallable(
   ) {
     throw new Error("UNSUPPORTED_ACCOUNT");
   }
+  const addService =
+    !types && portalTypesEnabled()
+      ? readAddService(body.result.addService, kind, profile?.vendorType)
+      : undefined;
   return {
     ...(types ? { types } : {}),
+    ...(addService ? { addService } : {}),
     kind,
     profile: mapProfile(body.result.profile),
     message: "",

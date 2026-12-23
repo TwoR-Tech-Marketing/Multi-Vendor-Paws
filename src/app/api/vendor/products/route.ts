@@ -14,6 +14,7 @@ import {
   apiGenericError,
   apiUnauthorized,
 } from "@/lib/api/response";
+import { storeRestrictedResponse } from "@/lib/api/vendor-message";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 
 const productStatusSchema = z.enum([
@@ -116,7 +117,7 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json({ product: serializeProduct(product) }, { status: 201 });
-  } catch {
-    return apiGenericError();
+  } catch (error) {
+    return storeRestrictedResponse(context.session, error) ?? apiGenericError();
   }
 }

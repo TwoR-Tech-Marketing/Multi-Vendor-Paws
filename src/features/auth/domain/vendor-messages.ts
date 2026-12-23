@@ -15,6 +15,7 @@ const keys = [
   "signup_missing_email",
   "signup_missing_address",
   "products_not_available_for_type",
+  "type_restricted",
 ] as const;
 
 export function vendorMessageKey(error: unknown) {
