@@ -3,6 +3,8 @@
 import { PendingBranchesHint } from "@/features/branches/presentation/PendingBranchesHint";
 import { selectNumber } from "./selectNumber";
 import { SetupProgress } from "./SetupProgress";
+import { UnreadCount, useUnreadCount } from "./NotificationBellButton";
+import { canOpen } from "../domain/type-session";
 import { SectionBoundary } from "./SectionBoundary";
 import { usePortalSession } from "./PortalSessionContext";
 import { usePathname } from "next/navigation";
@@ -28,6 +30,7 @@ export function PortalShell({ children }: PortalShellProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const { profile, types } = usePortalSession();
+  const unread = useUnreadCount(!types || canOpen(types, profile.vendorType, "notifications"));
   const pageMeta = resolvePortalPageMeta(pathname, strings, profile.vendorType);
 
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
@@ -56,25 +59,27 @@ export function PortalShell({ children }: PortalShellProps) {
         aria-hidden="true"
       />
 
-      <SetupProgress>
-        <PortalHeaderActionsProvider>
-          <PortalSidebar isOpen={isDrawerOpen} onClose={closeDrawer} />
+      <UnreadCount.Provider value={unread}>
+        <SetupProgress>
+          <PortalHeaderActionsProvider>
+            <PortalSidebar isOpen={isDrawerOpen} onClose={closeDrawer} />
 
-          <div className={styles.main}>
-            <PortalTopbar
-              title={pageMeta.title}
-              subtitle={pageMeta.subtitle}
-              showBack={canGoBack}
-              onMenuOpen={openDrawer}
-              isMenuOpen={isDrawerOpen}
-            />
-            <main id="portal-main" className={styles.content} tabIndex={-1}>
-              {types && <PendingBranchesHint />}
-              {types ? <SectionBoundary types={types} pathname={pathname}>{children}</SectionBoundary> : children}
-            </main>
-          </div>
-        </PortalHeaderActionsProvider>
-      </SetupProgress>
+            <div className={styles.main}>
+              <PortalTopbar
+                title={pageMeta.title}
+                subtitle={pageMeta.subtitle}
+                showBack={canGoBack}
+                onMenuOpen={openDrawer}
+                isMenuOpen={isDrawerOpen}
+              />
+              <main id="portal-main" className={styles.content} tabIndex={-1}>
+                {types && <PendingBranchesHint />}
+                {types ? <SectionBoundary types={types} pathname={pathname}>{children}</SectionBoundary> : children}
+              </main>
+            </div>
+          </PortalHeaderActionsProvider>
+        </SetupProgress>
+      </UnreadCount.Provider>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 import { ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
 import { Routes } from "@/constants/routes";
@@ -20,10 +20,11 @@ import styles from "./portal.module.css";
  * Unread count for the bell; null on the BFF source (no badge, same as before the inbox).
  * Refreshes on mount, when the inbox changes read state, and on window focus.
  */
-function useUnreadCount(): number | null {
+export function useUnreadCount(enabled: boolean): number | null {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     const refresh = () => {
       fetchVendorUnreadCount()
@@ -43,16 +44,18 @@ function useUnreadCount(): number | null {
       window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [enabled]);
 
-  return count;
+  return enabled ? count : null;
 }
+
+export const UnreadCount = createContext<number | null>(null);
 
 export function NotificationBellButton() {
   const strings = useStrings();
   const pathname = usePathname();
   const isNotificationsActive = pathname.startsWith(Routes.vendor.notifications);
-  const badge = formatUnreadBadge(useUnreadCount() ?? 0);
+  const badge = formatUnreadBadge(useContext(UnreadCount) ?? 0);
   const ariaLabel = badge
     ? strings.notifications.openWithUnread.replace("{count}", badge)
     : strings.notifications.open;

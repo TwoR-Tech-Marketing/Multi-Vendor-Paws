@@ -2,13 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--tp-space-4);
-}
-
-.settingsGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--tp-space-4);
-  align-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .panelTitle {
@@ -202,7 +197,9 @@
 
 .segmentedControl {
   display: inline-flex;
-  padding: 4px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: var(--tp-space-1);
   border-radius: var(--tp-radius-control);
   background: var(--tp-color-surface-sunken);
   border: 1px solid var(--tp-color-border-default);
@@ -265,10 +262,6 @@
 }
 
 @media (max-width: 767px) {
-  .settingsGrid {
-    grid-template-columns: 1fr;
-  }
-
   .shortcutsGrid {
     grid-template-columns: 1fr;
   }
@@ -388,7 +381,7 @@ a.snapshotCard:focus-visible,
     box-shadow: inset 0 0 0 1px var(--tp-color-border-default);
   }
 
-  .shortcutCard:hover {
+  a.shortcutCard:hover {
     border-color: var(--tp-color-line);
     color: var(--tp-color-link);
     box-shadow: inset 0 0 0 1px var(--tp-color-border-default);
@@ -406,4 +399,54 @@ a.snapshotCard:focus-visible,
   .themeOption:hover {
     border-color: var(--tp-color-border-strong);
   }
+}
+
+.profileRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-3);
+  padding-block: var(--tp-space-3);
+  color: var(--tp-color-text-primary);
+  text-decoration: none;
+}
+
+.profileRow + .profileRow {
+  border-block-start: 1px solid var(--tp-color-border-default);
+}
+
+.logo {
+  width: var(--tp-space-12);
+  height: var(--tp-space-12);
+  border-radius: var(--tp-radius-control);
+  object-fit: cover;
+}
+
+.details {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--tp-space-1);
+  font-size: var(--tp-font-size-14);
+}
+
+.details bdi {
+  justify-self: start;
+}
+
+.description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.shortcutCard[aria-disabled] {
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  color: var(--tp-color-text-secondary);
+}
+
+.shortcutCard small {
+  font-size: var(--tp-font-size-13);
+  font-weight: var(--tp-font-weight-medium);
 }

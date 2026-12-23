@@ -3,7 +3,8 @@ import { Routes } from "@/constants/routes";
 import { fetchCurrentSession } from "@/lib/auth-client";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 import { sectionScreen } from "../domain/section-route";
-import { canOpen, type TypeSession } from "../domain/type-session";
+import { canOpenPage } from "./can-open-page";
+import { type TypeSession } from "../domain/type-session";
 import { AccountStatusBanner } from "./AccountStatusBanner";
 import { BusinessOverview } from "./BusinessOverview";
 import { usePortalSession } from "./PortalSessionContext";
@@ -56,7 +57,7 @@ export function SectionBoundary({
   }, [pathname, checked, types, user.uid, intake]);
   if (failed) return <p role="alert">{strings.errors.generic}</p>;
   if (checked !== pathname) return <PortalContentSkeleton />;
-  if (invalidSection || !screen || !canOpen(types, profile.vendorType, screen)) {
+  if (invalidSection || !screen || !canOpenPage(types, profile.vendorType, pathname)) {
     return (
       <div role="alert">
         {strings.errors.forbidden}

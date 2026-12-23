@@ -1,3 +1,4 @@
+import { PreferencesProvider } from "@/shared/preferences/PreferencesContext";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -93,7 +94,7 @@ describe("SettingsAppearancePanel", () => {
 
 describe("SettingsSkeleton", () => {
   it("has a shimmer placeholder for the appearance section", () => {
-    const html = renderToStaticMarkup(<SettingsSkeleton />);
+    const html = renderToStaticMarkup(<PreferencesProvider><SettingsSkeleton /></PreferencesProvider>);
     expect(html).toContain('role="status"');
     expect(html).toContain('data-skeleton="appearance"');
   });

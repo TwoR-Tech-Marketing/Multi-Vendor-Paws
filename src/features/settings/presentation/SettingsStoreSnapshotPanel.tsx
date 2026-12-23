@@ -2,7 +2,9 @@ import Link from "next/link";
 
 import { Routes } from "@/constants/routes";
 import { formatEgp } from "@/features/products/domain/currency";
-import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
+import { sectionHref } from "@/features/vendor/domain/section-route";
+import { canOpen, type TypeSession } from "@/features/vendor/domain/type-session";
+import { isKnownVendorType, isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
 import type { AppStrings } from "@/shared/i18n/types";
 import type { AppLocale } from "@/shared/preferences/domain/types";
 
@@ -17,6 +19,7 @@ type SettingsStoreSnapshotPanelProps = {
   isActiveVendor: boolean;
   /** Store when omitted. Providers have no products or orders cards. */
   vendorType?: string;
+  types?: TypeSession;
   /** Portal language for money formatting. Defaults to English. */
   locale?: AppLocale;
 };
@@ -28,9 +31,18 @@ export function SettingsStoreSnapshotPanel({
   netEarningsPiastres,
   isActiveVendor,
   vendorType,
+  types,
   locale = "en",
 }: SettingsStoreSnapshotPanelProps) {
   const t = strings.settings;
+  const href = (screen: "products" | "orders" | "earnings") => {
+    if (!types) return Routes.vendor[screen];
+    return isKnownVendorType(vendorType) && canOpen(types, vendorType, screen)
+      ? sectionHref(vendorType, Routes.vendor[screen]) : undefined;
+  };
+  const productsHref = href("products");
+  const ordersHref = href("orders");
+  const earningsHref = href("earnings");
   const showProducts = isScreenVisible(vendorType, "products");
   const showOrders = isScreenVisible(vendorType, "orders");
 
@@ -41,14 +53,14 @@ export function SettingsStoreSnapshotPanel({
       </h2>
 
       <div className={styles.snapshotGrid}>
-        {showProducts ? (
-          <Link href={Routes.vendor.products} className={styles.snapshotCard}>
+        {showProducts && productsHref ? (
+          <Link href={productsHref} className={styles.snapshotCard}>
             <span className={styles.snapshotLabel}>{t.snapshotProducts}</span>
             <p className={styles.snapshotValue}>{productCount}</p>
           </Link>
         ) : null}
-        {!showOrders ? null : isActiveVendor ? (
-          <Link href={Routes.vendor.orders} className={styles.snapshotCard}>
+        {!showOrders ? null : isActiveVendor && ordersHref ? (
+          <Link href={ordersHref} className={styles.snapshotCard}>
             <span className={styles.snapshotLabel}>{t.snapshotOpenOrders}</span>
             <p className={styles.snapshotValue}>{openOrders}</p>
           </Link>
@@ -58,9 +70,9 @@ export function SettingsStoreSnapshotPanel({
             <p className={styles.snapshotValue}>{openOrders}</p>
           </div>
         )}
-        {isActiveVendor ? (
+        {isActiveVendor && earningsHref ? (
           <Link
-            href={Routes.vendor.earnings}
+            href={earningsHref}
             className={`${styles.snapshotCard} ${styles.snapshotCardHighlight}`}
           >
             <span className={styles.snapshotLabel}>{t.snapshotNetEarnings}</span>

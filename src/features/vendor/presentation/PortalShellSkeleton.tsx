@@ -33,6 +33,7 @@ export function PortalShellSkeleton() {
           ))}
         </div>
 
+        <SkeletonNavItem labelWidth={68} showRule={false} />
         <div className={shellStyles.logout}>
           <SkeletonIcon size={18} />
           <SkeletonText width={56} />

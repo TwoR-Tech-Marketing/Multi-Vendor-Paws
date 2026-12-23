@@ -5,6 +5,7 @@ import { canOpen, type TypeSession } from "../domain/type-session";
 import { sectionHref } from "../domain/section-route";
 import { VENDOR_TYPES, type VendorScreenKey, type VendorType } from "../domain/vendor-type-config";
 import { SectionLink } from "./SectionLink";
+import { MainService } from "./MainService";
 import { ServiceCard } from "./ServiceCard";
 import styles from "./BusinessOverview.module.css";
 
@@ -59,6 +60,7 @@ export function BusinessOverview({ types, intake, email, onChanged }: BusinessOv
   return (
     <section dir={dir} className={styles.stack} aria-label={sections.title}>
       <h2 className={styles.title}>{sections.title}</h2>
+      <MainService types={types} onChanged={onChanged} />
       <div className={styles.cards}>{cards}</div>
       {intake && types.accountStatus !== "suspended" && (
         <AddType session={types} email={email} onChanged={onChanged} />
