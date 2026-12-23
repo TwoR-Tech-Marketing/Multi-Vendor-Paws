@@ -1,0 +1,215 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--tp-space-4);
+}
+
+.branchField {
+  min-inline-size: 220px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2);
+}
+
+.chip {
+  min-height: var(--tp-size-control);
+  padding: 0 var(--tp-space-4);
+  border-radius: var(--tp-radius-full);
+  border: 1px solid color-mix(in srgb, var(--tp-color-action-primary) 30%, transparent);
+  background: var(--tp-color-surface-raised);
+  color: var(--tp-color-text-primary);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--tp-font-size-14);
+  font-weight: var(--tp-font-weight-medium);
+}
+
+.chipActive {
+  border-color: var(--tp-color-action-primary);
+  background: var(--tp-color-selected-bg);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-4) 0;
+  border-bottom: 1px solid var(--tp-color-border-default);
+}
+
+.list > li:last-child .card {
+  border-bottom: none;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+}
+
+.cardWho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.buyer {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tp-font-size-16);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2) var(--tp-space-4);
+  font-size: var(--tp-font-size-12);
+  color: var(--tp-color-text-muted);
+}
+
+.edited {
+  font-style: italic;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tp-space-1);
+}
+
+.star,
+.starFilled {
+  font-size: var(--tp-font-size-16);
+  line-height: 1;
+}
+
+.star::before,
+.starFilled::before {
+  content: "\2605";
+}
+
+.star {
+  color: var(--tp-color-border-default);
+}
+
+.starFilled {
+  color: var(--tp-color-status-warning-fg);
+}
+
+.starValue {
+  margin-inline-start: var(--tp-space-1);
+  font-size: var(--tp-font-size-14);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2) var(--tp-space-6);
+  margin: 0;
+}
+
+.score {
+  display: flex;
+  gap: var(--tp-space-2);
+  font-size: var(--tp-font-size-14);
+}
+
+.score dt {
+  color: var(--tp-color-text-muted);
+}
+
+.scoreValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.score dd {
+  margin: 0;
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2);
+}
+
+.tag {
+  padding: var(--tp-space-1) var(--tp-space-3);
+  border-radius: var(--tp-radius-full);
+  background: var(--tp-color-selected-bg);
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-12);
+  font-weight: var(--tp-font-weight-medium);
+}
+
+.comment {
+  margin: 0;
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-inline-start: 3px solid var(--tp-color-action-primary);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface-sunken);
+}
+
+.replyLabel {
+  margin: 0;
+  font-size: var(--tp-font-size-12);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-muted);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-card);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-warning-fg) 30%,
+      var(--tp-color-status-warning-surface)
+    );
+  background: var(--tp-color-status-warning-surface);
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-14);
+}
+
+.textarea {
+  composes: textarea from "../../../components/ui/field/field.module.css";
+  min-height: calc(var(--tp-size-input) * 3);
+}

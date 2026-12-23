@@ -1,17 +1,38 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { submitVendorProfileChangeFromApi } from "@/features/vendor/application/vendor-profile.api";
+import {
+  providerPhotoOwner,
+  submitVendorProfileChangeFromApi,
+  uploadVendorProfileLogoFromApi,
+  uploadVendorProviderPhotoFromApi,
+  VendorProfileSubmitError,
+} from "@/features/vendor/application/vendor-profile.api";
+import {
+  checkProviderPhotoFile,
+  PROVIDER_PHOTOS_MAX,
+  samePhotoList,
+} from "@/features/vendor/domain/provider-photos";
 import type {
   VendorProfileChangePayload,
   VendorProfileChangeRequest,
   VendorStoreProfile,
 } from "@/features/vendor/domain/types";
-import { uploadVendorLogo } from "@/features/auth/infrastructure/vendor-signup.service";
+import {
+  buildProviderProfilePayload,
+  providerProfileSchema,
+  type ProviderTextFields,
+} from "@/features/vendor/domain/provider-profile-schema";
+import { getProviderConfig } from "@/features/vendor/domain/vendor-type-config";
+import { ProviderFieldsInputs } from "@/features/vendor/presentation/ProviderFieldsInputs";
+import {
+  ProviderPhotoGrid,
+  type ProviderPhotoItem,
+} from "@/features/vendor/presentation/ProviderPhotoGrid";
+import { ProviderPhotoList } from "@/features/vendor/presentation/ProviderPhotoList";
 import type { AppStrings } from "@/shared/i18n/types";
-import { ApiClientError } from "@/lib/auth-client";
 
 import portalStyles from "@/features/vendor/presentation/portal.module.css";
 import styles from "./profile.module.css";
@@ -22,8 +43,42 @@ type ProfileStoreFormProps = {
   pendingChange: VendorProfileChangeRequest | null;
   lastRejectedChange: VendorProfileChangeRequest | null;
   disabled: boolean;
+  /** Why changes cannot be submitted, shown as a note when set. */
+  lockedReason?: ProfileChangeLockReason | null;
   onSubmitted: () => Promise<void>;
 };
+
+export type ProfileChangeLockReason = "notApproved" | "suspended";
+
+function lockMessage(reason: ProfileChangeLockReason, strings: AppStrings): string {
+  return reason === "suspended"
+    ? strings.profile.changeSuspended
+    : strings.profile.changeAfterApproval;
+}
+
+function submitErrorMessage(
+  error: unknown,
+  strings: AppStrings,
+  profile: VendorStoreProfile,
+): string {
+  if (!(error instanceof VendorProfileSubmitError)) return strings.profile.changeRequestError;
+  switch (error.reason) {
+    case "pending_exists":
+      return strings.profile.pendingChangeExists;
+    case "not_allowed":
+      return lockMessage(profile.status === "suspended" ? "suspended" : "notApproved", strings);
+    case "account_changed":
+      return strings.errors.accountChanged;
+    case "logo_too_large":
+      return strings.profile.errors.logoTooLarge;
+    case "photo_too_large":
+      return strings.profile.errors.photoTooLarge;
+    case "photo_type_not_allowed":
+      return strings.profile.errors.photoTypeNotAllowed;
+    default:
+      return strings.profile.changeRequestError;
+  }
+}
 
 type FormState = VendorProfileChangePayload;
 
@@ -39,6 +94,25 @@ function buildFormState(profile: VendorStoreProfile): FormState {
     logoUrl: profile.logoUrl,
   };
 }
+
+function buildProviderFields(profile: VendorStoreProfile): ProviderTextFields {
+  return {
+    specialty: profile.providerProfile?.specialty ?? "",
+    education: profile.providerProfile?.education ?? "",
+    experience: profile.providerProfile?.experience ?? "",
+  };
+}
+
+function storedPhotoUrls(profile: VendorStoreProfile): string[] {
+  const urls = profile.providerProfile?.photoUrls;
+  return Array.isArray(urls) ? urls : [];
+}
+
+function buildPhotoItems(profile: VendorStoreProfile): ProviderPhotoItem[] {
+  return storedPhotoUrls(profile).map((url) => ({ id: url, url }));
+}
+
+let nextPhotoId = 0;
 
 function validateForm(form: FormState, strings: AppStrings): string | null {
   if (!form.ownerName.trim()) return strings.profile.validation.ownerName;
@@ -59,23 +133,35 @@ export function ProfileStoreForm({
   pendingChange,
   lastRejectedChange,
   disabled,
+  lockedReason = null,
   onSubmitted,
 }: ProfileStoreFormProps) {
   const t = strings.profile;
+  const providerConfig = getProviderConfig(profile.vendorType);
+  const typeStrings = strings.vendorTypes[providerConfig.type];
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState<FormState>(() => buildFormState(profile));
+  const [providerFields, setProviderFields] = useState<ProviderTextFields>(() =>
+    buildProviderFields(profile),
+  );
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(profile.logoUrl);
+  const supportsPhotos = providerConfig.providerFields.includes("photoUrls");
+  const [photos, setPhotos] = useState<ProviderPhotoItem[]>(() => buildPhotoItems(profile));
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
+  const [formSource, setFormSource] = useState({ profile, pendingId: pendingChange?.id });
+  if (formSource.profile !== profile || formSource.pendingId !== pendingChange?.id) {
+    setFormSource({ profile, pendingId: pendingChange?.id });
     setForm(buildFormState(profile));
+    setProviderFields(buildProviderFields(profile));
     setLogoPreview(profile.logoUrl);
     setLogoFile(null);
+    setPhotos(buildPhotoItems(profile));
     setIsEditing(false);
-  }, [profile, pendingChange?.id]);
+  }
 
   const isPending = pendingChange != null;
   const fieldsDisabled = disabled || isPending || !isEditing || isSubmitting;
@@ -93,6 +179,35 @@ export function ProfileStoreForm({
     setLogoPreview(URL.createObjectURL(file));
   }
 
+  function onPhotosAdded(files: File[]) {
+    setError(null);
+    const added: ProviderPhotoItem[] = [];
+    let issue: string | null = null;
+    for (const file of files) {
+      const fileIssue = checkProviderPhotoFile(file);
+      if (fileIssue) {
+        issue = strings.profile.errors[fileIssue];
+        continue;
+      }
+      if (photos.length + added.length >= PROVIDER_PHOTOS_MAX) {
+        issue = t.photos.limitReached.replace("{max}", String(PROVIDER_PHOTOS_MAX));
+        break;
+      }
+      nextPhotoId += 1;
+      added.push({ id: `new-${nextPhotoId}`, url: URL.createObjectURL(file), file });
+    }
+    if (issue) setError(issue);
+    if (added.length) setPhotos((current) => [...current, ...added]);
+  }
+
+  function onPhotoRemoved(id: string) {
+    setPhotos((current) => {
+      const removed = current.find((item) => item.id === id);
+      if (removed?.file) URL.revokeObjectURL(removed.url);
+      return current.filter((item) => item.id !== id);
+    });
+  }
+
   function startEditing() {
     setError(null);
     setSuccess(null);
@@ -103,9 +218,25 @@ export function ProfileStoreForm({
     setError(null);
     setSuccess(null);
     setForm(buildFormState(profile));
+    setProviderFields(buildProviderFields(profile));
     setLogoPreview(profile.logoUrl);
     setLogoFile(null);
+    setPhotos(buildPhotoItems(profile));
     setIsEditing(false);
+  }
+
+  /** Uploads picked files in order; the full list when it changed, else undefined. */
+  async function resolvePhotoUrls(): Promise<string[] | undefined> {
+    if (!supportsPhotos) return undefined;
+    const urls: string[] = [];
+    for (const item of photos) {
+      urls.push(
+        item.file
+          ? await uploadVendorProviderPhotoFromApi(profile.vendorId, item.file)
+          : item.url,
+      );
+    }
+    return samePhotoList(urls, storedPhotoUrls(profile)) ? undefined : urls;
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -119,28 +250,54 @@ export function ProfileStoreForm({
       return;
     }
 
+    const providerProfile = buildProviderProfilePayload(
+      profile.vendorType,
+      providerFields,
+      true,
+    );
+    const checkedProvider = providerProfile
+      ? providerProfileSchema(profile.vendorType, "change").safeParse(providerProfile)
+      : null;
+    if (checkedProvider && !checkedProvider.success) {
+      const key = checkedProvider.error.issues[0]?.message as keyof typeof strings.vendorTypes.errors;
+      setError(strings.vendorTypes.errors[key] ?? t.changeRequestError);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       let logoUrl = form.logoUrl ?? null;
       if (logoFile) {
-        logoUrl = await uploadVendorLogo(logoFile);
+        logoUrl = await uploadVendorProfileLogoFromApi(profile.vendorId, logoFile);
+      }
+
+      const photoUrls = await resolvePhotoUrls();
+      let nextProvider = checkedProvider?.success ? checkedProvider.data : undefined;
+      if (photoUrls) {
+        const checkedPhotos = providerProfileSchema(
+          profile.vendorType,
+          "change",
+          providerPhotoOwner(profile.vendorId, storedPhotoUrls(profile)),
+        ).safeParse({ photoUrls });
+        if (!checkedPhotos.success) {
+          setError(strings.vendorTypes.errors.photoUrlsInvalid);
+          return;
+        }
+        nextProvider = { ...nextProvider, photoUrls };
       }
 
       await submitVendorProfileChangeFromApi({
         ...form,
         logoUrl,
-      });
+        ...(nextProvider ? { providerProfile: nextProvider } : {}),
+      }, profile.revision);
 
       setSuccess(t.changeRequestSuccess);
       setIsEditing(false);
       await onSubmitted();
     } catch (submitError) {
-      if (submitError instanceof ApiClientError && submitError.status === 409) {
-        setError(t.pendingChangeExists);
-        return;
-      }
-      setError(t.changeRequestError);
+      setError(submitErrorMessage(submitError, strings, profile));
     } finally {
       setIsSubmitting(false);
     }
@@ -157,10 +314,24 @@ export function ProfileStoreForm({
       <h3 className={styles.panelTitle}>{t.currentProfileTitle}</h3>
       <p className={styles.readOnlyNote}>{t.requestChangesHint}</p>
 
+      {lockedReason && !isPending ? (
+        <div className={`${styles.alert} ${styles.alertInfo}`} role="status">
+          {lockMessage(lockedReason, strings)}
+        </div>
+      ) : null}
+
       {isPending ? (
         <div className={`${styles.alert} ${styles.alertInfo}`} role="status">
           {t.pendingChangeBanner}
         </div>
+      ) : null}
+
+      {isPending && supportsPhotos && Array.isArray(pendingChange.providerProfile?.photoUrls) ? (
+        <ProviderPhotoList
+          strings={strings}
+          title={t.photos.proposedTitle}
+          urls={pendingChange.providerProfile.photoUrls}
+        />
       ) : null}
 
       {!isPending && rejectedMessage ? (
@@ -182,6 +353,13 @@ export function ProfileStoreForm({
       ) : null}
 
       <form className={styles.formStack} onSubmit={onSubmit}>
+        {providerConfig.type === "store" ? null : (
+          <label className={styles.field}>
+            {strings.vendorTypes.profileRow}
+            <input type="text" value={typeStrings.label} disabled readOnly />
+          </label>
+        )}
+
         <label className={styles.field}>
           {t.fields.ownerName}
           <input
@@ -211,7 +389,7 @@ export function ProfileStoreForm({
         </label>
 
         <label className={styles.field}>
-          {t.fields.storeName}
+          {typeStrings.fields.storeName}
           <input
             type="text"
             value={form.storeName}
@@ -222,7 +400,7 @@ export function ProfileStoreForm({
         </label>
 
         <label className={styles.field}>
-          {t.fields.storeDescription}
+          {typeStrings.fields.storeDescription}
           <textarea
             rows={4}
             value={form.storeDescription}
@@ -231,6 +409,26 @@ export function ProfileStoreForm({
             required
           />
         </label>
+
+        <ProviderFieldsInputs
+          strings={strings}
+          vendorType={profile.vendorType}
+          value={providerFields}
+          onChange={setProviderFields}
+          fieldClassName={styles.field}
+          disabled={fieldsDisabled}
+        />
+
+        {supportsPhotos ? (
+          <ProviderPhotoGrid
+            strings={strings}
+            items={photos}
+            max={PROVIDER_PHOTOS_MAX}
+            disabled={fieldsDisabled}
+            onAdd={onPhotosAdded}
+            onRemove={onPhotoRemoved}
+          />
+        ) : null}
 
         <label className={styles.field}>
           {t.fields.contactPhone}
@@ -266,7 +464,7 @@ export function ProfileStoreForm({
         </label>
 
         <label className={styles.field}>
-          {t.fields.logo}
+          {typeStrings.fields.logoUrl}
           <label className={`${styles.uploadBox} ${fieldsDisabled ? styles.uploadBoxDisabled : ""}`}>
             <input
               type="file"

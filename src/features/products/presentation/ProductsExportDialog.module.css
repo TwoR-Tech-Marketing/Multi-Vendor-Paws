@@ -1,42 +1,33 @@
 .overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  z-index: 200;
+  composes: scrim from "../../../components/ui/dialog/dialog.module.css";
 }
 
 .modal {
+  composes: dialog from "../../../components/ui/dialog/dialog.module.css";
   width: 100%;
   max-width: 480px;
-  background: var(--color-surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
+  padding: var(--tp-space-6);
 }
 
 .title {
-  margin: 0 0 var(--space-2);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-text);
+  margin: 0 0 var(--tp-space-2);
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
 }
 
 .subtitle {
-  margin: 0 0 var(--space-4);
-  font-size: 14px;
-  color: var(--color-text-muted);
+  margin: 0 0 var(--tp-space-4);
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-muted);
   line-height: 1.5;
 }
 
 .columnList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  gap: var(--tp-space-2);
+  margin-bottom: var(--tp-space-4);
   max-height: 240px;
   overflow-y: auto;
 }
@@ -44,56 +35,32 @@
 .columnOption {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  font-size: 14px;
-  color: var(--color-text);
+  gap: var(--tp-space-3);
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-primary);
   cursor: pointer;
 }
 
 .columnOption input {
-  accent-color: var(--color-primary);
+  accent-color: var(--tp-color-action-primary);
 }
 
 .hint {
-  margin: 0 0 var(--space-4);
-  font-size: 13px;
-  color: var(--color-warning);
+  margin: 0 0 var(--tp-space-4);
+  font-size: var(--tp-font-size-13);
+  color: var(--tp-color-status-warning-fg);
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--tp-space-3);
 }
 
 .btnCancel {
-  height: 44px;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font);
+  composes: button secondary from "../../../components/ui/button/button.module.css";
 }
 
 .btnExport {
-  height: 44px;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: var(--gradient-primary);
-  color: var(--color-icon-on-primary);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font);
-}
-
-.btnExport:disabled,
-.btnCancel:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  composes: button primary from "../../../components/ui/button/button.module.css";
 }

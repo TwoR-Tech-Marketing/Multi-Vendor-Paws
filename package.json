@@ -4,9 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "check:maps-key": "node scripts/check-maps-key.mjs",
+    "build": "npm run check:maps-key && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev:demo": "node scripts/dev-demo.mjs",
+    "dev:local": "node scripts/dev-local.mjs"
   },
   "dependencies": {
     "firebase": "^12.13.0",
@@ -30,6 +35,8 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
-    "typescript": "^5"
+    "jsdom": "^26.1.0",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

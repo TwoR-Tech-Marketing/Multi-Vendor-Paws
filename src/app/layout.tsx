@@ -1,28 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 
+import "@/shared/theme/tokens.generated.css";
 import "@/shared/theme/colors.css";
 import "./globals.css";
 
-import { PreferencesBootstrap } from "@/shared/preferences/PreferencesBootstrap";
+import { getStrings } from "@/shared/i18n/get-strings";
+import { buildPreferencesBootstrapScript } from "@/shared/preferences/domain/bootstrap-script";
+import { plexSans, plexSansArabic } from "@/shared/theme/fonts";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font",
-});
+const brand = getStrings("en").brand;
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-display",
-});
-
+/** Next.js discovers the icon files beside this layout. */
 export const metadata: Metadata = {
-  title: "Pawlio — Vendor Portal",
-  description: "Sell pet products on Pawlio. Manage your store, orders, and earnings.",
-  icons: {
-    icon: [{ url: "/pawlio-logo.png", type: "image/png" }],
-    apple: "/pawlio-logo.png",
-  },
+  title: brand.metaTitle,
+  description: brand.metaDescription,
 };
 
 export default function RootLayout({
@@ -33,9 +24,9 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <PreferencesBootstrap />
+        <script dangerouslySetInnerHTML={{ __html: buildPreferencesBootstrapScript() }} />
       </head>
-      <body className={`${inter.variable} ${plusJakarta.variable}`} suppressHydrationWarning>
+      <body className={`${plexSans.variable} ${plexSansArabic.variable}`} suppressHydrationWarning>
         {children}
       </body>
     </html>

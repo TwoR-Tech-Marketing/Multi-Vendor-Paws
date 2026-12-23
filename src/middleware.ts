@@ -12,6 +12,12 @@ const PORTAL_PATHS = [
   Routes.vendor.earnings,
   Routes.vendor.settings,
   Routes.vendor.notifications,
+  Routes.vendor.branches,
+  Routes.vendor.coupons,
+  Routes.vendor.telehealth,
+  Routes.vendor.stays,
+  Routes.vendor.appointments,
+  Routes.vendor.reviews,
 ] as const;
 
 const AUTH_PATHS = [
@@ -58,6 +64,12 @@ export const config = {
     "/earnings/:path*",
     "/settings/:path*",
     "/notifications/:path*",
+    "/branches/:path*",
+    "/coupons/:path*",
+    "/telehealth/:path*",
+    "/stays/:path*",
+    "/appointments/:path*",
+    "/reviews/:path*",
     "/login",
     "/register",
     "/forgot-password",

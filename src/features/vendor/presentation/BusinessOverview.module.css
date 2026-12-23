@@ -1,0 +1,75 @@
+.page,
+.stack,
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.page {
+  gap: var(--space-6);
+}
+.card {
+  align-content: start;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.title,
+.cardTitle {
+  margin: 0;
+  font-weight: var(--tp-font-weight-semibold);
+}
+.title {
+  font-size: var(--tp-font-size-18);
+}
+.cardTitle {
+  font-size: var(--tp-font-size-16);
+}
+.text {
+  margin: 0;
+}
+.muted {
+  font-size: var(--tp-font-size-13);
+  color: var(--color-text-muted);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.links a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.offerText {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1 1 18rem;
+}
+.offerAction {
+  composes: button primary from "../../../components/ui/button/button.module.css";
+}
+.stack input {
+  max-inline-size: 100%;
+}

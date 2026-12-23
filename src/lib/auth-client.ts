@@ -3,12 +3,14 @@ import { Strings } from "@/constants/strings";
 
 export type ApiErrorBody = {
   error: string;
+  messageKey?: string;
 };
 
 export class ApiClientError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly messageKey?: string,
   ) {
     super(message);
     this.name = "ApiClientError";
@@ -23,7 +25,9 @@ async function parseJson<T>(response: Response): Promise<T> {
       typeof data === "object" && data && "error" in data && typeof data.error === "string"
         ? data.error
         : Strings.errors.generic;
-    throw new ApiClientError(message, response.status);
+    const key = typeof data === "object" && data && "messageKey" in data && typeof data.messageKey === "string"
+      ? data.messageKey : undefined;
+    throw new ApiClientError(message, response.status, key);
   }
 
   return data as T;

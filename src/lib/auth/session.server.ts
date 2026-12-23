@@ -1,24 +1,22 @@
 import "server-only";
+import { intakeEnabled, verifyMembership } from "@/features/auth/infrastructure/type-gate.server";
 
 import { cookies } from "next/headers";
 
+import { isAllowedPortalSessionKind } from "@/features/auth/domain/portal-account-gate";
 import type { VendorSessionDto } from "@/features/auth/domain/session-dto";
-import {
-  isAllowedPortalSessionKind,
-  resolveVendorSessionServer,
-} from "@/features/auth/infrastructure/resolve-vendor-session.server";
+import { resolveVendorSessionViaCallableForUid } from "@/features/auth/infrastructure/resolve-vendor-session.callable";
 import { getVendorStoreProfileAdmin } from "@/features/vendor/infrastructure/vendor-store-profile.admin.repository";
 import { SESSION_COOKIE_NAME } from "@/lib/auth-cookies";
 import { getAdminAuth } from "@/lib/firebase-admin";
+import { mapSessionPreferences } from "@/shared/preferences/domain/session-preferences";
 
 export type VerifiedSession = {
   uid: string;
   email: string;
 };
 
-export async function verifySessionCookie(
-  sessionCookie: string,
-): Promise<VerifiedSession> {
+export async function verifySessionCookie(sessionCookie: string): Promise<VerifiedSession> {
   const decoded = await getAdminAuth().verifySessionCookie(sessionCookie, true);
   const email = decoded.email?.trim().toLowerCase() ?? "";
 
@@ -49,14 +47,18 @@ export async function requireVerifiedSession(): Promise<VerifiedSession> {
   if (!session) {
     throw new Error("UNAUTHORIZED");
   }
+  // Typed (multi-type) accounts are denied with a cheap Admin read; legacy accounts keep the old path.
+  const profile = await getVendorStoreProfileAdmin(session.uid, session.email);
+  if (profile?.typed) throw new Error("UNAUTHORIZED");
   return session;
 }
 
 export async function buildVendorSessionDto(
   verified: VerifiedSession,
 ): Promise<VendorSessionDto | null> {
+  // Kind and profile come from the shared callable, not the local Admin mirror.
   const [resolution, authUser, storeProfile] = await Promise.all([
-    resolveVendorSessionServer(verified.uid, verified.email),
+    resolveVendorSessionViaCallableForUid(verified.uid),
     getAdminAuth().getUser(verified.uid),
     getVendorStoreProfileAdmin(verified.uid, verified.email),
   ]);
@@ -65,7 +67,18 @@ export async function buildVendorSessionDto(
     return null;
   }
 
+  if (
+    resolution.types &&
+    (resolution.profile.vendorId !== verified.uid ||
+      !authUser.emailVerified ||
+      !(await verifyMembership(verified.uid, resolution.types)))
+  )
+    return null;
+  if (storeProfile?.typed && !resolution.types) throw new Error("UNSUPPORTED_ACCOUNT");
+  const intake = resolution.types && (await intakeEnabled(resolution.kind === "active"));
   return {
+    ...(resolution.types ? { types: { ...resolution.types, servicingOnly: !intake }, intake } : {}),
+    ...(resolution.addService && !resolution.types ? { addService: resolution.addService } : {}),
     user: {
       uid: verified.uid,
       email: verified.email,
@@ -78,8 +91,10 @@ export async function buildVendorSessionDto(
     profile: resolution.profile,
     storeBranding: {
       storeName: storeProfile?.storeName ?? resolution.profile.storeName,
-      logoUrl: storeProfile?.logoUrl ?? null,
+      logoUrl: storeProfile?.logoUrl ?? resolution.profile.logoUrl ?? null,
     },
+    // Preferences come from the session callable; absent fields mean local only.
+    ...(resolution.sessionPreferences ?? mapSessionPreferences(null)),
   };
 }
 

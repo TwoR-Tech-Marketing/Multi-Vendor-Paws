@@ -1,168 +1,111 @@
 .sectionStack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--tp-space-4);
 }
 
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--tp-space-4);
 }
 
 .statCard {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-4);
+  composes: card from "../../../components/ui/card/card.module.css";
+  padding: var(--tp-space-4);
 }
 
 .statCardHighlight {
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary);
+  background: var(--tp-color-selected-bg);
+  border-color: var(--tp-color-line);
 }
 
 .statLabel {
   display: block;
-  margin-bottom: var(--space-2);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-muted);
+  margin-bottom: var(--tp-space-2);
+  font-size: var(--tp-font-size-13);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-muted);
 }
 
 .statValue {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  font-size: var(--tp-font-size-24);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
 }
 
 .panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  composes: card from "../../../components/ui/card/card.module.css";
   overflow: hidden;
 }
 
 .panelHeader {
-  padding: var(--space-4) var(--space-6);
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--tp-space-4) var(--tp-space-6);
+  border-bottom: 1px solid var(--tp-color-border-default);
+}
+
+.panelHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+}
+
+.headerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tp-space-4);
 }
 
 .panelHeader h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-text);
+  font-size: var(--tp-font-size-16);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
 }
 
 .tableWrap {
-  overflow-x: auto;
+  composes: tableWrap from "../../../components/ui/table/table.module.css";
 }
 
 .dataTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
+  composes: table from "../../../components/ui/table/table.module.css";
 }
 
-.dataTable th {
-  text-align: start;
-  padding: var(--space-3) var(--space-4);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
-  background: var(--color-surface-2);
-  border-bottom: 1px solid var(--color-border);
+.orderLink:focus-visible {
+  outline: 2px solid var(--tp-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--tp-radius-control);
 }
 
-.dataTable td {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+.nameCell > a,
+.nameCell > span {
+  display: block;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.dataTable tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.emptyState {
-  padding: var(--space-12) var(--space-6);
-  text-align: center;
-}
-
-.emptyState h3 {
-  margin: 0 0 var(--space-2);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.emptyState p {
-  margin: 0;
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
-
-.alertError {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  border: 1px solid var(--color-error-border);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.alertError p {
-  margin: 0;
-}
-
-.retryButton {
-  border: 1px solid var(--color-error-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-error);
-  font-size: 13px;
-  font-weight: 600;
-  padding: var(--space-1) var(--space-3);
-  cursor: pointer;
-}
-
-.retryButton:hover {
-  background: var(--color-error-bg);
+.dateCell {
+  white-space: nowrap;
+  color: var(--tp-color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .orderLink {
-  color: var(--color-primary);
-  font-weight: 600;
+  color: var(--tp-color-action-primary);
+  font-weight: var(--tp-font-weight-semibold);
   text-decoration: none;
-}
-
-.orderLink:hover {
-  text-decoration: underline;
 }
 
 .emptyCta {
-  display: inline-flex;
-  margin-top: var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.emptyCta:hover {
-  background: var(--color-primary-hover);
+  composes: button primary from "../../../components/ui/button/button.module.css";
+  margin-top: var(--tp-space-4);
 }
 
 @media (max-width: 900px) {
@@ -175,4 +118,48 @@
   .statsGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.tabs {
+  composes: tabs from "../../../components/ui/tabs/tabs.module.css";
+  padding-inline: var(--tp-space-4);
+}
+
+.tab {
+  composes: tab from "../../../components/ui/tabs/tabs.module.css";
+}
+
+.tabActive {
+  composes: tabActive from "../../../components/ui/tabs/tabs.module.css";
+}
+
+.filteredEmpty {
+  margin: 0;
+  padding: var(--tp-space-6);
+  text-align: center;
+  color: var(--tp-color-text-muted);
+}
+
+.loadMoreRow {
+  display: flex;
+  justify-content: center;
+  padding: var(--tp-space-4);
+}
+
+.loadMoreBtn {
+  composes: button secondary from "../../../components/ui/button/button.module.css";
+}
+
+.money {
+  composes: numeric from "../../../components/ui/table/table.module.css";
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .orderLink:hover {
+    text-decoration: underline;
+  }
+}
+
+.negative {
+  color: var(--tp-color-money-out);
 }

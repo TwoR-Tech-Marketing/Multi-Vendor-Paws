@@ -1,3 +1,4 @@
+import { productWriteGuard } from "@/features/products/application/product-write-guard";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -13,6 +14,7 @@ import {
   apiGenericError,
   apiUnauthorized,
 } from "@/lib/api/response";
+import { storeRestrictedResponse } from "@/lib/api/vendor-message";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 
 const productStatusSchema = z.enum([
@@ -97,6 +99,9 @@ export async function POST(request: Request) {
     return apiForbidden();
   }
 
+  const denied = productWriteGuard(context.session);
+  if (denied) return denied;
+
   try {
     const payload = createProductSchema.parse(await request.json());
     const categoryNames = await resolveCategoryNamesByIds(payload.categoryIds);
@@ -112,7 +117,7 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json({ product: serializeProduct(product) }, { status: 201 });
-  } catch {
-    return apiGenericError();
+  } catch (error) {
+    return storeRestrictedResponse(context.session, error) ?? apiGenericError();
   }
 }

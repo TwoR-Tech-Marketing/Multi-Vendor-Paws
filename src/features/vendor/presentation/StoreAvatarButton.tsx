@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { StoreAvatar } from "./StoreAvatar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,10 +13,10 @@ import styles from "./portal.module.css";
 
 export function StoreAvatarButton() {
   const pathname = usePathname();
-  const { storeBranding } = usePortalSession();
+  const { storeBranding, profile } = usePortalSession();
   const strings = useStrings();
   const isProfileActive = pathname.startsWith(Routes.vendor.profile);
-  const initials = getStoreInitials(storeBranding.storeName);
+  const initials = getStoreInitials(storeBranding.storeName, profile.ownerName, profile.storeName);
 
   return (
     <Link
@@ -27,18 +27,7 @@ export function StoreAvatarButton() {
       aria-label={strings.portal.openProfile}
       aria-current={isProfileActive ? "page" : undefined}
     >
-      {storeBranding.logoUrl ? (
-        <Image
-          src={storeBranding.logoUrl}
-          alt=""
-          width={48}
-          height={48}
-          className={styles.storeAvatarImage}
-          unoptimized
-        />
-      ) : (
-        <span className={styles.storeAvatarInitials}>{initials}</span>
-      )}
+      <StoreAvatar logoUrl={storeBranding.logoUrl} initials={initials} />
     </Link>
   );
 }

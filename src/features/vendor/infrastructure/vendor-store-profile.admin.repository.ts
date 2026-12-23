@@ -1,5 +1,8 @@
 import "server-only";
 
+import type { ProviderProfile } from "@/features/vendor/domain/provider-profile-schema";
+import { normalizeVendorType } from "@/features/vendor/domain/vendor-type-config";
+
 import type { Timestamp } from "firebase-admin/firestore";
 
 import type { VendorAccountStatus } from "@/features/auth/domain/types";
@@ -21,6 +24,8 @@ type UserDoc = {
 };
 
 type VendorDoc = {
+  multiTypeEnabled?: boolean;
+  typeSchemaVersion?: number;
   ownerName?: string;
   email?: string;
   phone?: string;
@@ -30,6 +35,8 @@ type VendorDoc = {
   contactEmail?: string;
   contactAddress?: string;
   logoUrl?: string | null;
+  vendorType?: string;
+  providerProfile?: ProviderProfile;
   status?: VendorAccountStatus;
   approvalStatus?: string;
   isBanned?: boolean;
@@ -42,6 +49,7 @@ type VendorDoc = {
 };
 
 type SignupRequestDoc = {
+  schemaVersion?: number;
   ownerName?: string;
   email?: string;
   phone?: string;
@@ -51,6 +59,8 @@ type SignupRequestDoc = {
   contactEmail?: string;
   contactAddress?: string;
   logoUrl?: string | null;
+  vendorType?: string;
+  providerProfile?: ProviderProfile;
   status?: string;
   authUid?: string;
   createdAt?: Timestamp;
@@ -138,6 +148,8 @@ export async function getVendorStoreProfileAdmin(
     (signupRequest?.status === "pending" ? "pending" : "pending");
 
   return {
+    ...(vendorData?.multiTypeEnabled || (vendorData?.typeSchemaVersion != null && vendorData.typeSchemaVersion !== 1) ||
+      (!vendorData && signupRequest?.schemaVersion === 2) ? {typed:true} : {}),
     vendorId: userData?.vendorId ?? uid,
     ownerName:
       vendorData?.ownerName ??
@@ -162,6 +174,10 @@ export async function getVendorStoreProfileAdmin(
       vendorData?.contactAddress ?? signupRequest?.contactAddress ?? "",
     logoUrl:
       vendorData?.logoUrl ?? signupRequest?.logoUrl ?? null,
+    vendorType: normalizeVendorType(vendorData?.vendorType || signupRequest?.vendorType),
+    providerProfile: vendorData
+      ? (vendorData.providerProfile ?? {})
+      : (signupRequest?.providerProfile ?? {}),
     status,
     approvalStatus: vendorData?.approvalStatus,
     createdAt: toDate(vendorData?.createdAt ?? signupRequest?.createdAt),

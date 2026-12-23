@@ -28,10 +28,14 @@ export type VendorStoreSnapshot = {
   contactAddress: string | null;
 };
 
+export const ORDER_HISTORY_ROLES = ["vendor", "admin", "system", "buyer"] as const;
+
+export type OrderHistoryRole = (typeof ORDER_HISTORY_ROLES)[number];
+
 export type VendorOrderStatusEvent = {
   status: VendorOrderStatus;
   at: Date;
-  by: string;
+  byRole: OrderHistoryRole;
   note: string | null;
 };
 
@@ -43,6 +47,9 @@ export type VendorOrder = {
   buyerDisplayName: string | null;
   buyerPhone: string | null;
   status: VendorOrderStatus;
+  cancelledByRole: OrderHistoryRole | null;
+  holdState: "held" | null;
+  heldReason: string | null;
   statusHistory: VendorOrderStatusEvent[];
   lineItems: VendorOrderLineItem[];
   itemCount: number;
@@ -53,6 +60,14 @@ export type VendorOrder = {
   commissionRatePercent: number;
   commissionPiastres: number;
   netPiastres: number;
+  /** Delivery fee split fields when present */
+  feeBasePiastres?: number | null;
+  platformFeePiastres?: number | null;
+  vendorNetPiastres?: number | null;
+  /** Fee model, coupon funding and deal type when present (sale ledger fields) */
+  feeModel?: string | null;
+  couponFunding?: string | null;
+  dealType?: string | null;
   currency: "EGP";
   placedAt: Date;
   updatedAt: Date;
@@ -62,7 +77,11 @@ export type VendorOrder = {
   adminEditable: boolean;
   deliveryAddress: string | null;
   paymentMethod: string | null;
+  /** Older orders may name the method here instead of `paymentMethod`. */
+  paymentType?: string | null;
   paymentStatus: string | null;
+  /** Present and true only on test orders. */
+  isTest?: boolean;
 };
 
 export type OrderDatePreset =

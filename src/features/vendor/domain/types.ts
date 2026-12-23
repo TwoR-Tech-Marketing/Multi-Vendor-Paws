@@ -1,9 +1,12 @@
+import type { ProviderProfile } from "@/features/vendor/domain/provider-profile-schema";
 import type {
   VendorAccountStatus,
   VendorRestrictionType,
 } from "@/features/auth/domain/types";
 
 export type VendorStoreProfile = {
+  typed?: boolean;
+  revision?: number;
   vendorId: string;
   ownerName: string;
   email: string;
@@ -14,6 +17,10 @@ export type VendorStoreProfile = {
   contactEmail: string;
   contactAddress: string;
   logoUrl: string | null;
+  /** Normalized, store when missing. */
+  vendorType: string;
+  /** Empty for store vendors and every older document. */
+  providerProfile: ProviderProfile;
   status: VendorAccountStatus;
   approvalStatus?: string;
   restrictionType?: VendorRestrictionType;
@@ -35,6 +42,8 @@ export type VendorProfileChangePayload = {
   contactEmail: string;
   contactAddress: string;
   logoUrl?: string | null;
+  /** Partial map, keys allowed for the session vendor type only. */
+  providerProfile?: ProviderProfile;
 };
 
 export type VendorProfileChangeRequest = VendorProfileChangePayload & {
@@ -47,3 +56,9 @@ export type VendorProfileChangeRequest = VendorProfileChangePayload & {
   reviewedBy?: string | null;
   reviewNotes?: string | null;
 };
+
+/** A change request as the shared callables return it (no owner or admin uid). */
+export type VendorProfileChangeHistoryItem = Omit<
+  VendorProfileChangeRequest,
+  "vendorId" | "authUid" | "reviewedBy"
+>;

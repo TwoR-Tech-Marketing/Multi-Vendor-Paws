@@ -2,14 +2,19 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { sendPasswordResetEmail } from "firebase/auth";
 
-import { firebaseAuth } from "@/lib/firebase";
-import { mapAuthError } from "@/features/auth/domain/errors";
-import { PawlioLogo } from "@/shared/components/PawlioLogo";
+import { Routes } from "@/constants/routes";
+import { requestPasswordReset } from "@/features/auth/application/request-password-reset";
+import { usePreferences } from "@/shared/preferences/PreferencesContext";
+
+import { authErrorMessage } from "./auth-copy";
+import { PartnerHomeLink } from "./PartnerHomeLink";
+import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
 export function ForgotPasswordClient() {
+  const { locale, strings } = usePreferences();
+  const t = strings.auth;
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,22 +27,22 @@ export function ForgotPasswordClient() {
     setIsSubmitting(true);
 
     try {
-      await sendPasswordResetEmail(firebaseAuth, email.trim());
-      setMessage("If an account exists for this email, a reset link has been sent.");
+      await requestPasswordReset(email, locale);
+      setMessage(t.resetSent);
     } catch (resetError) {
-      setError(mapAuthError(resetError));
+      setError(authErrorMessage(resetError, strings));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={publicPalette}>
       <section className={styles.card}>
         <div className={styles.brand}>
-          <PawlioLogo className={styles.logoMark} />
-          <h2>Reset password</h2>
-          <p>Enter your business email (the one you use to sign in).</p>
+          <PartnerHomeLink className={styles.logoMark} />
+          <h1>{t.resetTitle}</h1>
+          <p>{t.resetSubtitle}</p>
         </div>
 
         {message ? (
@@ -54,14 +59,15 @@ export function ForgotPasswordClient() {
 
         <form className={styles.formStack} onSubmit={onSubmit}>
           <label className={styles.field}>
-            Business email
+            {t.emailLabel}
             <input
               type="email"
               required
               autoComplete="username email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="vendor@store.com"
+              placeholder={t.emailPlaceholder}
+              dir="ltr"
             />
           </label>
           <button
@@ -69,13 +75,13 @@ export function ForgotPasswordClient() {
             className={`${styles.btnPrimary} ${styles.btnBlock}`}
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Sending..." : "Send reset link"}
+            {isSubmitting ? t.resetSending : t.resetSend}
           </button>
         </form>
 
         <p className={styles.footer}>
-          <Link href="/login" className={styles.link}>
-            Back to sign in
+          <Link href={Routes.auth.login} className={styles.link}>
+            {t.backToSignIn}
           </Link>
         </p>
       </section>

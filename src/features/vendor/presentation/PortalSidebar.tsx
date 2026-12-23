@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Routes } from "@/constants/routes";
+import { PortalSidebarItem } from "./PortalSidebarItem";
+import { useSetupProgress } from "./useSetupProgress";
+import { SectionPicker } from "./SectionPicker";
+import { canOpenPage } from "./can-open-page";
+import { canOpen } from "../domain/type-session";
 
-import { ThemedImage, ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
+import { ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
 import { portalNavAssets } from "@/features/vendor/presentation/portal-assets";
 import { getPortalSidebarNavItems } from "@/features/vendor/presentation/portal-nav";
 import { usePortalSignOut } from "@/features/vendor/presentation/PortalSignOutContext";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import { IconClose } from "@/features/vendor/presentation/PortalNavIcons";
+import { BrandMark } from "@/shared/components/BrandLogo";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./sidebar.module.css";
@@ -19,11 +25,18 @@ type PortalSidebarProps = {
 };
 
 export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
-  const pathname = usePathname();
   const strings = useStrings();
-  const navItems = getPortalSidebarNavItems(strings);
-  const { isActiveVendor, isLoggingOut } = usePortalSession();
+  const { sessionKind, isLoggingOut, profile, types } = usePortalSession();
+  const { branchId } = useSetupProgress();
+  const navItems = getPortalSidebarNavItems(strings, profile.vendorType, !!types,
+    types && sessionKind === "pending" ? { branchId } : undefined)
+    .filter(item => !types || (item.id === "settings" && item.href
+      ? canOpenPage(types, profile.vendorType, item.href)
+      : canOpen(types, profile.vendorType, item.id)));
   const { requestSignOut } = usePortalSignOut();
+
+  const settings = navItems.find(item => item.id === "settings");
+  const scrollItems = navItems.filter(item => item.id !== "settings");
 
   function onSignOutClick() {
     onClose();
@@ -33,7 +46,7 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
   return (
     <aside
       className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ""}`}
-      aria-label="Portal navigation"
+      aria-label={strings.portal.navigationLabel}
     >
       <div className={styles.sidebarBg} aria-hidden />
 
@@ -47,73 +60,17 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
           <IconClose />
         </button>
 
-        <div className={styles.logo}>
-          <ThemedImage
-            src={portalNavAssets.logo}
-            alt={strings.portal.brandName}
-            width={46}
-            height={46}
-            className={styles.logoImage}
-          />
-        </div>
+        <Link href={Routes.home} className={styles.logo} onClick={onClose} aria-label={strings.common.backToHome}>
+          <BrandMark />
+        </Link>
 
         <nav className={styles.navScroll}>
-          {navItems.map((item, index) => {
-            const isActive =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const isLocked = item.requiresActiveAccount && !isActiveVendor;
-            const isLast = index === navItems.length - 1;
-            const iconTone = isActive ? "on-primary" : "default";
-
-            const itemClassName = [
-              styles.navItem,
-              isActive ? styles.navItemActive : "",
-              isLocked ? styles.navItemLocked : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-
-            const itemContent = (
-              <>
-                <ThemedSvgIcon
-                  src={item.icon}
-                  className={styles.navIcon}
-                  tone={iconTone}
-                  width={22}
-                  height={22}
-                />
-                <span className={styles.navLabel}>{item.label}</span>
-              </>
-            );
-
-            return (
-              <div key={item.id} className={styles.navGroup}>
-                {isLocked ? (
-                  <span
-                    className={itemClassName}
-                    title={strings.nav.lockedHint}
-                    aria-disabled="true"
-                  >
-                    {itemContent}
-                  </span>
-                ) : (
-                  <Link
-                    href={item.href}
-                    prefetch
-                    scroll={false}
-                    className={itemClassName}
-                    onClick={onClose}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    {itemContent}
-                  </Link>
-                )}
-
-                {!isLast ? <span className={styles.navRule} aria-hidden /> : null}
-              </div>
-            );
-          })}
+          {types && <SectionPicker types={types} selected={profile.vendorType} />}
+          {scrollItems.map((item, index) => (
+            <PortalSidebarItem key={item.id} item={item} isLast={index === scrollItems.length - 1} onClose={onClose} />
+          ))}
         </nav>
+        {settings && <PortalSidebarItem item={settings} isLast onClose={onClose} />}
 
         <button
           type="button"

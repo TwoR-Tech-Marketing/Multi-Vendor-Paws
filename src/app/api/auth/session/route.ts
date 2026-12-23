@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-
-import {
-  isAllowedPortalSessionKind,
-  resolveVendorSessionServer,
-} from "@/features/auth/infrastructure/resolve-vendor-session.server";
+import { intakeEnabled } from "@/features/auth/application/type-gate.server";
+import { portalSessionBodySchema } from "@/features/auth/domain/session-body";
+import { resolveVendorSessionViaCallable } from "@/features/auth/infrastructure/resolve-vendor-session.callable";
+import { isAllowedPortalSessionKind } from "@/features/auth/infrastructure/resolve-vendor-session.server";
 import {
   getSessionCookieClearOptions,
   getSessionCookieOptions,
@@ -50,10 +48,6 @@ function mapSessionError(error: unknown): ReturnType<typeof apiGenericError> | n
   return null;
 }
 
-const bodySchema = z.object({
-  idToken: z.string().min(1),
-});
-
 export async function POST(request: Request) {
   if (!isFirebaseAdminConfigured()) {
     const setupMessage = getFirebaseAdminSetupMessage();
@@ -64,7 +58,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = bodySchema.parse(await request.json());
+    const body = portalSessionBodySchema.parse(await request.json());
     const decoded = await getAdminAuth().verifyIdToken(body.idToken);
     const email = decoded.email?.trim().toLowerCase() ?? "";
 
@@ -72,9 +66,17 @@ export async function POST(request: Request) {
       return apiForbidden();
     }
 
-    const resolution = await resolveVendorSessionServer(decoded.uid, email);
+    // Resolve kind via shared callable using the login idToken.
+    const resolution = await resolveVendorSessionViaCallable(body.idToken);
 
     if (!isAllowedPortalSessionKind(resolution.kind)) {
+      // The owner confirmed an account but never sent the application.
+      if (resolution.kind === "not_vendor" && (await intakeEnabled())) {
+        return NextResponse.json(
+          { error: "unfinished", messageKey: "unfinished" },
+          { status: 403 },
+        );
+      }
       return apiForbidden();
     }
 
@@ -100,6 +102,9 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, getSessionCookieOptions());
     return response;
   } catch (error) {
+    if (error instanceof Error && error.message === "UNSUPPORTED_ACCOUNT") {
+      return NextResponse.json({ error: "unsupported", messageKey: "unsupported" }, { status: 403 });
+    }
     const mapped = mapSessionError(error);
     if (mapped) return mapped;
 

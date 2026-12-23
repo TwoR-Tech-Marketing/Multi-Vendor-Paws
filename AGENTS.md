@@ -8,23 +8,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Project skills
 
-Before working on a feature, read the relevant skill under `.cursor/skills/<name>/SKILL.md`.
-
-- `vendor-type-architecture` — vendor type (store, clinic, groomer): sidebar, routes, guards, onboarding, review labels
-- `provider-onboarding` — clinic/groomer signup, profile, branches, services, approve/decline
-- `availability-scheduling` — slots, hours, home visits, booking conflicts, availability calendar
-- `appointments-domain` — appointment statuses, transitions, history, cancel/reschedule, inbox
-- `no-show-flow` — no-show flag, user confirmation, dispute handling, timers
-- `reviews-and-tags` — post-visit reviews, ratings, tags, aggregates, admin deletion
-- `deals-and-billing` — provider deals, live balances, subscription status, payouts
-- `points-and-coupons` — loyalty points, checkout coupons, points on extra invoices
-- `money-piastres` — all money as integer piastres; shared helpers only
-- `firestore-multitenant-rules` — new collections, firestore/storage rules and indexes
-- `cloud-functions-rules` — server timers/triggers (no-show, reviews, balances, points)
-- `admin-panel-contract` — work that must land in Flutter admin (`tinderpaws_panel`)
-- `i18n-rtl` — EN/AR copy, Cairo time, RTL layout, shimmer loading
+The business domain skills (vendor type, onboarding, scheduling, appointments, no-show, reviews, deals, points, money, rules, functions, admin contract, i18n, delivery zones, Halo, suspension modes, rollout) live once, in the private workspace repo: `../.cursor/skills/<name>/SKILL.md`. Before working on a feature, read the relevant one. Repo-specific skills stay in `.cursor/skills/`.
 
 Lines marked OPEN or CONFIRM in a skill are undecided questions, not rules. Do not resolve them without asking.
+
+## Source of truth
+
+The file is `../docs/SOURCE_OF_TRUTH.md` in the private workspace repo (private workspace repo TwoR-Tech-Marketing/tenderpaws-workspace, folder TenderPaws, branch main). Read it before any ticket. Update it in the same branch. It wins over skills and older docs.
 
 ## 0) Mandatory Project Understanding
 - Before coding: inspect the existing project structure, app/router usage, feature organization, shared components, hooks, services, state management, API patterns, and styling system.
@@ -45,8 +35,8 @@ Lines marked OPEN or CONFIRM in a skill are undecided questions, not rules. Do n
 **TenderPaws feature domains:**
 - `vendor` — registration, profile, store setup, account status
 - `products` — add/edit/delete products, stock, category, images
-- `orders` — vendor order view, status updates, admin order monitoring
-- `marketplace` — multi-vendor browse/filter display (buyer-side, mobile-only; admin visibility only on web)
+- `orders`: vendor order view and status updates. Admin order monitoring is in tinderpaws_panel (BR-1.4). This portal is vendor-only.
+- `marketplace`: buyer browse and filter live in the Flutter buyer app (BR-1.2). This portal does not ship that marketplace.
 - `admin` — vendor approval/suspension, centralized product/order visibility
 - `financials` — earnings visibility, commission architecture, payout data
 - `auth` — Firebase auth, role detection (admin vs vendor)
@@ -536,13 +526,13 @@ type Result<T> =
 ---
 
 ## 14) Auth and Role-Based Access
-- Firebase Auth (client) is used **only** for the login token exchange (`signInVendorForIdToken` in [`src/lib/auth.ts`](src/lib/auth.ts)).
+- Firebase Auth (client) is used for the login token exchange (`signInVendorForIdToken` in [`src/lib/auth.ts`](src/lib/auth.ts)) and, through a custom token derived from the session (`POST /api/auth/firebase-token`, `ensureClientAuth` in [`src/lib/client-auth.ts`](src/lib/client-auth.ts)), for shared callables and Storage uploads. Portal callables go through `invokeCallable` in [`src/lib/callable.ts`](src/lib/callable.ts); only the pre-session signup callables call `httpsCallable` directly. Sign-out and a missing session clear the client user.
 - **Production session:** httpOnly cookie `__session` via `POST /api/auth/session` — see [`docs/production-security.md`](docs/production-security.md).
 - Bootstrap portal session with `GET /api/auth/me` — not `onAuthStateChanged` + direct Firestore.
 - Two roles: `admin` and `vendor`. This app is **vendor-only**; admin uses the separate panel.
 - **Middleware** ([`src/middleware.ts`](src/middleware.ts)): portal routes require session cookie; auth routes redirect when cookie exists.
 - **Guest auth routes** (`/login`, `/register`, `/forgot-password`): `AuthGuestGuard` + middleware. Use **`router.replace`** after login/logout.
-- **BFF:** vendor data via [`src/app/api/vendor/*`](src/app/api/vendor/) — never direct Firestore reads from presentation.
+- **BFF:** existing portal vendor data still uses [`src/app/api/vendor/*`](src/app/api/vendor/) until the ticket that touches that feature moves it to the shared Cloud Functions (D15). Portal presentation does not read Firestore. New business rules call the shared Cloud Functions from the start. Other clients may read Firestore where the security rules allow (source of truth section 1.1).
 - Vendor data isolation: `vendorId` from verified server session only — never from client input.
 
 ---
@@ -647,7 +637,7 @@ export const Routes = {
 ## 23) Forbidden Practices
 - Business logic embedded in pages or presentational components.
 - Firebase imports outside `src/features/<feature>/infrastructure/` or `src/lib/`.
-- Raw Firebase Firestore reads in presentation or hooks — use `/api/vendor/*` BFF routes.
+- Raw Firebase Firestore reads in portal presentation or hooks. Existing portal features use `/api/vendor/*` BFF routes until the ticket that touches them moves that feature to the shared Cloud Functions (D15). New business rules call shared Cloud Functions from the start (source of truth section 1.1).
 - Direct `firebase/firestore` imports outside server infrastructure (`*.admin.repository.ts`, [`src/lib/firebase-admin.ts`](src/lib/firebase-admin.ts)) for vendor data.
 - Unnecessary `"use client"` on server-capable components.
 - Hardcoded hex values, pixel values, font names, or spacing values in component/module files.
@@ -671,11 +661,11 @@ export const Routes = {
 
 ## This repo (Multi-Vendor-Paws) — current conventions
 - **Router**: App Router under `src/app/`.
-- **Auth**: httpOnly session cookie (`__session`); client Firebase Auth for login token exchange only; [`src/lib/auth-client.ts`](src/lib/auth-client.ts) for session API.
+- **Auth**: httpOnly session cookie (`__session`); client Firebase Auth for the login token exchange and, via a session-derived custom token, for shared callables; [`src/lib/auth-client.ts`](src/lib/auth-client.ts) for session API.
 - **Firebase**: Client init in `src/lib/firebase.ts`; Admin SDK in `src/lib/firebase-admin.ts` (server-only).
 - **BFF**: Vendor APIs under `src/app/api/vendor/`; profile via [`src/features/vendor/application/vendor-profile.api.ts`](src/features/vendor/application/vendor-profile.api.ts).
 - **Security docs**: [`docs/production-security.md`](docs/production-security.md).
-- **Server state**: React Query calling `/api/vendor/*` — not direct Firestore from client components.
+- **Server state**: React Query calling `/api/vendor/*` for existing portal features until the ticket that touches them moves that feature to the shared Cloud Functions (D15). Portal client components do not read Firestore. New business rules call shared Cloud Functions from the start (source of truth section 1.1).
 - **Features**: `src/features/<feature-name>/` with `presentation/`, `application/`, `domain/`, `infrastructure/` layers.
 - **Styling**: CSS Modules with design tokens from `src/shared/theme/colors.css`.
 - **Strings & i18n**: English source in `src/constants/strings.ts`; Arabic in `src/shared/i18n/locales/ar.ts`; `useStrings()` in client UI. See §6.
@@ -712,7 +702,7 @@ Vendor portal chrome (sidebar, top bar, settings, dropdowns, logout) follows the
 - Tones: `default` (sidebar idle), `accent` (hover), `on-primary` (active pill), `logout`, `muted`.
 - Icon tokens live in `src/shared/theme/colors.css`; dark mode overrides `--color-icon` to a light value.
 - Separators/lines: prefer `background: var(--color-border)` over stroke SVGs when possible.
-- **PNG brand logos** (full-color, e.g. Pawlio): keep `--logo-image-filter: none` — do not invert colorful brand assets.
+- **PNG brand logos** (full-color brand artwork): keep `--logo-image-filter: none` and do not invert colorful brand assets.
 - **Monochrome PNG icons** (if added later): use `ThemedImage` with `--image-filter` token, or prefer SVG + mask instead.
 - Do not hardcode `filter: brightness(0) invert(1)` on icons in component CSS — use token-driven masks or `--icon-color`.
 

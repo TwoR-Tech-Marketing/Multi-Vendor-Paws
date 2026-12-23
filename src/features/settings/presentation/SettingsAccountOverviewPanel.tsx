@@ -1,88 +1,43 @@
-import Link from "next/link";
-
-import { Routes } from "@/constants/routes";
-import type { VendorSessionKind } from "@/features/auth/infrastructure/resolve-vendor-session";
-import type { VendorAccountStatus } from "@/features/auth/domain/types";
-import type { AppStrings } from "@/shared/i18n/types";
-
+import { useState } from "react";
+import { requestPasswordReset } from "@/features/auth/application/request-password-reset";
+import { authErrorMessage } from "@/features/auth/presentation/auth-copy";
+import { usePreferences } from "@/shared/preferences/PreferencesContext";
 import portalStyles from "@/features/vendor/presentation/portal.module.css";
 import styles from "./settings.module.css";
 
-type SettingsAccountOverviewPanelProps = {
-  strings: AppStrings;
-  storeName: string;
-  email: string;
-  sessionKind: VendorSessionKind;
-  status: VendorAccountStatus;
-};
-
-function resolveStatusPresentation(
-  strings: AppStrings,
-  sessionKind: VendorSessionKind,
-  status: VendorAccountStatus,
-): { label: string; className: string } {
-  if (sessionKind === "suspended") {
-    return {
-      label: strings.accountStatus.suspended,
-      className: styles.statusSuspended,
-    };
-  }
-  if (sessionKind === "active") {
-    return {
-      label: strings.accountStatus.active,
-      className: styles.statusActive,
-    };
-  }
-  if (status === "suspended") {
-    return {
-      label: strings.accountStatus.suspended,
-      className: styles.statusSuspended,
-    };
-  }
-  return {
-    label: strings.accountStatus.pending,
-    className: styles.statusPending,
-  };
-}
-
-export function SettingsAccountOverviewPanel({
-  strings,
-  storeName,
-  email,
-  sessionKind,
-  status,
-}: SettingsAccountOverviewPanelProps) {
+export function SettingsAccountOverviewPanel({ email }: { email: string }) {
+  const { locale, strings } = usePreferences();
   const t = strings.settings;
-  const statusPresentation = resolveStatusPresentation(strings, sessionKind, status);
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string>();
+
+  async function resetPassword() {
+    setSending(true);
+    setMessage(undefined);
+    try {
+      await requestPasswordReset(email, locale);
+      setMessage(strings.auth.resetSent);
+    } catch (error) {
+      setMessage(authErrorMessage(error, strings));
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     <article className={portalStyles.panel} aria-labelledby="settings-account-title">
-      <h2 id="settings-account-title" className={styles.panelTitle}>
-        {t.accountTitle}
-      </h2>
-
+      <h2 id="settings-account-title" className={styles.panelTitle}>{t.accountTitle}</h2>
       <dl className={styles.metaList}>
         <div className={styles.metaRow}>
-          <dt>{t.storeNameLabel}</dt>
-          <dd>{storeName}</dd>
-        </div>
-        <div className={styles.metaRow}>
-          <dt>{t.emailLabel}</dt>
-          <dd>{email}</dd>
-        </div>
-        <div className={styles.metaRow}>
-          <dt>{t.statusLabel}</dt>
-          <dd>
-            <span className={`${styles.statusValue} ${statusPresentation.className}`}>
-              {statusPresentation.label}
-            </span>
-          </dd>
+          <dt>{t.signInEmail}</dt>
+          <dd dir="auto">{email}</dd>
         </div>
       </dl>
-
-      <Link href={Routes.vendor.profile} className={styles.panelAction}>
-        {t.viewProfile}
-      </Link>
+      <button type="button" className={styles.panelAction} disabled={sending || !email}
+        onClick={resetPassword}>
+        {t.changePassword}
+      </button>
+      <div role="status">{message}</div>
     </article>
   );
 }

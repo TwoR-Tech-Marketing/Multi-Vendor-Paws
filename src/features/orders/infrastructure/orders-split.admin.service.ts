@@ -17,8 +17,15 @@ import type {
   VendorOrderLineItem,
   VendorOrderStatus,
 } from "@/features/orders/domain/types";
+import {
+  assertStoreOpen,
+  StoreRestrictedError,
+} from "@/features/vendor/infrastructure/store-access.admin";
 import { PLATFORM_VENDOR_ID } from "@/features/products/domain/platform-vendor.constants";
 import { getAdminFirestore } from "@/lib/firebase-admin";
+
+/** Orders created with this checkout path are split by Cloud Functions. */
+const SERVER_SPLIT_CHECKOUT_PATH = "server_v1";
 
 type RawLineItem = {
   productId: string;
@@ -168,13 +175,16 @@ export async function splitParentOrderIfNeeded(
   orderId: string,
   options?: { overwriteExisting?: boolean },
 ): Promise<number> {
-  await ensureDefaultCommissionConfig();
-
   const db = getAdminFirestore();
   const orderSnap = await db.collection("orders").doc(orderId).get();
   if (!orderSnap.exists) return 0;
 
   const orderData = orderSnap.data() as Record<string, unknown>;
+  // The server owns the split of these orders (payment wait, commission rule).
+  if (orderData.checkoutPath === SERVER_SPLIT_CHECKOUT_PATH) return 0;
+
+  await ensureDefaultCommissionConfig();
+
   const rawItems = extractLineItems(orderData);
   if (rawItems.length === 0) return 0;
 
@@ -271,39 +281,46 @@ export async function splitParentOrderIfNeeded(
           },
         ];
 
-    await db.collection("vendorOrders").doc(docId).set(
-      {
-        vendorOrderId: docId,
-        orderId,
-        vendorId,
-        buyerUid,
-        buyerDisplayName,
-        buyerPhone,
-        status: existingData?.status ?? parentStatus,
-        statusHistory,
-        lineItems,
-        itemCount: lineItems.reduce((sum, item) => sum + item.quantity, 0),
-        subtotalPiastres,
-        deliveryFeePiastres: perVendorDelivery,
-        discountPiastres: perVendorDiscount,
-        totalPiastres,
-        commissionRatePercent,
-        commissionPiastres,
-        netPiastres,
-        currency: "EGP",
-        placedAt: Timestamp.fromDate(placedAt),
-        updatedAt: Timestamp.now(),
-        vendorStoreName: store.storeName,
-        store,
-        fulfillmentOwner: adminEditable ? "admin" : "vendor",
-        adminEditable,
-        deliveryAddress: readString(orderData, ["address", "deliveryAddress"]),
-        deliveryLocation,
-        paymentMethod: readString(orderData, ["paymentMethod", "paymentType"]),
-        paymentStatus: readString(orderData, ["paymentStatus"]),
-      },
-      { merge: false },
-    );
+    const vendorOrder = {
+      vendorOrderId: docId,
+      orderId,
+      vendorId,
+      buyerUid,
+      buyerDisplayName,
+      buyerPhone,
+      status: existingData?.status ?? parentStatus,
+      statusHistory,
+      lineItems,
+      itemCount: lineItems.reduce((sum, item) => sum + item.quantity, 0),
+      subtotalPiastres,
+      deliveryFeePiastres: perVendorDelivery,
+      discountPiastres: perVendorDiscount,
+      totalPiastres,
+      commissionRatePercent,
+      commissionPiastres,
+      netPiastres,
+      currency: "EGP",
+      placedAt: Timestamp.fromDate(placedAt),
+      updatedAt: Timestamp.now(),
+      vendorStoreName: store.storeName,
+      store,
+      fulfillmentOwner: adminEditable ? "admin" : "vendor",
+      adminEditable,
+      deliveryAddress: readString(orderData, ["address", "deliveryAddress"]),
+      deliveryLocation,
+      paymentMethod: readString(orderData, ["paymentMethod", "paymentType"]),
+      paymentStatus: readString(orderData, ["paymentStatus"]),
+    };
+    try {
+      await db.runTransaction(async (tx) => {
+        await assertStoreOpen(tx, vendorId);
+        tx.set(db.collection("vendorOrders").doc(docId), vendorOrder);
+      });
+    } catch (error) {
+      // The shared order functions hold orders of a store that is not open.
+      if (error instanceof StoreRestrictedError) continue;
+      throw error;
+    }
 
     created += 1;
   }

@@ -5,28 +5,29 @@
 .brand {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  gap: var(--tp-space-3);
+  margin-block-end: var(--tp-space-6);
 }
 
 .title {
-  margin-top: var(--space-2);
+  margin-block-start: var(--tp-space-2);
 }
 
-.subtitle {
-  margin-top: 0;
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .fieldGroup {
-  margin-bottom: var(--space-4);
+  margin-block-end: var(--tp-space-4);
 }
 
 .submit {
-  width: 100%;
-  margin-top: var(--space-2);
+  inline-size: 100%;
+  margin-block-start: var(--tp-space-2);
 }
 
 .footer {
-  margin: var(--space-6) auto 0;
+  margin: var(--tp-space-6) auto 0;
 }

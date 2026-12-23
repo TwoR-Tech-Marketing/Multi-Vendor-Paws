@@ -1,0 +1,260 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-6);
+}
+
+.panel {
+  composes: card from "../../../components/ui/card/card.module.css";
+  padding: var(--tp-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4);
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.codeTitle {
+  margin: 0;
+  font-size: var(--tp-font-size-20);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  margin: 0;
+  color: var(--tp-color-text-muted);
+  font-size: var(--tp-font-size-14);
+}
+
+.hintList {
+  margin: 0;
+  padding-inline-start: var(--tp-space-4);
+  color: var(--tp-color-text-muted);
+  font-size: var(--tp-font-size-14);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+}
+
+.tabs {
+  composes: tabs from "../../../components/ui/tabs/tabs.module.css";
+  flex-wrap: wrap;
+}
+
+.tab {
+  composes: tab from "../../../components/ui/tabs/tabs.module.css";
+}
+
+.tabActive {
+  composes: tabActive from "../../../components/ui/tabs/tabs.module.css";
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2);
+  align-items: center;
+}
+
+.primaryButton {
+  composes: button primary from "../../../components/ui/button/button.module.css";
+}
+
+.dangerButton {
+  composes: button quietDanger from "../../../components/ui/button/button.module.css";
+}
+
+.alertError {
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-card);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-danger-fg) 30%,
+      var(--tp-color-status-danger-surface)
+    );
+  background: var(--tp-color-status-danger-surface);
+  color: var(--tp-color-status-danger-fg);
+  font-size: var(--tp-font-size-14);
+}
+
+.alertSuccess {
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-card);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-success-fg) 30%,
+      var(--tp-color-status-success-surface)
+    );
+  background: var(--tp-color-status-success-surface);
+  color: var(--tp-color-status-success-fg);
+  font-size: var(--tp-font-size-14);
+}
+
+.alertInfo {
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-card);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-warning-fg) 30%,
+      var(--tp-color-status-warning-surface)
+    );
+  background: var(--tp-color-status-warning-surface);
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-14);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--tp-space-4);
+}
+
+.field {
+  composes: field from "../../../components/ui/field/field.module.css";
+}
+
+.label {
+  composes: label from "../../../components/ui/field/field.module.css";
+}
+
+.fieldHint {
+  composes: hint from "../../../components/ui/field/field.module.css";
+}
+
+.input {
+  composes: input from "../../../components/ui/field/field.module.css";
+}
+
+.inputInvalid {
+  composes: invalid from "../../../components/ui/field/field.module.css";
+}
+
+.fieldError {
+  composes: error from "../../../components/ui/field/field.module.css";
+}
+
+.tableWrap {
+  composes: tableWrap from "../../../components/ui/table/table.module.css";
+}
+
+.table {
+  composes: table from "../../../components/ui/table/table.module.css";
+}
+
+.code {
+  font-weight: var(--tp-font-weight-semibold);
+  letter-spacing: 0.04em;
+}
+
+.code bdi {
+  display: block;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.numeric {
+  composes: numeric from "../../../components/ui/table/table.module.css";
+}
+
+.dateCell {
+  white-space: nowrap;
+  color: var(--tp-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--tp-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--tp-radius-control);
+}
+
+.subLine {
+  display: block;
+  font-size: var(--tp-font-size-12);
+  color: var(--tp-color-text-muted);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--tp-space-4);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  padding: var(--tp-space-4);
+  border: 1px solid var(--tp-color-border-default);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface-sunken);
+}
+
+.statLabel {
+  margin: 0;
+  font-size: var(--tp-font-size-12);
+  color: var(--tp-color-text-muted);
+}
+
+.statValue {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.link {
+  color: var(--tp-color-action-primary);
+  font-weight: var(--tp-font-weight-medium);
+  text-decoration: none;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-3);
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--tp-space-4);
+  }
+}
+
+.secondaryButton {
+  composes: button secondary from "../../../components/ui/button/button.module.css";
+}
+
+.linkButton {
+  composes: button secondary from "../../../components/ui/button/button.module.css";
+}

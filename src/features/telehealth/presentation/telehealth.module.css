@@ -1,0 +1,400 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-6);
+}
+
+.panel {
+  composes: card from "../../../components/ui/card/card.module.css";
+  padding: var(--tp-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4);
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  margin: 0;
+  color: var(--tp-color-text-muted);
+  font-size: var(--tp-font-size-14);
+}
+
+.tabs {
+  composes: tabs from "../../../components/ui/tabs/tabs.module.css";
+  flex-wrap: wrap;
+}
+
+.tab {
+  composes: tab from "../../../components/ui/tabs/tabs.module.css";
+}
+
+.tabActive {
+  composes: tabActive from "../../../components/ui/tabs/tabs.module.css";
+}
+
+.availability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tp-space-3);
+}
+
+.badge {
+  composes: badge from "../../../components/ui/badge/statusBadge.module.css";
+}
+
+.badgeOnline {
+  composes: success from "../../../components/ui/badge/statusBadge.module.css";
+}
+
+.badgeWaiting {
+  composes: warning from "../../../components/ui/badge/statusBadge.module.css";
+}
+
+.primaryButton {
+  composes: button primary from "../../../components/ui/button/button.module.css";
+}
+
+.secondaryButton {
+  composes: button secondary from "../../../components/ui/button/button.module.css";
+}
+
+.dangerButton {
+  composes: button quietDanger from "../../../components/ui/button/button.module.css";
+}
+
+.alertError,
+.alertSuccess,
+.alertInfo {
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-card);
+  font-size: var(--tp-font-size-14);
+}
+
+.alertError {
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-danger-fg) 30%,
+      var(--tp-color-status-danger-surface)
+    );
+  background: var(--tp-color-status-danger-surface);
+  color: var(--tp-color-status-danger-fg);
+}
+
+.alertSuccess {
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-success-fg) 30%,
+      var(--tp-color-status-success-surface)
+    );
+  background: var(--tp-color-status-success-surface);
+  color: var(--tp-color-status-success-fg);
+}
+
+.alertInfo {
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--tp-color-status-warning-fg) 30%,
+      var(--tp-color-status-warning-surface)
+    );
+  background: var(--tp-color-status-warning-surface);
+  color: var(--tp-color-text-primary);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-4) 0;
+  border-bottom: 1px solid var(--tp-color-border-default);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.rowTitle {
+  margin: 0;
+  font-size: var(--tp-font-size-16);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intakeText {
+  margin: 0;
+  font-size: var(--tp-font-size-16);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rowText {
+  margin: 0;
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-primary);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2) var(--tp-space-4);
+  font-size: var(--tp-font-size-12);
+  color: var(--tp-color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tp-space-2);
+  align-items: center;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-4);
+}
+
+.intake {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  padding: var(--tp-space-3) var(--tp-space-4);
+  border-radius: var(--tp-radius-card);
+  background: var(--tp-color-surface-sunken);
+}
+
+.intakeLabel {
+  margin: 0;
+  font-size: var(--tp-font-size-12);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-muted);
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-3);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-inline: var(--tp-space-1);
+}
+
+.bubbleRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.bubbleRowOwn {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 75%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-1);
+  padding: var(--tp-space-2) var(--tp-space-3);
+  border-radius: var(--tp-radius-card);
+  border-end-start-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface-sunken);
+  color: var(--tp-color-text-primary);
+  font-size: var(--tp-font-size-14);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.bubbleOwn {
+  border-end-start-radius: var(--tp-radius-card);
+  border-end-end-radius: var(--tp-radius-control);
+  background: var(--tp-color-selected-bg);
+}
+
+.bubbleMeta {
+  font-size: var(--tp-font-size-12);
+  color: var(--tp-color-text-muted);
+}
+
+.photoLink {
+  display: block;
+  line-height: 0;
+}
+
+/* Rendered size comes from TELEHEALTH_PHOTO_THUMB_PX on the image. */
+.photo {
+  max-width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--tp-radius-card);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--tp-space-2);
+}
+
+.composerInput {
+  composes: textarea from "../../../components/ui/field/field.module.css";
+  flex: 1;
+  min-height: var(--tp-size-input);
+  max-height: 10em;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.fileLabel {
+  composes: button secondary from "../../../components/ui/button/button.module.css";
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.fileLabel:focus-within {
+  outline: 2px solid var(--tp-color-focus);
+  outline-offset: 2px;
+}
+
+.fileLabel[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-4) 0;
+}
+
+.skeletonLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--tp-space-4);
+  }
+
+  .bubble {
+    max-width: 90%;
+  }
+}
+
+.badgeOffline {
+  composes: neutral from "../../../components/ui/badge/statusBadge.module.css";
+}
+
+.badgeClosed {
+  composes: neutral from "../../../components/ui/badge/statusBadge.module.css";
+}
+
+.chosen {
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
+}
+
+.priceForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tp-space-3);
+}
+
+.priceChoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tp-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.priceChoice {
+  display: flex;
+  align-items: center;
+  gap: var(--tp-space-2);
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-primary);
+  cursor: pointer;
+}
+
+.priceChoice input {
+  accent-color: var(--tp-color-action-primary);
+}
+
+.priceField {
+  composes: field from "../../../components/ui/field/field.module.css";
+}
+
+.priceLabel {
+  composes: label from "../../../components/ui/field/field.module.css";
+}
+
+.priceInput {
+  composes: input from "../../../components/ui/field/field.module.css";
+}
+
+.priceHint {
+  composes: hint from "../../../components/ui/field/field.module.css";
+}
+
+.priceError {
+  composes: error from "../../../components/ui/field/field.module.css";
+}

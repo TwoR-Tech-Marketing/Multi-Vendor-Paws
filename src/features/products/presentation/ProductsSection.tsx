@@ -1,36 +1,31 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { toLoadErrorView, type LoadErrorView } from "@/components/ui/error-state/load-error";
 import { LogoutConfirmDialog } from "@/components/ui/LogoutConfirmDialog";
-import { Routes } from "@/constants/routes";
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
 import {
   archiveVendorProductFromApi,
   fetchProductCategoriesFromApi,
   fetchVendorProductsFromApi,
   type ProductCategoryOption,
 } from "@/features/products/application/products.api";
-import { formatEgp } from "@/features/products/domain/currency";
 import type { Product } from "@/features/products/domain/types";
-import { IconEdit, IconTrash } from "@/features/products/presentation/ProductIcons";
 import {
   EMPTY_PRODUCT_LIST_FILTERS,
   type ProductListFilters,
 } from "@/features/products/lib/productListFilters";
+import { ProductsListPanel } from "@/features/products/presentation/ProductsListPanel";
 import { ProductsListActions } from "@/features/products/presentation/ProductsListActions";
-import { ProductStatusBadge } from "@/features/products/presentation/ProductStatusBadge";
 import { ProductsSkeleton } from "@/features/products/presentation/ProductsSkeleton";
-import { IconProducts } from "@/features/vendor/presentation/PortalNavIcons";
-import { useStrings } from "@/shared/preferences/PreferencesContext";
+import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./products.module.css";
 
-const LOW_STOCK_THRESHOLD = 15;
-
 export function ProductsSection() {
   const strings = useStrings();
+  const { locale } = usePreferences();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<{ value: string; label: string }[]>([]);
   const [categoryItems, setCategoryItems] = useState<ProductCategoryOption[]>([]);
@@ -38,6 +33,7 @@ export function ProductsSection() {
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<ProductListFilters>(EMPTY_PRODUCT_LIST_FILTERS);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<LoadErrorView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
@@ -54,12 +50,12 @@ export function ProductsSection() {
         })),
       );
     } catch {
-      // Category filter is optional — catalog can still load.
+      // Category filter is optional; the catalog can still load.
     }
   }, []);
 
   const loadProducts = useCallback(async () => {
-    setError(null);
+    setLoadError(null);
     if (products.length === 0) {
       setIsLoading(true);
     }
@@ -72,21 +68,18 @@ export function ProductsSection() {
         pageSize: 50,
       });
       setProducts(productPage.items);
-    } catch {
-      setError(strings.products.loadError);
+    } catch (failure) {
+      setLoadError(toLoadErrorView(failure, strings, strings.products.loadError));
     } finally {
       setIsLoading(false);
     }
-  }, [
-    filters.categoryId,
-    filters.status,
-    products.length,
-    search,
-    strings.products.loadError,
-  ]);
+  }, [filters.categoryId, filters.status, products.length, search, strings]);
 
   useEffect(() => {
-    void loadCategories();
+    const timer = window.setTimeout(() => {
+      void loadCategories();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadCategories]);
 
   useEffect(() => {
@@ -95,7 +88,10 @@ export function ProductsSection() {
   }, [searchInput]);
 
   useEffect(() => {
-    void loadProducts();
+    const timer = window.setTimeout(() => {
+      void loadProducts();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadProducts]);
 
   const isFiltered =
@@ -119,8 +115,9 @@ export function ProductsSection() {
       setSuccess(strings.products.deleteSuccess);
       setDeleteTarget(null);
       await loadProducts();
-    } catch {
-      setError(strings.products.deleteError);
+    } catch (failure) {
+      const key = vendorMessageKey(failure);
+      setError(key ? strings.vendorTypes.errors[key] : strings.products.deleteError);
     } finally {
       setIsDeleting(false);
     }
@@ -146,118 +143,26 @@ export function ProductsSection() {
         }}
       />
 
-      {error ? <div className={`${styles.alert} ${styles.alertError}`}>{error}</div> : null}
-      {success ? (
-        <div className={`${styles.alert} ${styles.alertSuccess}`}>{success}</div>
+      {error ? (
+        <div className={`${styles.alert} ${styles.alertError}`} role="alert">
+          {error}
+        </div>
       ) : null}
-
-      <article className={styles.panel}>
-        {products.length === 0 ? (
-          <div className={styles.emptyState}>
-            <div className={styles.emptyIcon} aria-hidden>
-              <IconProducts width={26} height={26} />
-            </div>
-            <h3>
-              {isFiltered
-                ? strings.products.emptyFilteredTitle
-                : strings.products.emptyTitle}
-            </h3>
-            <p>
-              {isFiltered
-                ? strings.products.emptyFilteredDescription
-                : strings.products.emptyDescription}
-            </p>
-            {isFiltered ? (
-              <div className={styles.emptyStateAction}>
-                <button type="button" className={styles.btnSecondary} onClick={clearFilters}>
-                  {strings.products.clearFilters}
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.dataTable}>
-              <thead>
-                <tr>
-                  <th>{strings.products.tableProduct}</th>
-                  <th>{strings.products.tableCategory}</th>
-                  <th>{strings.products.tablePrice}</th>
-                  <th>{strings.products.tableStock}</th>
-                  <th>{strings.products.tableStatus}</th>
-                  <th>{strings.products.tableActions}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => {
-                  const isLowStock =
-                    product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
-
-                  return (
-                    <tr key={product.productId}>
-                      <td>
-                        <div className={styles.productCell}>
-                          <div className={styles.thumb}>
-                            {product.primaryImageUrl ? (
-                              <Image
-                                src={product.primaryImageUrl}
-                                alt=""
-                                width={48}
-                                height={48}
-                                unoptimized
-                              />
-                            ) : null}
-                          </div>
-                          <div className={styles.productMeta}>
-                            <strong>{product.name}</strong>
-                            {product.description ? (
-                              <small>{product.description}</small>
-                            ) : null}
-                          </div>
-                        </div>
-                      </td>
-                      <td>{product.categoryNames[0] ?? "—"}</td>
-                      <td>{formatEgp(product.pricePiastres)}</td>
-                      <td>
-                        <span className={isLowStock ? styles.stockLow : undefined}>
-                          {isLowStock
-                            ? strings.products.stockLow.replace(
-                                "{count}",
-                                String(product.stock),
-                              )
-                            : product.stock}
-                        </span>
-                      </td>
-                      <td>
-                        <ProductStatusBadge status={product.status} strings={strings} />
-                      </td>
-                      <td>
-                        <div className={styles.actions}>
-                          <Link
-                            href={Routes.vendor.productEdit(product.productId)}
-                            className={styles.iconBtn}
-                            aria-label={strings.products.editAction}
-                          >
-                            <IconEdit />
-                          </Link>
-                          <button
-                            type="button"
-                            className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-                            aria-label={strings.products.deleteAction}
-                            onClick={() => setDeleteTarget(product)}
-                          >
-                            <IconTrash />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </article>
+      {success ? (
+        <div className={`${styles.alert} ${styles.alertSuccess}`} role="status">
+          {success}
+        </div>
+      ) : null}
+      <ProductsListPanel
+        products={products}
+        loadError={loadError}
+        isFiltered={isFiltered}
+        strings={strings}
+        locale={locale}
+        onRetry={() => void loadProducts()}
+        onClearFilters={clearFilters}
+        onDelete={setDeleteTarget}
+      />
 
       <LogoutConfirmDialog
         open={deleteTarget !== null}

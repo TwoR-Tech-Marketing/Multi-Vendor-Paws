@@ -1,37 +1,27 @@
 .overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  z-index: 200;
+  composes: scrim from "../../../components/ui/dialog/dialog.module.css";
 }
 
 .modal {
-  width: 100%;
+  composes: dialog from "../../../components/ui/dialog/dialog.module.css";
   max-width: 560px;
   max-height: min(90vh, 720px);
   display: flex;
   flex-direction: column;
-  background: var(--color-surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
+  padding: var(--tp-space-6);
 }
 
 .title {
-  margin: 0 0 var(--space-2);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-text);
+  margin: 0 0 var(--tp-space-2);
+  font-size: var(--tp-font-size-18);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
 }
 
 .subtitle {
-  margin: 0 0 var(--space-4);
-  font-size: 14px;
-  color: var(--color-text-muted);
+  margin: 0 0 var(--tp-space-4);
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-muted);
   line-height: 1.5;
 }
 
@@ -39,17 +29,17 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--tp-space-4);
 }
 
 .uploadZone {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
+  gap: var(--tp-space-3);
+  padding: var(--tp-space-6);
+  border: 1px dashed var(--tp-color-border-default);
+  border-radius: var(--tp-radius-control);
   background: var(--color-surface-2, var(--color-bg-muted));
 }
 
@@ -66,75 +56,58 @@
 }
 
 .chooseFileButton {
-  height: 44px;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font);
+  composes: button secondary from "../../../components/ui/button/button.module.css";
 }
 
 .templateButton {
-  height: 40px;
-  padding-inline: var(--space-3);
-  border: none;
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font);
+  composes: button ghost small from "../../../components/ui/button/button.module.css";
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .hint {
   margin: 0;
-  font-size: 13px;
-  color: var(--color-text-muted);
+  font-size: var(--tp-font-size-13);
+  color: var(--tp-color-text-muted);
   text-align: center;
   line-height: 1.5;
 }
 
 .error {
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
+  margin: 0 0 var(--tp-space-3);
+  padding: var(--tp-space-3);
+  border-radius: var(--tp-radius-control);
   background: var(--color-error-surface);
-  color: var(--color-error);
-  font-size: 13px;
+  color: var(--tp-color-status-danger-fg);
+  font-size: var(--tp-font-size-13);
   line-height: 1.5;
 }
 
 .success {
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--color-success-surface);
-  color: var(--color-success);
-  font-size: 13px;
+  margin: 0 0 var(--tp-space-3);
+  padding: var(--tp-space-3);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-status-success-surface);
+  color: var(--tp-color-status-success-fg);
+  font-size: var(--tp-font-size-13);
   line-height: 1.5;
 }
 
 .previewList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--tp-space-2);
 }
 
 .previewRow {
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  padding: var(--tp-space-3);
+  border: 1px solid var(--tp-color-border-default);
+  border-radius: var(--tp-radius-control);
+  background: var(--tp-color-surface-raised);
 }
 
 .previewRowInvalid {
-  border-color: var(--color-error);
+  border-color: var(--tp-color-status-danger-fg);
   background: var(--color-error-surface);
 }
 
@@ -142,95 +115,63 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
+  gap: var(--tp-space-2);
+  margin-bottom: var(--tp-space-1);
 }
 
 .previewName {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text);
+  font-size: var(--tp-font-size-14);
+  font-weight: var(--tp-font-weight-semibold);
+  color: var(--tp-color-text-primary);
 }
 
 .previewMeta {
-  font-size: 12px;
-  color: var(--color-text-muted);
+  font-size: var(--tp-font-size-12);
+  color: var(--tp-color-text-muted);
 }
 
 .badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
+  composes: badge from "../../../components/ui/badge/statusBadge.module.css";
 }
 
 .badgeValid {
-  background: var(--color-success-surface);
-  color: var(--color-success);
+  composes: success from "../../../components/ui/badge/statusBadge.module.css";
 }
 
 .badgeInvalid {
-  background: var(--color-error-surface);
-  color: var(--color-error);
+  composes: danger from "../../../components/ui/badge/statusBadge.module.css";
 }
 
 .issueList {
-  margin: var(--space-2) 0 0;
-  padding-inline-start: var(--space-4);
-  font-size: 12px;
-  color: var(--color-text-secondary, var(--color-text-muted));
+  margin: var(--tp-space-2) 0 0;
+  padding-inline-start: var(--tp-space-4);
+  font-size: var(--tp-font-size-12);
+  color: var(--color-text-secondary, var(--tp-color-text-muted));
   line-height: 1.5;
 }
 
 .issueWarning {
-  color: var(--color-warning);
+  color: var(--tp-color-status-warning-fg);
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: var(--tp-space-3);
   flex-shrink: 0;
 }
 
 .btnCancel {
-  height: 44px;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font);
+  composes: button secondary from "../../../components/ui/button/button.module.css";
 }
 
 .btnPrimary {
-  height: 44px;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: var(--gradient-primary);
-  color: var(--color-icon-on-primary);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font);
-}
-
-.btnCancel:disabled,
-.btnPrimary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  composes: button primary from "../../../components/ui/button/button.module.css";
 }
 
 .parsing {
   margin: 0;
-  font-size: 14px;
-  color: var(--color-text-muted);
+  font-size: var(--tp-font-size-14);
+  color: var(--tp-color-text-muted);
   text-align: center;
 }

@@ -12,6 +12,8 @@ import type { User } from "firebase/auth";
 
 import { firestore } from "@/lib/firebase";
 import type { VendorAccountStatus, VendorProfile } from "@/features/auth/domain/types";
+import { normalizeVendorType } from "@/features/vendor/domain/vendor-type-config";
+import type { SessionPreferences } from "@/shared/preferences/domain/session-preferences";
 import { syncVendorAccess } from "@/features/auth/infrastructure/sync-vendor-access.service";
 
 type UserDoc = {
@@ -28,6 +30,7 @@ type UserDoc = {
 };
 
 type VendorDoc = {
+  vendorType?: string;
   storeName?: string;
   status?: VendorAccountStatus;
   approvalStatus?: string;
@@ -41,6 +44,7 @@ type VendorDoc = {
 };
 
 type SignupRequestDoc = {
+  vendorType?: string;
   email?: string;
   contactEmail?: string;
   storeName?: string;
@@ -52,15 +56,23 @@ type SignupRequestDoc = {
 export type VendorSessionKind =
   | "active"
   | "pending"
+  | "rejected"
   | "suspended"
+  | "banned"
   | "mobile_app_account"
   | "wrong_sign_in_email"
   | "not_vendor";
 
 export type VendorSessionResolution = {
+  types?: import("@/features/vendor/domain/type-session").TypeSession;
+  intake?: boolean;
+  /** Single-type vendors only: whether a second service can be added. */
+  addService?: import("@/features/vendor/domain/add-service").AddServiceOffer;
   kind: VendorSessionKind;
   profile: VendorProfile | null;
   message: string;
+  /** Present when the shared session callable resolved the session. */
+  sessionPreferences?: SessionPreferences;
 };
 
 function toDate(value: Timestamp | undefined): Date | null {
@@ -145,6 +157,7 @@ function buildProfile(
       "Your store",
     status,
     approvalStatus: vendorData?.approvalStatus,
+    vendorType: normalizeVendorType(vendorData?.vendorType || signupData?.vendorType),
     ...resolveRestriction(userData, vendorData),
   };
 }

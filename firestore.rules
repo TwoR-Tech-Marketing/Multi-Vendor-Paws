@@ -29,6 +29,42 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    function isSuperAdmin() {
+      return isAdmin()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.superAdmin == true;
+    }
+
+    // Ads editors allowlist: app_config/sponsored_ads_editors.userIds (canonical).
+    // Also accepts legacy editorUserIds / uids. Same source as mobile More menu.
+    function isSponsoredAdsEditor() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/app_config/sponsored_ads_editors)
+        && (
+          (get(/databases/$(database)/documents/app_config/sponsored_ads_editors).data.keys().hasAny(['userIds'])
+            && request.auth.uid in get(/databases/$(database)/documents/app_config/sponsored_ads_editors).data.userIds)
+          || (get(/databases/$(database)/documents/app_config/sponsored_ads_editors).data.keys().hasAny(['editorUserIds'])
+            && request.auth.uid in get(/databases/$(database)/documents/app_config/sponsored_ads_editors).data.editorUserIds)
+          || (get(/databases/$(database)/documents/app_config/sponsored_ads_editors).data.keys().hasAny(['uids'])
+            && request.auth.uid in get(/databases/$(database)/documents/app_config/sponsored_ads_editors).data.uids)
+        );
+    }
+
+    function canManageSponsoredCampaigns() {
+      return isAdmin() || isSponsoredAdsEditor();
+    }
+
+    function isSponsoredCampaignMetricsBump(id, counter) {
+      let next = request.resource.data;
+      let changed = next.diff(resource.data).affectedKeys();
+      let markId = request.auth.uid + '_' + counter;
+      let mark = /databases/$(database)/documents/sponsored_campaigns/$(id)/metricMarks/$(markId);
+      return changed.hasOnly([counter, 'updatedAt'])
+        && (!changed.hasAny(['updatedAt']) || next.updatedAt == request.time)
+        && next[counter] is int
+        && next[counter] == resource.data.get(counter, 0) + 1
+        && !exists(mark) && existsAfter(mark);
+    }
+
     // Mobile checkout decrements stock on `products/{id}` inside a transaction.
     function isCheckoutStockDecrement() {
       return request.resource.data.diff(resource.data).affectedKeys()
@@ -37,6 +73,123 @@ service cloud.firestore {
         && resource.data.stock is int
         && request.resource.data.stock >= 0
         && request.resource.data.stock < resource.data.stock;
+    }
+
+    // Suspension fields. Written by Cloud Functions or an admin only.
+    // The two flags are compared by value on user documents, see below.
+    function suspendFields() {
+      return ['suspension', 'suspendReason', 'suspend_reason',
+        'suspendedAt', 'suspended_at', 'suspendedBy', 'suspended_by',
+        'suspendExpiresAt', 'suspend_expires_at', 'suspendDurationDays', 'suspend_duration_days'];
+    }
+    // Everything on a vendor document that decides whether it is open.
+    function accessFields() {
+      return ['accountStatus', 'status', 'approvalStatus', 'is_active',
+        'ban', 'isBanned', 'is_banned', 'banReason', 'ban_reason',
+        'bannedAt', 'banned_at', 'bannedBy', 'banned_by',
+        'banExpiresAt', 'ban_expires_at', 'banDurationDays', 'ban_duration_days',
+        'isSuspended', 'is_suspended'];
+    }
+
+    // Keys a client may never change on its own user document.
+    // Compared by value with defaults (an absent key equals null / false), so
+    // an old build that rewrites its whole profile with the values it loaded
+    // keeps working, while a changed role, verification, ban, test or
+    // vendor link is refused. Admin and Cloud Functions are not affected.
+    // VIP is judged by what the document says, whatever type it is stored as:
+    // only a change from not VIP to VIP is refused (see vipOf).
+    function userKeepsPrivileged() {
+      let n = request.resource.data;
+      let o = resource.data;
+      return !n.diff(o).affectedKeys().hasAny([
+          'role', 'isTest', 'accountStatus', 'vendorId', 'vendorType',
+          'isVerified',
+          'ban', 'banReason', 'ban_reason', 'bannedAt', 'banned_at',
+          'bannedBy', 'banned_by', 'banExpiresAt', 'ban_expires_at',
+          'banDurationDays', 'ban_duration_days'])
+        && !n.diff(o).affectedKeys().hasAny(suspendFields())
+        && n.get('is_banned', false) == o.get('is_banned', false)
+        && n.get('isBanned', false) == o.get('isBanned', false)
+        && n.get('isSuspended', false) == o.get('isSuspended', false)
+        && n.get('is_suspended', false) == o.get('is_suspended', false)
+        && n.get('is_active', true) == o.get('is_active', true)
+        && n.get('is_verified', false) == o.get('is_verified', false)
+        && (!vipOf(n) || vipOf(o));
+    }
+
+    // A VIP value counts as "on" unless it is absent, null, false, 0 or the
+    // text "false". Any other value, of any type, counts as on.
+    function vipOn(v) {
+      return v != null && v != false && v != 0 && v != 'false';
+    }
+
+    // True when any of the three VIP keys of the document is on.
+    function vipOf(d) {
+      return vipOn(d.get('is_vip', false))
+        || vipOn(d.get('vip', false))
+        || vipOn(d.get('isVip', false));
+    }
+
+    // A new user document written by its owner may not carry any of them.
+    function userCreateIsPlain() {
+      let d = request.resource.data;
+      return !d.keys().hasAny([
+          'role', 'isTest', 'accountStatus', 'vendorId', 'vendorType',
+          'vip', 'isVip', 'isVerified', 'is_banned', 'isBanned',
+          'ban', 'banReason', 'ban_reason', 'bannedAt', 'banned_at',
+          'bannedBy', 'banned_by', 'banExpiresAt', 'ban_expires_at',
+          'banDurationDays', 'ban_duration_days'])
+        && !d.keys().hasAny(suspendFields())
+        && d.get('is_vip', false) == false
+        && d.get('is_verified', false) == false
+        && d.get('isSuspended', false) == false
+        && d.get('is_suspended', false) == false
+        && d.get('is_active', true) == true;
+    }
+
+    // Money, payment, refund and hold fields of an order. Written
+    // when the order is created and afterwards by Cloud Functions only.
+    function orderServerKeys() {
+      return ['refundStatus', 'refundAmountPiastres', 'refundNote',
+        'refundedAt', 'refundedBy', 'ledgerHold', 'ledgerHoldAt',
+        'ledgerReleasedAt', 'holdState', 'heldAt', 'heldReason',
+        'totalPiastres', 'commissionPiastres', 'netPiastres',
+        'platformFeePiastres', 'vendorNetPiastres', 'feeModel', 'isTest',
+        'checkoutPath', 'serviceType', 'activeHoldCaseIds'];
+    }
+
+    // Fields the buyer sets at checkout and never changes afterwards.
+    function orderFrozenKeys() {
+      return ['userId', 'vendorIds', 'vendorId', 'stores', 'items',
+        'paymentMethod', 'paymentType', 'orderBreakdown', 'paymentIntentId',
+        'idempotencyKey', 'finalTotal', 'totalAmount', 'subtotal',
+        'deliveryFee', 'discount', 'promoCode', 'voucher'];
+    }
+
+    // Status style fields a vendor may update on an order they sell.
+    function orderVendorKeys() {
+      return ['status', 'lastUpdated', 'updatedAt', 'trackingHistory',
+        'confirmedAt', 'preparingAt', 'outForDeliveryAt', 'deliveredAt',
+        'cancelledAt', 'timestamps'];
+    }
+
+    // Promo code usage tick of the live checkout: +1 and the time, nothing else.
+    function isPromoUsageTick() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['usedCount', 'lastUsed'])
+        && request.resource.data.usedCount is number
+        && request.resource.data.usedCount
+          == resource.data.get('usedCount', 0) + 1;
+    }
+
+    // Voucher usage tick of the live checkout: +1, time and the buyer's uid.
+    function isVoucherUsageTick() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['currentUsageCount', 'updatedAt', 'updatedBy'])
+        && request.resource.data.currentUsageCount is number
+        && request.resource.data.currentUsageCount
+          == resource.data.get('currentUsageCount', 0) + 1
+        && request.resource.data.updatedBy == request.auth.uid;
     }
 
     // -----------------------------------------------------------------
@@ -48,46 +201,203 @@ service cloud.firestore {
     // -----------------------------------------------------------------
     match /users/{uid} {
       allow read: if isSignedIn();
-      allow write: if isOwner(uid) || isAdmin();
+      // Role, VIP, verification, ban, vendor link and isTest
+      // are written only by Cloud Functions (Admin SDK) or an admin. An
+      // owner may not add them on create, change them on update, or delete
+      // the document and recreate it without them.
+      allow create: if isAdmin() || (isOwner(uid) && userCreateIsPlain());
+      allow update: if isAdmin() || (isOwner(uid) && userKeepsPrivileged());
+      allow delete: if isAdmin();
 
-      // Pet swipe deck reads strangers' paws; only owners can edit.
+      match /addresses/{addressId} {
+        function validAddress() {
+          let d = request.resource.data;
+          return addressId.matches('^a[0-9]$')
+            && d.keys().hasOnly(['kind', 'label', 'lat', 'lng', 'addressText',
+              'notes', 'createdAt', 'updatedAt'])
+            && d.kind in ['home', 'work', 'other']
+            && ((!('label' in d) && d.kind != 'other')
+              || (d.label is string && d.label.size() >= 1 && d.label.size() <= 40))
+            && d.lat is number && d.lat >= -90 && d.lat <= 90
+            && d.lng is number && d.lng >= -180 && d.lng <= 180
+            && d.addressText is string
+            && d.addressText.size() >= 3 && d.addressText.size() <= 300
+            && (!('notes' in d) || (d.notes is string && d.notes.size() <= 300))
+            && d.updatedAt == request.time;
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validAddress()
+          && request.resource.data.createdAt == request.time;
+        allow update: if isOwner(uid) && validAddress()
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      // Pet swipe deck reads strangers' paws; only owners can edit. The
+      // verified flag is set by an admin only.
       match /paws/{pawId} {
         allow read: if isSignedIn();
-        allow write: if isOwner(uid) || isAdmin();
+        allow create: if isAdmin()
+          || (isOwner(uid)
+            && request.resource.data.get('is_verified', false) == false);
+        allow update: if isAdmin()
+          || (isOwner(uid)
+            && request.resource.data.get('is_verified', false)
+              == resource.data.get('is_verified', false));
+        allow delete: if isOwner(uid) || isAdmin();
       }
       match /reviews/{reviewId}        { allow read, write: if isSignedIn(); }
       match /notifications/{nid}       { allow read, write: if isOwner(uid); }
-      match /subscription_history/{eid} { allow read: if isOwner(uid) || isAdmin(); allow write: if isAdmin(); }
+      // Mobile assignPlanToCurrentUser batch-creates history; admin panel also writes.
+      match /subscription_history/{eid} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+      // The buyer's block list (other_profile_screen). Owner only.
+      match /blocked_users/{blockedId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
     }
 
     // -----------------------------------------------------------------
     // Vendor lifecycle (signup → vendor profile → moderation)
     // -----------------------------------------------------------------
+    function legacyVendor(id) {
+      let path = /databases/$(database)/documents/vendors/$(id);
+      return !exists(path) || get(path).data.get('multiTypeEnabled', false) == false;
+    }
+    function typedFields() {
+      return ['typeSchemaVersion', 'schemaVersion', 'multiTypeEnabled', 'typeStatus',
+        'typeRevision', 'primaryType', 'vendorTypes', 'serviceCategoryIds',
+        'types', 'serviceType', 'typeProfiles', 'activeHoldCaseIds'];
+    }
+    match /multiTypeConfig/main { allow get: if isAdmin(); }
+    match /vendorTypeReviews/{id} { allow read: if isAdmin(); }
+    match /vendors/{vendorId}/typeProfiles/{type}/{rest=**} {
+      allow read: if isOwner(vendorId) || isAdmin();
+    }
     match /vendors/{vendorId} {
-      // Public read so buyer apps can render storefronts.
-      allow read: if true;
-      // Vendor can update their own doc; admin moderation goes via Cloud Functions (Admin SDK bypasses rules).
-      allow write: if isOwner(vendorId) && isVendor();
+      // Single-type storefronts stay public by id. A converted multi-type root
+      // is private to its owner and admins; buyers get it from Cloud Functions.
+      // Only admins list vendors: no buyer or vendor app queries this collection.
+      allow get: if resource == null
+        || resource.data.get('multiTypeEnabled', false) == false
+        || isOwner(vendorId) || isAdmin();
+      allow list: if isAdmin();
+      // Vendor docs are created by approve only and never deleted by the
+      // owner (Admin SDK). The owner updates profile fields only: not
+      // the type, provider profile (change request), test flag,
+      // preferences (vendor_preferences), status, bans, Halo, platform
+      // vendor, commission or fee fields, which Cloud Functions own.
+      allow update: if isOwner(vendorId) && isVendor()
+        && resource.data.get('multiTypeEnabled', false) == false
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(accessFields())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(suspendFields())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(typedFields())
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['vendorType', 'providerProfile', 'serviceCategoryId',
+                'categorySuggestion', 'isTest', 'preferences',
+                'approvedAt', 'approvedBy', 'signupRequestId', 'banCaseId', 'originalType',
+                'holdState', 'heldAt', 'heldReason', 'holdReleasedAt',
+                'isHalo', 'platformVendor',
+                'commissionPercent', 'commissionRate', 'commissionType',
+                'feeModel', 'deal', 'vendorId', 'ownerUid', 'userId']);
+    }
+
+    // Clinic and groomer branches and services. Owner and admin read;
+    // writes go through the vendor_branches Cloud Functions (Admin SDK).
+    match /vendors/{vendorId}/branches/{branchId} {
+      match /stayUnits/{unitTypeId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+        match /nights/{date} {
+          allow read: if isOwner(vendorId) || isAdmin();
+          allow write: if false;
+        }
+      }
+      match /stayExtras/{extraId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+      }
+      allow read: if isOwner(vendorId) || isAdmin();
+      allow write: if false;
+      match /services/{serviceId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+      }
+      // Availability and slot locks. Owner and admin read; writes go
+      // through the vendor_availability Cloud Functions (Admin SDK).
+      match /availability/{docId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+      }
+      match /slotLocks/{lockId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+      }
+      // Branch rating aggregates. Written by Cloud Functions only.
+      match /stats/{docId} {
+        allow read: if isOwner(vendorId) || isAdmin();
+        allow write: if false;
+      }
+    }
+
+    // Provider rating aggregates and dashboard counters. Written by
+    // Cloud Functions only; dailyStats and patients are admin read (the
+    // provider reads them through vendor_dashboard-getProviderDashboard).
+    match /vendors/{vendorId}/stats/{docId}      { allow read: if isOwner(vendorId) || isAdmin(); allow write: if false; }
+    match /vendors/{vendorId}/dailyStats/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /vendors/{vendorId}/patients/{buyerUid} { allow read: if isAdmin(); allow write: if false; }
+
+    match /serviceCategories/{id} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /vendorTypesConfig/main {
+      allow get: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /vendor_signup_requests/{requestId}/typeProfiles/{type} {
+      allow read: if isAdmin();
+      match /documents/{documentId} {
+        allow read: if isAdmin();
+      }
     }
 
     match /vendor_signup_requests/{requestId} {
-      allow create: if isSignedIn();
+      // Only an admin may mark a request as test.
+      allow create: if isSignedIn()
+        && !request.resource.data.keys().hasAny(typedFields())
+        && legacyVendor(request.auth.uid)
+        && !('isTest' in request.resource.data)
+        // Flagged types require validation by the signup callable.
+        && request.resource.data.get('vendorType', null)
+          in [null, '', 'store', 'clinic', 'groomer', 'doctor'];
       allow read: if isSignedIn() && (
         resource.data.authUid == request.auth.uid ||
-        resource.data.email == request.auth.token.email ||
-        isAdmin()
+        isAdmin() ||
+        resource.data.email == request.auth.token.email
       );
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() && !resource.data.keys().hasAny(typedFields())
+        && !request.resource.data.keys().hasAny(typedFields());
+      allow delete: if isAdmin() && !resource.data.keys().hasAny(typedFields());
     }
 
     match /vendor_profile_change_requests/{requestId} {
       allow create: if isSignedIn()
+        && !request.resource.data.keys().hasAny(typedFields())
+        && legacyVendor(request.auth.uid)
         && request.resource.data.authUid == request.auth.uid
         && request.resource.data.vendorId == request.auth.uid;
       allow read: if isSignedIn() && (
         resource.data.authUid == request.auth.uid || isAdmin()
       );
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() && !resource.data.keys().hasAny(typedFields())
+        && !request.resource.data.keys().hasAny(typedFields());
+      allow delete: if isAdmin() && !resource.data.keys().hasAny(typedFields());
     }
 
     // -----------------------------------------------------------------
@@ -99,14 +409,37 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if isSignedIn();
 
-      allow create: if isVendor()
-        && request.resource.data.vendorId == request.auth.uid
-        && request.resource.data.isHalo == false;
+      function restricted(data) {
+        return data.get('isBanned', false) == true
+          || data.get('is_banned', false) == true
+          || data.get('isSuspended', false) == true
+          || data.get('is_suspended', false) == true
+          || data.get('status', '') in ['suspended', 'banned']
+          || data.get('accountStatus', '') in ['suspended', 'banned'];
+      }
 
-      allow update: if isVendor()
+      function productWritesAllowed() {
+        let vendor = /databases/$(database)/documents/vendors/$(request.auth.uid);
+        let profile = exists(vendor) ? get(vendor).data : {};
+        let type = profile.get('vendorType', 'store');
+        return legacyVendor(request.auth.uid) &&
+          !restricted(profile) && !restricted(userDoc()) &&
+          (type == null || (type is string && type.trim() in ['', 'store']));
+      }
+
+      // A vendor may not mark a product as a test, as the platform
+      // vendor's, or change that later.
+      allow create: if isVendor() && productWritesAllowed()
+        && request.resource.data.vendorId == request.auth.uid
+        && request.resource.data.isHalo == false
+        && !request.resource.data.keys().hasAny(['isTest', 'platformVendor']);
+
+      allow update: if (isVendor() && productWritesAllowed()
         && resource.data.vendorId == request.auth.uid
         && request.resource.data.vendorId == resource.data.vendorId
         && request.resource.data.isHalo == resource.data.isHalo
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['isTest', 'platformVendor']))
         || (isSignedIn() && isCheckoutStockDecrement());
 
       allow delete: if false; // archive via status field instead
@@ -122,8 +455,19 @@ service cloud.firestore {
     // Legacy product catalog — kept open for the live mobile app + admin panel
     // until both migrate to the top-level `products` collection.
     // -----------------------------------------------------------------
+    // Reads stay open as before. Writes are admin only, except the two
+    // usage writes the live checkout makes for a voucher (a new usage record
+    // of the buyer, and a +1 on the voucher counter).
     match /store/{document=**} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /store/vouchers/usage_records/{recordId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+    }
+    match /store/vouchers/all/{voucherId} {
+      allow update: if isSignedIn() && isVoucherUsageTick();
     }
 
     // -----------------------------------------------------------------
@@ -132,11 +476,33 @@ service cloud.firestore {
     match /governorates/{id}             { allow read: if true;          allow write: if isAdmin(); }
     match /category_governorates/{id}    { allow read: if true;          allow write: if isAdmin(); }
     match /delivery_fees/{id}            { allow read: if true;          allow write: if isAdmin(); }
-    match /promo_codes/{id}              { allow read: if isSignedIn();  allow write: if true; } // mobile increments usedCount on checkout
+
+    // Vendor document requirements and submissions
+    match /vendorDocumentRequirements/{vendorType} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    match /vendorDocuments/{documentId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource.data.vendorId == request.auth.uid);
+      // Metadata writes go through callables (Admin SDK). Clients do not write.
+      allow write: if false;
+    }
+    match /holdCases/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    // The live checkout ticks usedCount +1 (and lastUsed); everything
+    // else is admin only.
+    match /promo_codes/{id} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn() && isPromoUsageTick());
+    }
 
     // -----------------------------------------------------------------
-    // Orders — current mobile-app contract (single-seller buyer order)
-    // Vendor-side reads happen via `vendorOrders` (Phase 3 split).
+    // Orders: the current mobile app shape (single-seller buyer order)
+    // Vendor-side reads happen via `vendorOrders` (the per-vendor split).
     //
     // Mobile app performs an idempotency lookup `where idempotencyKey == X`
     // before checkout — Firestore rejects that query under a per-doc
@@ -146,12 +512,24 @@ service cloud.firestore {
     // -----------------------------------------------------------------
     match /orders/{orderId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn() && (
-        resource.data.userId == request.auth.uid ||
-        (resource.data.vendorIds is list && request.auth.uid in resource.data.vendorIds) ||
-        isAdmin()
-      );
+      // The buyer creates its own order, without server money, refund,
+      // hold, test or checkout path fields.
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid
+        && !request.resource.data.keys().hasAny(orderServerKeys());
+      // The buyer updates status, payment status, stock flag, tracking
+      // and timestamps (cancel and paid flows) but not what it ordered, who
+      // sold it, how it is paid, or any money, refund or hold field. A
+      // vendor of the order updates status style fields only. Admin all.
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid
+          && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(orderFrozenKeys())
+          && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(orderServerKeys()))
+        || (isSignedIn() && resource.data.vendorIds is list
+          && request.auth.uid in resource.data.vendorIds
+          && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(orderVendorKeys()));
       allow delete: if isAdmin();
     }
 
@@ -164,17 +542,26 @@ service cloud.firestore {
         resource.data.buyerUid == request.auth.uid ||
         isAdmin()
       );
-      // Vendor may update only status fields on their own slice.
-      allow update: if isVendor()
+      // A vendor (or an admin on an editable slice) updates status,
+      // history and the time only. Payment method, hold, refund and money
+      // fields are server only.
+      allow update: if (isVendor()
+        && resource.data.status != 'cancelled'
+        && (resource.data.status != 'delivered' || request.resource.data.status in ['delivered', 'cancelled'])
         && resource.data.vendorId == request.auth.uid
         && request.resource.data.vendorId == resource.data.vendorId
         && request.resource.data.orderId == resource.data.orderId
         && request.resource.data.buyerUid == resource.data.buyerUid
+        && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'statusHistory', 'updatedAt']))
         || (isAdmin()
+          && resource.data.status != 'cancelled'
           && resource.data.adminEditable == true
           && request.resource.data.vendorId == resource.data.vendorId
           && request.resource.data.orderId == resource.data.orderId
-          && request.resource.data.buyerUid == resource.data.buyerUid);
+          && request.resource.data.buyerUid == resource.data.buyerUid
+          && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'statusHistory', 'updatedAt']));
       allow create: if false;
       allow delete: if isAdmin() && resource.data.adminEditable == true;
     }
@@ -207,6 +594,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Per-vendor admin settings (delivery fee). Admin only; never
+    // readable by the vendor or the buyer. Buyers get the fee through server
+    // responses only.
+    match /vendorAdminSettings/{vendorId} {
+      allow read, write: if isAdmin();
+    }
+
     // -----------------------------------------------------------------
     // Carts — buyer-owned, single doc per uid
     // -----------------------------------------------------------------
@@ -229,11 +623,176 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Vendor notifications inbox. Separate from buyer `notifications`.
+    // Owner read only; writes go through Cloud Functions (Admin SDK).
+    match /vendorNotifications/{id} {
+      allow read: if isSignedIn() && resource.data.vendorId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Vendor coupons. Closed to every client; the portal, vendor app and
+    // admin panel use the vendor_coupons Cloud Functions (Admin SDK).
+    match /vendorCoupons/{couponId} {
+      allow read, write: if false;
+      match /{sub=**} { allow read, write: if false; }
+    }
+
+    // Vendor FCM device tokens, functions only.
+    match /vendorFcmTokens/{id} {
+      allow read, write: if false;
+    }
+
+    // Telehealth. All writes are Cloud Functions only. Participants
+    // (buyer, assigned doctor) and admins read; queued sessions are not
+    // readable by doctors here (doctorId is null), the queue is callable only.
+    match /telehealthSessions/{sessionId} {
+      allow read: if isAdmin() || (isSignedIn() && (resource.data.buyerUid == request.auth.uid
+        || resource.data.doctorId == request.auth.uid));
+      allow write: if false;
+      match /messages/{messageId} {
+        allow read: if isAdmin() || (isSignedIn() && (
+          get(/databases/$(database)/documents/telehealthSessions/$(sessionId)).data.buyerUid == request.auth.uid ||
+          get(/databases/$(database)/documents/telehealthSessions/$(sessionId)).data.doctorId == request.auth.uid));
+        allow write: if false;
+      }
+    }
+    match /doctorAvailability/{doctorId} { allow read: if isOwner(doctorId) || isAdmin(); allow write: if false; }
+    match /telehealthConfig/{docId}      { allow read: if isSignedIn(); allow write: if false; }
+    // A doctor's own price. Doctors and buyers get it from the functions.
+    match /doctorPrices/{doctorId}       { allow read: if isAdmin(); allow write: if false; }
+    // Commission deals, per vendor and per type. Vendors get theirs from the functions.
+    match /vendorDeals/{vendorId} {
+      allow read: if isAdmin();
+      allow write: if false;
+      match /types/{type} { allow read: if isAdmin(); allow write: if false; }
+    }
+    // The buyer's consultation checkout (payable target of payment
+    // kind telehealth) and the admin only payment link of a paid session.
+    // Doctors read neither. All writes are Cloud Functions only.
+    match /telehealthCheckouts/{checkoutId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+      allow write: if false;
+    }
+    match /telehealthSessionPayments/{sessionId} { allow read: if isAdmin(); allow write: if false; }
+
+    // Appointments. All writes are Cloud Functions only. The provider and
+    // the buyer get their own through callables, which leave out the refund
+    // fee and reference; only admins read the documents.
+    match /appointments/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+      match /extraInvoices/{invoiceId} { allow read: if isAdmin(); allow write: if false; }
+    }
+    match /supportCases/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /appointmentsConfig/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    // Points ledger, balances and config. Functions only; buyers
+    // read through the points-getMyPoints callable. Admin read only.
+    match /pointsLedger/{id}   { allow read: if isAdmin(); allow write: if false; }
+    match /pointsBalances/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /pointsConfig/{id}   { allow read: if isAdmin(); allow write: if false; }
+
+    // Server payments. Functions only; buyers use the payments callables.
+    match /payments/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /platformFees/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /savedCards/{id} { allow read, write: if false; }
+    match /cardSaveSessions/{id} { allow read, write: if false; }
+    match /planRenewals/{id} { allow read, write: if false; }
+    match /gatewayRefundIds/{id} { allow read, write: if false; }
+    match /refundProofs/{id} { allow read, write: if false; }
+    match /fawaterakTokens/{id} { allow read, write: if false; }
+    match /paymentInvoices/{id}      { allow read: if isAdmin(); allow write: if false; }
+    match /paymentWebhookEvents/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /paymentsConfig/{id}       { allow read: if isAdmin(); allow write: if false; }
+    // Server-only stock and coupon reservation of a card order
+    // waiting for payment (the order doc is client writable).
+    match /orderHolds/{id}           { allow read: if isAdmin(); allow write: if false; }
+    // Payment method copied at creation by a server trigger.
+    match /orderPaymentMethods/{id}  { allow read: if isAdmin(); allow write: if false; }
+    // Legacy checkout through the server. Invoice records and the
+    // per uid rate limit counters are written by functions only.
+    match /legacyInvoices/{id}       { allow read: if isAdmin(); allow write: if false; }
+    match /legacyPaymentLimits/{id}  { allow read: if isAdmin(); allow write: if false; }
+
+    // Admin payment checks of legacy online orders (functions only).
+    match /legacyPaymentChecks/{id}  { allow read: if isAdmin(); allow write: if false; }
+
+    // Account deletion requests. Functions only; the owner reads
+    // their own request, admins read every request and the switch.
+    match /accountDeletionRequests/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+    match /accountDeletionConfig/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    // Maps proxy switch and per uid rate limit counters (functions only).
+    match /mapsConfig/{id}           { allow read: if isAdmin(); allow write: if false; }
+    match /mapsRateLimits/{id}       { allow read: if isAdmin(); allow write: if false; }
+
+    // In-app purchases. Functions only. The owner reads their
+    // entitlement (store status card); store records and the server
+    // switch are admin read only; the catalog is read by signed-in users
+    // and edited by admins. users/{uid} plan fields stay owner writable
+    // until the forced update, as the live Fawaterak flow writes them.
+    match /entitlements/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if false;
+      match /stickers/{stickerId} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow write: if false;
+      }
+    }
+    match /iapSubscriptions/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /iapTransactions/{id}  { allow read: if isAdmin(); allow write: if false; }
+    match /iapNotifications/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /iapConfig/{id}        { allow read: if isAdmin(); allow write: if false; }
+    match /iapCatalog/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    // Sticker coins. The owner reads their balance and ledger;
+    // only Cloud Functions write (the ledger is append-only).
+    match /wallets/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if false;
+    }
+    match /coinLedger/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /hotelStays/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /hotelStaysConfig/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /stayReviews/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Appointment reviews. The buyer reads their own; admins read all.
+    // Providers read through appointment_reviews callables (buyer data
+    // stripped). Writes are Cloud Functions only.
+    match /appointmentReviews/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+      allow write: if false;
+    }
+
     // -----------------------------------------------------------------
     // Admin governance + audit
     // -----------------------------------------------------------------
     match /admins/{uid}                 { allow read: if isOwner(uid) || isAdmin(); allow write: if isAdmin(); }
-    match /admin_actions/{id}           { allow read: if isAdmin(); allow write: if isAdmin(); }
+    match /admin_actions/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && !request.resource.data.keys().hasAny(['serviceType', 'actionId']);
+      allow update: if isAdmin() && !resource.data.keys().hasAny(['serviceType', 'actionId'])
+        && !request.resource.data.keys().hasAny(['serviceType', 'actionId']);
+      allow delete: if isAdmin() && !resource.data.keys().hasAny(['serviceType', 'actionId']);
+    }
     match /admin_notifications/{id}     { allow read: if isAdmin(); allow create: if isSignedIn(); allow update, delete: if isAdmin(); }
     match /account_history_hub/{id}     { allow read: if isAdmin(); allow write: if false; }
     match /error_logs/{id}              { allow create: if isSignedIn(); allow read, update, delete: if isAdmin(); }
@@ -288,7 +847,98 @@ service cloud.firestore {
     match /matches/{id}                   { allow read, write: if isSignedIn(); }
     match /gifts/{id}                     { allow read, write: if isSignedIn(); }
     match /review_reports/{id}            { allow read, write: if isSignedIn(); }
-    match /sponsored_campaigns/{id}       { allow read: if true; allow write: if isAdmin(); }
+    // Editors initialize counters at zero. Subsequent increments require
+    // a fresh marker, even for editors and admins.
+    match /sponsored_campaigns/{id} {
+      allow read: if true;
+      allow create: if canManageSponsoredCampaigns()
+        // Both apps fall back to snake_case counters on legacy documents.
+        && !request.resource.data.keys().hasAny(['impression_count', 'click_count'])
+        && request.resource.data.get('impressionCount', 0) == 0
+        && request.resource.data.get('clickCount', 0) == 0;
+      allow delete: if canManageSponsoredCampaigns();
+      allow update: if (canManageSponsoredCampaigns()
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['impressionCount', 'clickCount', 'impression_count', 'click_count']))
+        || (isSignedIn() && (isSponsoredCampaignMetricsBump(id, 'impressionCount')
+          || isSponsoredCampaignMetricsBump(id, 'clickCount')));
+
+      match /metricMarks/{markId} {
+        function validMetricMark() {
+          let data = request.resource.data;
+          let campaign = /databases/$(database)/documents/sponsored_campaigns/$(id);
+          return data.keys().hasOnly(['uid', 'counter', 'createdAt'])
+            && data.uid == request.auth.uid
+            && data.counter in ['impressionCount', 'clickCount']
+            && markId == data.uid + '_' + data.counter
+            && data.createdAt == request.time
+            && getAfter(campaign).data[data.counter]
+              == get(campaign).data.get(data.counter, 0) + 1;
+        }
+        allow read: if isAdmin();
+        allow create: if isSignedIn() && validMetricMark();
+      }
+    }
+
+    // Config docs (e.g. sponsored_ads_editors allowlist).
+    match /app_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Public before login. Legacy android/ios fields coexist with buyer
+    // and partner policies. No private data belongs in this document.
+    match /version/config {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    // "Report user" (other_profile_screen.dart) adds a doc with
+    // reportedUserId, reporterUserId, reason, timestamp. Admin reads. An
+    // admin may update only the handling fields: status (open or handled),
+    // handledAt (the server time of the write, never a client date) and
+    // handledBy (the admin's own uid); no other field of a report can be
+    // changed. Removing handledAt (reopen) or leaving it untouched is allowed.
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'reportedUserId', 'reporterUserId', 'reason', 'timestamp'])
+        && request.resource.data.reporterUserId == request.auth.uid
+        && request.resource.data.reportedUserId is string
+        && request.resource.data.reportedUserId.size() > 0
+        && request.resource.data.reportedUserId.size() <= 128
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 4096
+        && request.resource.data.timestamp == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'handledAt', 'handledBy'])
+        && request.resource.data.get('status', 'open') in ['open', 'handled']
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+               .hasAny(['handledAt'])
+            || request.resource.data.get('handledAt', request.time)
+               == request.time)
+        && request.resource.data.get('handledBy', request.auth.uid)
+             == request.auth.uid;
+    }
+
+    // Service requests. The owner field is user_id (service_request.js,
+    // panel model). The buyer reviews its own request (app_review_dialog.dart
+    // writes userRating and userReview); everything else is admin.
+    match /service_requests/{requestId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.user_id == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.user_id == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['userRating', 'userReview']));
+      match /messages/{messageId} {
+        allow read, write: if isAdmin();
+      }
+    }
     match /adaption_community/{id}        { allow read, write: if isSignedIn(); }
     match /pet_data/{document=**}         { allow read: if true; allow write: if isAdmin(); }
     match /services_places/{id}           { allow read: if true; allow write: if isAdmin(); }
@@ -330,6 +980,86 @@ service cloud.firestore {
     }
 
     match /order_analytics/{id}           { allow read: if isAdmin(); allow create: if isSignedIn(); allow update, delete: if isAdmin(); }
+
+    // -----------------------------------------------------------------
+    // Events (Discopawty and future events)
+    // - draft: superAdmin only. active/ended: any signed-in user.
+    // - Attendees: owner reads own ticket (incl. ticket_secret); mods cannot.
+    // - Check-in / secrets never written by owners; check-in via CF only.
+    // - superAdmin may create/update for import/link (not checked_in*).
+    // - Moderators: own assignment doc; collectionGroup by user_id.
+    // -----------------------------------------------------------------
+    match /events/{eventId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn()
+          && resource.data.status in ['active', 'ended']);
+      allow write: if isSuperAdmin();
+
+      match /attendees/{attendeeId} {
+        allow read: if isSuperAdmin()
+          || (isSignedIn() && resource.data.user_id == request.auth.uid);
+        allow create: if isSuperAdmin()
+          && request.resource.data.checked_in == false
+          && !('checked_in_at' in request.resource.data
+            && request.resource.data.checked_in_at != null)
+          && !('checked_in_by' in request.resource.data
+            && request.resource.data.checked_in_by != null);
+        // Checked-in attendees are history: never deletable, even by
+        // superAdmin. get() defaults keep missing fields safe. (Same as the
+        // live rules, buyer commit 7a7a008.)
+        allow delete: if isSuperAdmin()
+          && resource.data.get('checked_in', false) != true
+          && resource.data.get('checked_in_at', null) == null;
+        // Owners/mods cannot update. SuperAdmin may update non-check-in
+        // fields (import/link) including ticket_code / ticket_secret /
+        // ticket_active. checked_in* stay CF-only.
+        allow update: if isSuperAdmin()
+          && request.resource.data.checked_in == resource.data.checked_in
+          && request.resource.data.checked_in_at == resource.data.checked_in_at
+          && request.resource.data.checked_in_by == resource.data.checked_in_by
+          && (
+            !('checked_in_method' in resource.data)
+            || request.resource.data.checked_in_method
+              == resource.data.checked_in_method
+          );
+      }
+
+      match /moderators/{moderatorId} {
+        allow read: if isSuperAdmin()
+          || (isSignedIn()
+            && (request.auth.uid == moderatorId
+              || resource.data.user_id == request.auth.uid));
+        allow create, update: if isSuperAdmin()
+          && request.resource.data.user_id is string
+          && request.resource.data.user_id == moderatorId;
+        allow delete: if isSuperAdmin();
+      }
+
+      // Attendees removed by an admin; sheet imports skip these IDs.
+      // superAdmin only — no update (restore = delete), no collection-group
+      // rule, so users and moderators can never read this.
+      match /removed_attendees/{removedId} {
+        allow read, create, delete: if isSuperAdmin();
+      }
+    }
+
+    // Collection-group queries: my tickets / events I moderate.
+    match /{path=**}/attendees/{attendeeId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && resource.data.user_id == request.auth.uid);
+    }
+    match /{path=**}/moderators/{moderatorId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn()
+          && (request.auth.uid == moderatorId
+            || resource.data.user_id == request.auth.uid));
+    }
+    // Admin collection group read of branches, for the panel's
+    // governorate delete guard (branches by governorateId). Admin only;
+    // owners keep their per-path read under vendors/{vendorId}/branches.
+    match /{path=**}/branches/{branchId} {
+      allow read: if isAdmin();
+    }
 
     // -----------------------------------------------------------------
     // Default deny

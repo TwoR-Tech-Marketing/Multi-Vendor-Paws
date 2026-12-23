@@ -1,3 +1,4 @@
+import { productWriteGuard } from "@/features/products/application/product-write-guard";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
@@ -11,6 +12,7 @@ import {
   apiGenericError,
   apiUnauthorized,
 } from "@/lib/api/response";
+import { storeRestrictedResponse } from "@/lib/api/vendor-message";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 import { Strings } from "@/constants/strings";
 
@@ -42,6 +44,9 @@ export async function POST(request: Request) {
     return apiForbidden();
   }
 
+  const denied = productWriteGuard(context.session);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { products } = importProductsSchema.parse(body);
@@ -65,6 +70,15 @@ export async function POST(request: Request) {
         );
         created.push(serializeProduct(product));
       } catch (error) {
+        const restricted = storeRestrictedResponse(context.session, error);
+        if (restricted) {
+          // The store closed while importing: nothing after this row can be added.
+          if (!created.length) return restricted;
+          for (let rest = index; rest < products.length; rest += 1) {
+            failed.push({ index: rest, error: Strings.errors.generic });
+          }
+          break;
+        }
         failed.push({
           index,
           error:

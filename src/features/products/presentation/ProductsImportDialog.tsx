@@ -1,5 +1,7 @@
 "use client";
 
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
@@ -58,11 +60,25 @@ export function ProductsImportDialog({
     }
   }, []);
 
-  useEffect(() => {
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (seenOpen !== open) {
+    setSeenOpen(open);
     if (!open) {
-      resetState();
+      setStep("upload");
+      setIsParsing(false);
+      setIsImporting(false);
+      setFileError(null);
+      setImportError(null);
+      setRows([]);
+      setResult(null);
     }
-  }, [open, resetState]);
+  }
+
+  useEffect(() => {
+    if (!open && fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -132,12 +148,13 @@ export function ProductsImportDialog({
       if (response.createdCount > 0) {
         onImported(response.createdCount);
       }
-    } catch {
-      setImportError(strings.products.import.importError);
+    } catch (failure) {
+      const key = vendorMessageKey(failure);
+      setImportError(key ? strings.vendorTypes.errors[key] : strings.products.import.importError);
     } finally {
       setIsImporting(false);
     }
-  }, [onImported, rows, strings.products.import.importError]);
+  }, [onImported, rows, strings]);
 
   if (!open) return null;
 

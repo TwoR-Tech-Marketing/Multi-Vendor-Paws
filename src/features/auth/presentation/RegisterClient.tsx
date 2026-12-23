@@ -1,20 +1,52 @@
 "use client";
 
+import { SignupCategoryFields } from "@/features/auth/presentation/SignupCategoryFields";
+import { useSignupOptions } from "@/features/auth/presentation/useSignupOptions";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import type { GovernorateOption } from "@/features/coverage/domain/types";
+import { CoverageEditor } from "@/features/coverage/presentation/CoverageEditor";
+import {
+  initialSignupArea, signupLocationFields, updateSignupZone,
+} from "../domain/signup-location";
+import { invalidProps, SignupFieldError } from "./SignupFieldError";
+import { BusinessAddress } from "./BusinessAddress";
+import { SignupLocationReview } from "./SignupLocationReview";
 import type { VendorSignupPayload } from "@/features/auth/domain/types";
-import { mapAuthError } from "@/features/auth/domain/errors";
+import {
+  accountStepError,
+  businessFieldErrors,
+  resolveRegisterError,
+  logoFileError,
+  signupSubmitError,
+  type RegisterError,
+} from "@/features/auth/domain/register-errors";
+import { contactPhoneSchema, signupBusinessSchema } from "@/features/auth/domain/signup-schema";
+import {
+  EMPTY_PROVIDER_TEXT_FIELDS,
+  buildProviderProfilePayload,
+  type ProviderTextFields,
+} from "@/features/vendor/domain/provider-profile-schema";
+import type { VendorType } from "@/features/vendor/domain/vendor-type-config";
+import { ProviderFieldsInputs } from "@/features/vendor/presentation/ProviderFieldsInputs";
+import { VendorTypePicker } from "@/features/vendor/presentation/VendorTypePicker";
+import { useStrings } from "@/shared/preferences/PreferencesContext";
 import { Routes } from "@/constants/routes";
 import {
+  loadSignupGovernorates,
   submitVendorSignupRequest,
-  uploadVendorLogo,
-} from "@/features/auth/infrastructure/vendor-signup.service";
-import { PawlioLogo } from "@/shared/components/PawlioLogo";
+  uploadSignupLogo,
+} from "../application/vendor-signup";
+import { RegisterErrorAlert } from "./RegisterErrorAlert";
+import { PartnerHomeLink } from "./PartnerHomeLink";
+import { BrandText } from "./BrandText";
+import { publicPalette } from "./publicPalette";
 import styles from "./auth.module.css";
 
-type FormState = Omit<VendorSignupPayload, "logoUrl"> & {
+type FormState = Omit<VendorSignupPayload, "deliveryCoverage" | "logoUrl" | "vendorType" | "providerProfile"> & {
   confirmPassword: string;
 };
 
@@ -33,46 +65,89 @@ const initialForm: FormState = {
 
 export function RegisterClient() {
   const router = useRouter();
+  const strings = useStrings();
+  const { signupTypes, category, categories, setCategory } = useSignupOptions();
   const [step, setStep] = useState(1);
+  const [vendorType, setVendorType] = useState<VendorType>("store");
+  const [providerFields, setProviderFields] = useState<ProviderTextFields>(
+    EMPTY_PROVIDER_TEXT_FIELDS,
+  );
+  const typeStrings = strings.vendorTypes[vendorType];
   const [form, setForm] = useState<FormState>(initialForm);
+  const [area, setArea] = useState(initialSignupArea);
+  const [governorates, setGovernorates] = useState<GovernorateOption[] | null>(null);
+  const needsGovernorates = step === 2 && vendorType === "store" && governorates === null;
+  useEffect(() => {
+    if (!needsGovernorates) return;
+    let active = true;
+    void loadSignupGovernorates().then(items => {
+      if (active) setGovernorates(items);
+    });
+    return () => { active = false; };
+  }, [needsGovernorates]);
+
+  const [showErrors, setShowErrors] = useState(false);
+  const locationFields = signupLocationFields(
+    vendorType, area, form.contactAddress, form.contactAddressLocation,
+  );
+  const [addressPending, setAddressPending] = useState(false);
+  const [logoError, setLogoError] = useState<RegisterError | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RegisterError | null>(null);
+  const signupStrings = strings.signup;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const reviewRows = useMemo(
-    () => [
-      ["Owner", form.ownerName],
-      ["Sign-in email", form.email],
-      ["Phone", form.phone],
-      ["Store", form.storeName],
-      ["Description", form.storeDescription],
-      ["Contact phone", form.contactPhone],
-      ["Store contact email", form.contactEmail],
-      ["Address", form.contactAddress],
-    ],
-    [form],
+  const businessInput = useMemo(
+    () => ({
+      ...(vendorType === "other" ? { vendorType, ...category } : { vendorType }),
+      storeName: form.storeName,
+      storeDescription: form.storeDescription,
+      providerProfile: buildProviderProfilePayload(vendorType, providerFields),
+    }),
+    [category, vendorType, form.storeName, form.storeDescription, providerFields],
   );
+
+  const reviewRows = useMemo(() => {
+    const providerLabels = strings.vendorTypes.providerFields;
+    const providerRows = Object.entries(businessInput.providerProfile ?? {})
+      .filter(([, value]) => value.trim())
+      .map(([key, value]) => [providerLabels[key as keyof ProviderTextFields], value]);
+    return [
+      [strings.vendorTypes.title, typeStrings.label],
+      [strings.signup.fields.ownerName, form.ownerName],
+      [strings.signup.fields.email, form.email],
+      [strings.signup.fields.phone, form.phone],
+      [typeStrings.fields.storeName, form.storeName],
+      [typeStrings.fields.storeDescription, form.storeDescription],
+      ...providerRows,
+      ...(vendorType === "other" ? [
+        [strings.vendorTypes.category.label, categories.find(c => c.value === category.serviceCategoryId)?.label],
+        [strings.vendorTypes.category.suggestion, category.categorySuggestion.trim() || strings.states.notProvided],
+      ] : []),
+      [strings.signup.fields.contactPhone, form.contactPhone],
+      [strings.signup.fields.contactEmail, form.contactEmail],
+    ];
+  }, [businessInput, categories, category, form, strings, typeStrings, vendorType]);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function validateStep1(): string | null {
-    if (form.password.length < 8) return "Password must be at least 8 characters.";
-    if (form.password !== form.confirmPassword) return "Passwords do not match.";
-    return null;
-  }
-
-  function validateStep2(): string | null {
-    if (!form.storeName.trim() || !form.storeDescription.trim()) {
-      return "Store name and description are required.";
+  const issues = businessFieldErrors(businessInput, form);
+  const errors: Record<string, string> = {};
+  if (showErrors) {
+    for (const [field, issue] of Object.entries(issues)) {
+      if (issue) errors[field] = resolveRegisterError(issue, strings);
     }
-    return null;
   }
+  if (logoError) errors.logo = resolveRegisterError(logoError, strings);
 
   function onLogoChange(file: File | null) {
+    const fileError = file && logoFileError(file);
+    setLogoError(fileError);
+    if (fileError) file = null;
     setLogoFile(file);
     if (!file) {
       setLogoPreview(null);
@@ -83,8 +158,32 @@ export function RegisterClient() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+    if (step === 1) {
+      const issue = accountStepError(form);
+      setError(issue);
+      if (!issue) setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (addressPending) return;
+      if (Object.keys(issues).length || logoError || !locationFields) {
+        setShowErrors(true);
+        const formElement = event.currentTarget;
+        requestAnimationFrame(() => {
+          const first = formElement.querySelector<HTMLElement>('[aria-invalid="true"]');
+          first?.focus({ preventScroll: true });
+          first?.scrollIntoView({ block: "center" });
+        });
+        return;
+      }
+      setShowErrors(false);
+      setStep(3);
+      return;
+    }
+    if (!locationFields) return;
     if (!acceptedTerms) {
-      setError("Please accept the vendor terms to continue.");
+      setError({ source: "terms" });
       return;
     }
 
@@ -94,39 +193,39 @@ export function RegisterClient() {
     try {
       let logoUrl: string | null = null;
       if (logoFile) {
-        logoUrl = await uploadVendorLogo(logoFile);
+        logoUrl = await uploadSignupLogo(logoFile);
       }
 
+      const { providerProfile, ...business } = signupBusinessSchema.parse(businessInput);
       await submitVendorSignupRequest({
         ownerName: form.ownerName.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         password: form.password,
-        storeName: form.storeName.trim(),
-        storeDescription: form.storeDescription.trim(),
-        contactPhone: form.contactPhone.trim(),
+        contactPhone: contactPhoneSchema.parse(form.contactPhone),
         contactEmail: form.contactEmail.trim(),
         contactAddress: form.contactAddress.trim(),
+        ...locationFields,
         logoUrl,
+        ...business,
+        ...(providerProfile ? { providerProfile } : {}),
       });
 
       router.replace(`${Routes.auth.login}?submitted=1`);
     } catch (submitError) {
-      setError(mapAuthError(submitError));
+      setError(signupSubmitError(submitError));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={publicPalette}>
       <section className={`${styles.card} ${styles.cardWide}`}>
         <div className={styles.brand}>
-          <PawlioLogo className={styles.logoMark} />
-          <h2>Become a Pawlio vendor</h2>
-          <p>
-            Complete all steps. Your store will be reviewed before activation.
-          </p>
+          <PartnerHomeLink className={styles.logoMark} />
+          <h1><BrandText text={signupStrings.title} /></h1>
+          <p>{signupStrings.subtitle}</p>
         </div>
 
         <div className={styles.steps}>
@@ -142,58 +241,58 @@ export function RegisterClient() {
               }`}
             >
               <span>{value}</span>
-              {value === 1 ? "Account" : value === 2 ? "Store" : "Review"}
+              {value === 1
+                ? signupStrings.steps.account
+                : value === 2
+                  ? signupStrings.steps.business
+                  : signupStrings.steps.review}
             </div>
           ))}
         </div>
 
-        {error ? (
-          <div className={`${styles.alert} ${styles.alertError}`} role="alert">
-            {error}
-          </div>
-        ) : null}
+        <RegisterErrorAlert error={error} />
 
-        <form onSubmit={onSubmit}>
+        <form noValidate onSubmit={onSubmit}>
           {step === 1 ? (
             <>
-              <h3 className={styles.panelTitle}>Account details</h3>
+              <h2 className={styles.panelTitle}>{signupStrings.sections.account}</h2>
               <div className={styles.formGrid}>
                 <label className={`${styles.field} ${styles.span2}`}>
-                  Owner full name *
+                  {signupStrings.fields.ownerName} *
                   <input
                     required
                     minLength={2}
                     value={form.ownerName}
                     onChange={(e) => updateField("ownerName", e.target.value)}
-                    placeholder="Ahmed Hassan"
+                    placeholder={signupStrings.placeholders.ownerName}
                   />
                 </label>
                 <label className={styles.field}>
-                  Business email (sign-in) *
+                  {signupStrings.fields.email} *
                   <input
                     type="email"
                     required
                     autoComplete="username email"
                     value={form.email}
                     onChange={(e) => updateField("email", e.target.value)}
-                    placeholder="vendor@store.com"
+                    placeholder={signupStrings.placeholders.email}
                   />
                   <span className={styles.fieldHint}>
-                    Use this email and password to sign in after admin approval.
+                    {signupStrings.hints.email}
                   </span>
                 </label>
                 <label className={styles.field}>
-                  Mobile phone *
+                  {signupStrings.fields.phone} *
                   <input
                     type="tel"
                     required
                     value={form.phone}
                     onChange={(e) => updateField("phone", e.target.value)}
-                    placeholder="+20 10x xxx xxxx"
+                    placeholder={signupStrings.placeholders.phone}
                   />
                 </label>
                 <label className={styles.field}>
-                  Password *
+                  {signupStrings.fields.password} *
                   <input
                     type="password"
                     required
@@ -201,11 +300,11 @@ export function RegisterClient() {
                     autoComplete="new-password"
                     value={form.password}
                     onChange={(e) => updateField("password", e.target.value)}
-                    placeholder="Min. 8 characters"
+                    placeholder={signupStrings.placeholders.password}
                   />
                 </label>
                 <label className={styles.field}>
-                  Confirm password *
+                  {signupStrings.fields.confirmPassword} *
                   <input
                     type="password"
                     required
@@ -213,28 +312,16 @@ export function RegisterClient() {
                     autoComplete="new-password"
                     value={form.confirmPassword}
                     onChange={(e) => updateField("confirmPassword", e.target.value)}
-                    placeholder="Repeat password"
+                    placeholder={signupStrings.placeholders.confirmPassword}
                   />
                 </label>
               </div>
               <div className={styles.actions}>
-                <Link href="/" className={styles.btnSecondary}>
-                  Cancel
+                <Link href={Routes.home} className={styles.btnSecondary}>
+                  {strings.common.cancel}
                 </Link>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => {
-                    const validationError = validateStep1();
-                    if (validationError) {
-                      setError(validationError);
-                      return;
-                    }
-                    setError(null);
-                    setStep(2);
-                  }}
-                >
-                  Continue to store setup
+                <button type="submit" className={styles.btnPrimary}>
+                  {signupStrings.continue}
                 </button>
               </div>
             </>
@@ -242,95 +329,131 @@ export function RegisterClient() {
 
           {step === 2 ? (
             <>
-              <h3 className={styles.panelTitle}>Store profile</h3>
+              <h2 className={styles.panelTitle}>{signupStrings.sections.business}</h2>
+              <VendorTypePicker signupTypes={signupTypes} strings={strings} value={vendorType} onChange={setVendorType} />
               <div className={styles.formGrid}>
                 <label className={`${styles.field} ${styles.span2}`}>
-                  Store name *
+                  {typeStrings.fields.storeName} *
                   <input
                     required
+                    {...invalidProps("storeName", errors.storeName)}
                     value={form.storeName}
                     onChange={(e) => updateField("storeName", e.target.value)}
-                    placeholder="Happy Tails Hub"
+                    placeholder={typeStrings.placeholders.storeName}
                   />
+                  <SignupFieldError field="storeName" message={errors.storeName} />
                 </label>
                 <label className={`${styles.field} ${styles.span2}`}>
-                  Store description *
+                  {typeStrings.fields.storeDescription} *
                   <textarea
                     rows={3}
                     required
+                    {...invalidProps("storeDescription", errors.storeDescription)}
                     value={form.storeDescription}
                     onChange={(e) => updateField("storeDescription", e.target.value)}
-                    placeholder="What products do you sell?"
+                    placeholder={typeStrings.placeholders.storeDescription}
                   />
+                  <SignupFieldError field="storeDescription" message={errors.storeDescription} />
                 </label>
+                {vendorType === "other" && (
+                  <SignupCategoryFields categories={categories} value={category} onChange={setCategory}
+                    fieldClassName={styles.field} error={errors.serviceCategoryId} />
+                )}
+                <ProviderFieldsInputs
+                  strings={strings}
+                  vendorType={vendorType}
+                  value={providerFields}
+                  onChange={setProviderFields}
+                  errors={errors}
+                  errorClassName={styles.fieldError}
+                  fieldClassName={`${styles.field} ${styles.span2}`}
+                />
                 <div className={styles.field}>
-                  Store logo
+                  {typeStrings.fields.logoUrl}
                   <label className={styles.uploadBox}>
                     <input
                       type="file"
+                      key={String(!!logoError)}
+                      {...invalidProps("logo", errors.logo)}
                       accept="image/*"
-                      hidden
                       onChange={(e) => onLogoChange(e.target.files?.[0] ?? null)}
                     />
-                    Click to upload logo
+                    {signupStrings.logoUpload}
                   </label>
+                  <SignupFieldError field="logo" message={errors.logo} />
+                  {logoError && (
+                    <button type="button" className={styles.btnSecondary} onClick={() => onLogoChange(null)}>
+                      {strings.coverage.clear}
+                    </button>
+                  )}
                   {logoPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logoPreview} alt="Logo preview" className={styles.logoPreview} />
+                    <Image
+                      unoptimized
+                      width={120}
+                      height={120}
+                      src={logoPreview}
+                      alt={signupStrings.logoPreviewAlt}
+                      className={styles.logoPreview}
+                    />
                   ) : null}
                 </div>
+                <BusinessAddress value={form.contactAddress} error={errors.contactAddress}
+                  location={form.contactAddressLocation} setPending={setAddressPending}
+                  change={(contactAddress, contactAddressLocation) =>
+                    setForm(current => ({ ...current, contactAddress, contactAddressLocation }))} />
                 <label className={styles.field}>
-                  Business address *
-                  <input
-                    required
-                    value={form.contactAddress}
-                    onChange={(e) => updateField("contactAddress", e.target.value)}
-                    placeholder="City, area, street"
-                  />
-                </label>
-                <label className={styles.field}>
-                  Contact phone *
+                  {signupStrings.fields.contactPhone} *
                   <input
                     type="tel"
                     required
+                    {...invalidProps("contactPhone", errors.contactPhone)}
                     value={form.contactPhone}
                     onChange={(e) => updateField("contactPhone", e.target.value)}
-                    placeholder="+20 10x xxx xxxx"
+                    placeholder={signupStrings.placeholders.phone}
                   />
+                  <SignupFieldError field="contactPhone" message={errors.contactPhone} />
                 </label>
                 <label className={styles.field}>
-                  Store contact email *
+                  {signupStrings.fields.contactEmail} *
                   <input
                     type="email"
                     required
                     autoComplete="off"
+                    {...invalidProps("contactEmail", errors.contactEmail)}
                     value={form.contactEmail}
                     onChange={(e) => updateField("contactEmail", e.target.value)}
-                    placeholder="contact@store.com"
+                    placeholder={signupStrings.placeholders.contactEmail}
                   />
+                  <SignupFieldError field="contactEmail" message={errors.contactEmail} />
                   <span className={styles.fieldHint}>
-                    Shown to customers on your store profile — not used to sign in.
+                    {signupStrings.hints.contactEmail}
                   </span>
                 </label>
               </div>
+              {vendorType === "store" && (
+                <section tabIndex={-1} aria-invalid={showErrors && !locationFields || undefined}
+                  aria-describedby={showErrors && !locationFields ? "area-error" : undefined}
+                  className={styles.deliveryArea} aria-label={signupStrings.deliveryArea}>
+                  <CoverageEditor required draft={area.draft} items={governorates ?? []}
+                    loadingGovernorates={governorates === null} retryGovernorates={() => setGovernorates(null)}
+                    change={patch => setArea(current => ({
+                      ...current, draft: { ...current.draft, ...patch },
+                    }))}
+                    changeZone={patch => setArea(current => updateSignupZone(current, patch))} />
+                  {showErrors && !locationFields && (
+                    <p id="area-error" role="alert" className={`${styles.alert} ${styles.alertError}`}>
+                      {area.draft.mode === "governorates"
+                        ? strings.coverage.governoratesRequired : signupStrings.deliveryRequired}
+                    </p>
+                  )}
+                </section>
+              )}
               <div className={styles.actions}>
-                <button type="button" className={styles.btnSecondary} onClick={() => setStep(1)}>
-                  Back
+                <button type="button" className={styles.btnSecondary} onClick={() => { setAddressPending(false); setStep(1); }}>
+                  {signupStrings.back}
                 </button>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => {
-                    const validationError = validateStep2();
-                    if (validationError) {
-                      setError(validationError);
-                      return;
-                    }
-                    setError(null);
-                    setStep(3);
-                  }}
-                >
-                  Review application
+                <button type="submit" disabled={addressPending} className={styles.btnPrimary}>
+                  {signupStrings.reviewApplication}
                 </button>
               </div>
             </>
@@ -338,7 +461,7 @@ export function RegisterClient() {
 
           {step === 3 ? (
             <>
-              <h3 className={styles.panelTitle}>Review &amp; submit</h3>
+              <h2 className={styles.panelTitle}>{signupStrings.sections.review}</h2>
               <div className={styles.reviewGrid}>
                 {reviewRows.map(([label, value]) => (
                   <div key={label} className={styles.reviewRow}>
@@ -346,6 +469,8 @@ export function RegisterClient() {
                     <strong>{value}</strong>
                   </div>
                 ))}
+                <SignupLocationReview address={form.contactAddress} coverage={locationFields?.deliveryCoverage}
+                  items={governorates ?? []} />
               </div>
               <label className={`${styles.field} ${styles.checkbox}`}>
                 <input
@@ -354,14 +479,14 @@ export function RegisterClient() {
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
                   required
                 />
-                I confirm the information is accurate and agree to Pawlio vendor terms.
+                <BrandText text={signupStrings.terms} />
               </label>
               <div className={styles.actions}>
-                <button type="button" className={styles.btnSecondary} onClick={() => setStep(2)}>
-                  Back
+                <button type="button" className={styles.btnSecondary} disabled={isSubmitting} onClick={() => { setError(null); setStep(2); }}>
+                  {signupStrings.edit}
                 </button>
                 <button type="submit" className={styles.btnPrimary} disabled={isSubmitting}>
-                  {isSubmitting ? "Submitting..." : "Submit for admin approval"}
+                  {isSubmitting ? signupStrings.submitting : signupStrings.submit}
                 </button>
               </div>
             </>

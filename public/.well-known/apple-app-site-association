@@ -1,0 +1,37 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "Z54B7LTRKM.com.paws.tenderpawspartner",
+        "paths": [
+          "NOT /settings/delete-account",
+          "/dashboard",
+          "/dashboard/*",
+          "/orders",
+          "/orders/*",
+          "/products",
+          "/products/*",
+          "/appointments",
+          "/appointments/*",
+          "/telehealth",
+          "/telehealth/*",
+          "/reviews",
+          "/reviews/*",
+          "/earnings",
+          "/earnings/*",
+          "/coupons",
+          "/coupons/*",
+          "/branches",
+          "/branches/*",
+          "/notifications",
+          "/notifications/*",
+          "/profile",
+          "/profile/*",
+          "/settings",
+          "/settings/*"
+        ]
+      }
+    ]
+  }
+}
