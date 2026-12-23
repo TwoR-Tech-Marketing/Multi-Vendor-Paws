@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useEffect, useState } from "react";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView } from "@/components/ui/error-state/load-error";
@@ -22,6 +23,7 @@ type State =
   | { status: "ready"; draft: Draft; saved: Draft; items: GovernorateOption[] };
 
 export function CoverageSection() {
+  const { refresh: refreshSetup } = useSetupProgress();
   const strings = useStrings();
   const t = strings.coverage;
   const [state, setState] = useState<State>({ status: "loading" });
@@ -81,6 +83,7 @@ export function CoverageSection() {
     try {
       const response = await saveMyDeliveryCoverage(payload);
       if (!response.ok) return setSave("failed");
+      refreshSetup();
       setState(previous => previous.status === "ready"
         ? { ...previous, saved: initialDraft(response.deliveryCoverage) } : previous);
       setSave("saved");

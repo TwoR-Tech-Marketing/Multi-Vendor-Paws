@@ -187,7 +187,30 @@ export const arStrings: AppStrings = {
       total_too_large: "تجاوز الإجمالي الحد المسموح للحجز.",
     }
   },
+  filePicker: {
+    invalid: "تحقّق من الملف المحدّد.",
+    choose: "اختر ملفًا أو أفلته هنا",
+    change: "تغيير",
+    remove: "إزالة",
+    existing: "تم رفع الملف",
+  },
   sections: {
+    picker: {
+      pending: "قيد المراجعة",
+      rejected: "مرفوض",
+      suspended: "موقوف",
+    },
+    reviewing: "طلبك لدى فريقنا للمراجعة.",
+    missing: {
+      branch: "أضف فرعًا",
+      service: "أضف خدمة",
+      serviceArea: "حدّد منطقة الخدمة",
+      hours: "حدّد ساعات العمل",
+      unit: "أضف غرفة",
+      stayPolicy: "حدّد سياسة الإقامة",
+      coverage: "حدّد نطاق التوصيل",
+      document: "ارفع المستندات المطلوبة",
+    },
     title: "خدماتك", primary: "الخدمة الرئيسية", choose: "ما الذي تقدمه؟",
     add: "إضافة خدمة", reapply: "إعادة التقديم", submit: "إرسال الطلب",
     verify: "تأكيد البريد الإلكتروني", sent: "افتح الرابط الذي أرسلناه إلى بريدك الإلكتروني ثم تابع هنا.",
@@ -1076,7 +1099,6 @@ export const arStrings: AppStrings = {
     homeVisitBadge: "زيارات منزلية",
     serviceCount: "{count} خدمات",
     serviceCountOne: "خدمة واحدة",
-    pendingHint: "أضف فرعًا وخدمات لاستكمال طلبك",
     limitReached: "يمكنك امتلاك 20 فرعًا نشطًا كحد أقصى.",
     readOnlyHint: "حسابك موقوف. الفروع متاحة للعرض فقط.",
     archivedTitle: "الفروع المؤرشفة",

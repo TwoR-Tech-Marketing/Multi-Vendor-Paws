@@ -1,5 +1,6 @@
 "use client";
 
+import { useServiceLink } from "@/features/vendor/presentation/useServiceLink";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { LogoutConfirmDialog } from "@/components/ui/LogoutConfirmDialog";
@@ -15,6 +16,7 @@ import { HotelLoading } from "./HotelSkeleton";
 import { useHotelData } from "./useHotelData";
 
 export function SetupSection({ branchId }: { branchId: string }) {
+  const serviceLink = useServiceLink();
   const { user } = usePortalSession();
   const { hotel: t, common, vendorTypes } = useStrings();
   const state = useHotelData(useCallback(() => listSetup(branchId), [branchId]));
@@ -41,7 +43,7 @@ export function SetupSection({ branchId }: { branchId: string }) {
     <section className={s.panel}>
       <div className={s.panelHeader}>
         <h2 className={s.panelTitle}>{t.policy}</h2>
-        <Link href={Routes.vendor.stayCalendar(branchId)} className={s.linkButton}>{t.calendar.title}</Link>
+        <Link href={serviceLink(Routes.vendor.stayCalendar(branchId))} className={s.linkButton}>{t.calendar.title}</Link>
       </div>
       {policy ? <>
         <span>{t.checkInTime} <bdi>{policy.checkInTime}</bdi> · {t.checkOutTime} <bdi>{policy.checkOutTime}</bdi></span>

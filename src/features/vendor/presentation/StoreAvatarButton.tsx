@@ -13,10 +13,10 @@ import styles from "./portal.module.css";
 
 export function StoreAvatarButton() {
   const pathname = usePathname();
-  const { storeBranding } = usePortalSession();
+  const { storeBranding, profile } = usePortalSession();
   const strings = useStrings();
   const isProfileActive = pathname.startsWith(Routes.vendor.profile);
-  const initials = getStoreInitials(storeBranding.storeName);
+  const initials = getStoreInitials(storeBranding.storeName, profile.ownerName, profile.storeName);
 
   return (
     <Link

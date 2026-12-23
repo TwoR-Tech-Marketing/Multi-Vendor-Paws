@@ -1,3 +1,5 @@
+import { FilePicker } from "@/components/ui/file-picker/FilePicker";
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import { SkeletonField, SkeletonText } from "@/components/ui/skeleton";
@@ -7,11 +9,13 @@ import { listEvidence, uploadEvidence } from "../application/type-application";
 import styles from "./TypeEvidence.module.css";
 
 export function TypeEvidence({ type }: { type: VendorType }) {
+  const { refresh: refreshSetup } = useSetupProgress();
   const {
     locale,
     strings: { sections, errors, common, accountStatus },
   } = usePreferences();
   const [docs, setDocs] = useState<Awaited<ReturnType<typeof listEvidence>>>();
+  const [pickedId, setPickedId] = useState<string>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string[]>([]);
@@ -44,6 +48,7 @@ export function TypeEvidence({ type }: { type: VendorType }) {
     setBusy(true);
     try {
       await uploadEvidence(type, id, file);
+      refreshSetup();
       setDone((prev) => [...prev, id]);
     } catch {
       setError(sections.uploadFailed);
@@ -97,17 +102,19 @@ export function TypeEvidence({ type }: { type: VendorType }) {
                 <p className={styles.reason}>{d.evidence.reason}</p>
               )}
               {status !== "approved" && (
-                <input
-                  type="file"
-                  aria-label={sections.upload + ": " + name}
+                <FilePicker
+                  existing={!!status}
+                  invalid={pickedId === d.id && !!error}
+                  label={sections.upload + ": " + name}
                   disabled={busy}
                   accept={
                     "image/jpeg,image/png,image/webp" +
                     (d.id === "profile_photo" ? "" : ",application/pdf")
                   }
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
+                  onPick={(file) => {
+                    setPickedId(d.id);
                     if (file) void upload(d.id, file);
+                    else setError("");
                   }}
                 />
               )}

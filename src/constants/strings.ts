@@ -185,7 +185,30 @@ export const Strings = {
       total_too_large: "The total exceeds the booking limit.",
     }
   },
+  filePicker: {
+    invalid: "Check the selected file.",
+    choose: "Choose a file or drop it here",
+    change: "Change",
+    remove: "Remove",
+    existing: "File already uploaded",
+  },
   sections: {
+    picker: {
+      pending: "Pending review",
+      rejected: "Rejected",
+      suspended: "Suspended",
+    },
+    reviewing: "Your application is with our team for review.",
+    missing: {
+      branch: "Add a branch",
+      service: "Add a service",
+      serviceArea: "Set your service area",
+      hours: "Set opening hours",
+      unit: "Add a room",
+      stayPolicy: "Set your stay policy",
+      coverage: "Set delivery coverage",
+      document: "Upload required documents",
+    },
     title: "Your services", primary: "Main service", choose: "What do you offer?",
     add: "Add a service", reapply: "Apply again", submit: "Submit application",
     verify: "Verify your email", sent: "Open the link we sent to your email, then continue here.",
@@ -1075,7 +1098,6 @@ export const Strings = {
     homeVisitBadge: "Home visits",
     serviceCount: "{count} services",
     serviceCountOne: "1 service",
-    pendingHint: "Add a branch and services to complete your application",
     limitReached: "You can have up to 20 active branches.",
     readOnlyHint: "Your account is suspended. Branches are read only.",
     archivedTitle: "Archived branches",

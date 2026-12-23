@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useCallback, useEffect, useState } from "react";
 import { stayDealStrings } from "@/features/deals/presentation/deal-copy";
 import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
@@ -38,7 +39,6 @@ import { BranchDealCard } from "@/features/branches/presentation/BranchDealCard"
 import { BranchDetailSkeleton } from "@/features/branches/presentation/BranchDetailSkeleton";
 import { BranchForm } from "@/features/branches/presentation/BranchForm";
 import { DuplicateServicesDialog } from "@/features/branches/presentation/DuplicateServicesDialog";
-import { PendingBranchesHint } from "@/features/branches/presentation/PendingBranchesHint";
 import { ServiceForm } from "@/features/branches/presentation/ServiceForm";
 import { ServicesTable } from "@/features/branches/presentation/ServicesTable";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
@@ -59,6 +59,7 @@ type Confirm =
   | null;
 
 export function BranchDetailSection({ branchId }: { branchId: string }) {
+  const { refresh: refreshSetup } = useSetupProgress();
   const strings = useStrings();
   const { locale } = usePreferences();
   const { sessionKind, user, profile } = usePortalSession();
@@ -89,7 +90,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
     try {
       const [detail, deals] = await Promise.all([
         getBranch(branchId, { includeArchived: true }),
-        getBranchDeals().catch(() => null),
+        sessionKind === "pending" ? null : getBranchDeals().catch(() => null),
       ]);
       setBranch(detail.branch);
       setServices(detail.services);
@@ -99,7 +100,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
     } finally {
       setIsLoading(false);
     }
-  }, [branchId, strings]);
+  }, [branchId, strings, sessionKind]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -114,6 +115,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
     setSuccess(null);
     try {
       await action();
+      refreshSetup();
       onDone?.();
       await load();
     } catch (error) {
@@ -152,6 +154,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
         setActionError(strings.services.photoUploadError);
       }
     }
+    refreshSetup();
     setSuccess(strings.services.saveSuccess);
     await load();
     setIsSaving(false);
@@ -196,6 +199,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
         serviceIds: input.serviceIds,
         skipExisting: input.skipExisting,
       });
+      refreshSetup();
       setDupResult(
         strings.services.duplicate.result
           .replace("{created}", String(result.created))
@@ -233,7 +237,6 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
 
   return (
     <div className={styles.stack}>
-      <PendingBranchesHint />
       {success ? (
         <div className={styles.alertSuccess} role="status">
           {success}
@@ -335,10 +338,10 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
       {hotel ? (
         !archived && <section className={styles.panel}>
           <div className={styles.actions}>
-            <Link className={styles.primaryButton} href={Routes.vendor.stayUnits(branchId)}>
+            <Link className={styles.primaryButton} href={serviceLink(Routes.vendor.stayUnits(branchId))}>
               {strings.hotel.setup.title}
             </Link>
-            <Link className={styles.linkButton} href={Routes.vendor.stayCalendar(branchId)}>
+            <Link className={styles.linkButton} href={serviceLink(Routes.vendor.stayCalendar(branchId))}>
               {strings.hotel.calendar.title}
             </Link>
           </div>

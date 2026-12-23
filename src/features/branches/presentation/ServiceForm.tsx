@@ -1,5 +1,6 @@
 "use client";
 
+import { FilePicker } from "@/components/ui/file-picker/FilePicker";
 import { currentSection } from "@/features/vendor/application/section-scope";
 import { ServiceCategories } from "./ServiceCategories";
 import { useState, type FormEvent } from "react";
@@ -124,16 +125,9 @@ export function ServiceForm({ service, isSaving, serverError, onSubmit, onCancel
         })}
       </div>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="service-photo">
-          {t.fields.photo}
-        </label>
-        <input
-          id="service-photo"
-          type="file"
-          accept="image/*"
-          aria-describedby="service-photo-hint"
-          onChange={(e) => {
-            const file = e.target.files?.[0] ?? null;
+        <FilePicker label={t.fields.photo} accept="image/*" existing={service?.photoUrl ?? undefined}
+          describedBy="service-photo-hint" invalid={photoError} disabled={isSaving}
+          onPick={(file) => {
             const ok = !file || isAcceptablePhoto(file);
             setPhotoError(!ok);
             setPhoto(ok ? file : null);

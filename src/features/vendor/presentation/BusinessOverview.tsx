@@ -29,7 +29,7 @@ export function BusinessOverview({ types, intake, email, onChanged }: BusinessOv
   ];
   const cards = VENDOR_TYPES.flatMap((type: VendorType) => {
     const row = types.typeStatus[type];
-    if (!row) return [];
+    if (!row || row.effective === "banned") return [];
     const open = links.filter(([screen]) => canOpen(types, type, screen));
     return [
       <ServiceCard

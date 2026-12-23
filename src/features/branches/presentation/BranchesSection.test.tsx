@@ -6,6 +6,7 @@ import { getStrings } from "@/shared/i18n/get-strings";
 
 const state = vi.hoisted(() => ({
   locale: "en" as "en" | "ar",
+  missing: undefined as string[] | undefined,
   sessionKind: "active",
   vendorType: "clinic",
 }));
@@ -21,6 +22,8 @@ vi.mock("@/shared/preferences/PreferencesContext", async () => {
 vi.mock("@/features/vendor/presentation/PortalSessionContext", () => ({
   usePortalSession: () => ({
     sessionKind: state.sessionKind,
+    types: { typeStatus: { clinic: { status: state.sessionKind, effective: "pending",
+      actions: ["onboarding"], missing: state.missing } } },
     profile: { vendorType: state.vendorType },
     user: { uid: "uid1" },
   }),
@@ -169,20 +172,17 @@ describe("BranchList", () => {
 });
 
 describe("PendingBranchesHint", () => {
-  it.each(["pending", "rejected"])("shows the hint to a %s clinic", (kind) => {
-    state.sessionKind = kind;
-    expect(renderToStaticMarkup(<PendingBranchesHint />)).toContain(en.branches.pendingHint);
-  });
-
-  it("is hidden for active providers and for stores", () => {
-    expect(renderToStaticMarkup(<PendingBranchesHint />)).toBe("");
+  it("shows only reported steps and distinguishes an empty list from absent data", () => {
     state.sessionKind = "pending";
+    const render = () => renderToStaticMarkup(<PendingBranchesHint />);
+    expect(render()).toBe("");
+    state.missing = ["branch", "document", "unknown"];
+    expect(render()).toContain('href="/branches?serviceType=clinic"');
+    expect(render()).toContain('href="/profile?serviceType=clinic"');
+    expect(render()).not.toContain("unknown");
+    state.missing = [];
+    expect(render()).toContain(en.sections.reviewing);
     state.vendorType = "store";
-    expect(renderToStaticMarkup(<PendingBranchesHint />)).toBe("");
-  });
-
-  it("links to branches when asked", () => {
-    state.sessionKind = "pending";
-    expect(renderToStaticMarkup(<PendingBranchesHint showLink />)).toContain('href="/branches"');
+    expect(render()).toBe("");
   });
 });

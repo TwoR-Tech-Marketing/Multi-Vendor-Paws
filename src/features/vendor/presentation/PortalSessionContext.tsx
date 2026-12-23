@@ -5,8 +5,8 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -83,15 +83,15 @@ type PortalSessionProviderProps = {
   children: ReactNode;
 };
 
-function mapSessionDto(dto: VendorSessionDto): PortalSessionContextValue {
+function mapSessionDto(dto: VendorSessionDto, current?: string): PortalSessionContextValue {
   const types = dto.types;
   const requested = types ? new URLSearchParams(window.location.search).get("serviceType") : null;
   const selected =
-    types && chooseSection(types, window.location.pathname, requested, readLastSection(dto.user.uid));
+    types && chooseSection(types, window.location.pathname, current ?? requested, readLastSection(dto.user.uid));
   const type = isKnownVendorType(selected) && types?.typeStatus[selected] ? selected : undefined;
   const row = type && types?.typeStatus[type];
   const kind =
-    row && row.status !== "approved" && dto.sessionKind === "active" ? row.status : dto.sessionKind;
+    row && row.status !== "approved" && types?.accountStatus !== "suspended" ? row.status : dto.sessionKind;
   return {
     types,
     intake: dto.intake,
@@ -190,11 +190,24 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
     };
   }, [bootstrap]);
 
+  const selectedType = session?.profile.vendorType;
+  const uid = session?.user.uid;
+  const typed = !!session?.types;
+  const refreshId = useRef(0);
   const refreshStoreBranding = useCallback(async () => {
+    const id = ++refreshId.current;
     const dto = await fetchCurrentSession();
-    if (!dto) return;
-    if (dto.types || session?.types) {
-      if (JSON.stringify(dto.types) !== JSON.stringify(session?.types)) window.location.reload();
+    if (!dto || id !== refreshId.current) return;
+    if (dto.types || typed) {
+      const type = selectedType;
+      if (!dto.types || dto.user.uid !== uid || !isKnownVendorType(type) ||
+          !dto.types.typeStatus[type]) {
+        window.location.reload();
+        return;
+      }
+      const next = mapSessionDto(dto, type);
+      setSection(type, dto.types.typeRevision, dto.user.uid);
+      setSession(next);
       return;
     }
 
@@ -213,7 +226,7 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
           }
         : current,
     );
-  }, [session?.types]);
+  }, [typed, selectedType, uid]);
 
   // An application can be decided while the portal is open. Coming back to the
   // page shows the answer, and an approval opens the portal with both services.
@@ -253,20 +266,7 @@ export function PortalSessionProvider({ children }: PortalSessionProviderProps) 
     }
   }, [router, isDoctor, session?.types]);
 
-  const value = useMemo(() => {
-    if (!session) return null;
-
-    return {
-      ...session,
-      isLoggingOut,
-      refreshStoreBranding,
-      signOut,
-    };
-  }, [session, isLoggingOut, refreshStoreBranding, signOut]);
-
-  if (isBootstrapping || !value) {
-    return <PortalShellSkeleton />;
-  }
-
+  if (isBootstrapping || !session) return <PortalShellSkeleton />;
+  const value = { ...session, isLoggingOut, refreshStoreBranding, signOut };
   return <PortalSessionContext.Provider value={value}>{children}</PortalSessionContext.Provider>;
 }

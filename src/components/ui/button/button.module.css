@@ -61,6 +61,17 @@
   color: var(--tp-color-link);
 }
 
+.quietDanger {
+  color: var(--tp-color-text-secondary);
+  border: 1px solid var(--tp-color-border-strong);
+  background: transparent;
+}
+
+.quietDanger:focus:not(:disabled) {
+  color: var(--tp-color-status-danger-fg);
+  border-color: currentColor;
+}
+
 .danger {
   background: var(--tp-color-status-danger-fg);
   color: var(--tp-color-status-danger-on);
@@ -84,6 +95,11 @@
   .secondary:hover:not(:disabled):not([aria-disabled="true"]),
   .ghost:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--tp-color-surface-sunken);
+  }
+
+  .quietDanger:hover:not(:disabled) {
+    color: var(--tp-color-status-danger-fg);
+    border-color: currentColor;
   }
 
   .danger:hover:not(:disabled):not([aria-disabled="true"]) {

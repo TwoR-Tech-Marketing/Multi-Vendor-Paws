@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
 import { toLoadErrorView } from "@/components/ui/error-state/load-error";
 import { MissingCoverageBanner } from "@/features/coverage/presentation/MissingCoverageBanner";
-import { PendingBranchesHint } from "@/features/branches/presentation/PendingBranchesHint";
 import {
   fetchVendorProfileFromApi,
   isProfileHistoryAvailable,
@@ -89,7 +88,6 @@ export function ProfileSection() {
     return (
       <div className={styles.profileStack}>
         <AccountStatusBanner sessionKind={sessionKind} profile={profile} />
-        <PendingBranchesHint showLink />
         <RejectedReapplyForm
           profile={profile}
           storedProviderProfile={storeProfile?.providerProfile}
@@ -130,7 +128,6 @@ export function ProfileSection() {
     <div className={styles.profileStack}>
       <AccountStatusBanner sessionKind={sessionKind} profile={profile} />
       {sessionKind === "pending" && <MissingCoverageBanner />}
-      <PendingBranchesHint showLink />
       <AddServicePanel />
 
       <ProfileStoreForm

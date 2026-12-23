@@ -10,6 +10,7 @@ const SRC = path.resolve(__dirname, "../..");
 const SHARED_MODULES = [
   "button/button.module.css",
   "field/field.module.css",
+  "file-picker/FilePicker.module.css",
   "card/card.module.css",
   "table/table.module.css",
   "tabs/tabs.module.css",
@@ -94,7 +95,7 @@ describe("shared component styles", () => {
     const css = read("button/button.module.css");
     expect(css).toMatch(/:active[^{]*\{\s*transform: scale\(0\.97\)/);
     expect(css).toContain("var(--tp-motion-duration-press) var(--tp-motion-ease-out)");
-    for (const variant of ["primary", "secondary", "ghost", "danger"]) {
+    for (const variant of ["primary", "secondary", "ghost", "danger", "quietDanger"]) {
       expect(css).toMatch(new RegExp(`\\.${variant} \\{`));
     }
   });
@@ -230,4 +231,14 @@ describe("composes across modules", () => {
     }
     expect(problems).toEqual([]);
   });
+});
+
+it("reserves the filled danger button for confirmation", () => {
+  const css = read("button/button.module.css");
+  expect(css.match(/\.quietDanger \{[^}]*\}/)?.[0]).toContain("var(--tp-color-text-secondary)");
+  for (const state of ["hover", "focus"]) {
+    expect(css).toMatch(new RegExp("\\.quietDanger:" + state + "[^}]*var\\(--tp-color-status-danger-fg\\)"));
+  }
+  expect(read("LogoutConfirmDialog.module.css")).toContain("composes: button danger from");
+  expect(read("../../features/branches/presentation/branches.module.css")).toContain("button quietDanger");
 });

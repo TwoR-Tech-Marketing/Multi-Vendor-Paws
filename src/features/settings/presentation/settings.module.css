@@ -70,7 +70,7 @@
 }
 
 .dangerAction {
-  composes: button danger from "../../../components/ui/button/button.module.css";
+  composes: button quietDanger from "../../../components/ui/button/button.module.css";
   align-self: flex-start;
 }
 

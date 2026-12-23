@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useCallback, useEffect, useState } from "react";
 
 import { isScreenVisible } from "@/features/vendor/domain/vendor-type-config";
@@ -24,7 +25,6 @@ import { branchesErrorMessage } from "@/features/branches/presentation/branch-co
 import { BranchCard } from "@/features/branches/presentation/BranchCard";
 import { BranchesSkeleton } from "@/features/branches/presentation/BranchesSkeleton";
 import { BranchForm } from "@/features/branches/presentation/BranchForm";
-import { PendingBranchesHint } from "@/features/branches/presentation/PendingBranchesHint";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
 import type { AppStrings } from "@/shared/i18n/types";
 import type { AppLocale } from "@/shared/preferences/domain/types";
@@ -126,6 +126,7 @@ export function BranchList({
 type Editing = { mode: "new" } | { mode: "edit"; branch: Branch } | null;
 
 export function BranchesSection() {
+  const { refresh: refreshSetup } = useSetupProgress();
   const strings = useStrings();
   const { locale } = usePreferences();
   const t = strings.branches;
@@ -148,7 +149,7 @@ export function BranchesSection() {
     try {
       const [items, dealSummary] = await Promise.all([
         listBranches({ includeArchived: true }),
-        getBranchDeals().catch(() => null),
+        sessionKind === "pending" ? null : getBranchDeals().catch(() => null),
       ]);
       setBranches(items);
       const byBranch: Record<string, BranchDeal> = {};
@@ -159,7 +160,7 @@ export function BranchesSection() {
     } finally {
       setIsLoading(false);
     }
-  }, [strings, t.loadError]);
+  }, [strings, t.loadError, sessionKind]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -174,6 +175,7 @@ export function BranchesSection() {
     setSuccess(null);
     try {
       await action();
+      refreshSetup();
       onDone?.();
       await load();
     } catch (error) {
@@ -212,7 +214,6 @@ export function BranchesSection() {
 
   return (
     <div className={styles.stack}>
-      <PendingBranchesHint />
       {success ? (
         <div className={styles.alertSuccess} role="status">
           {success}

@@ -25,7 +25,7 @@ export function SetupForm({ editing, policy, busy, error, submit, close }: {
         <Field label={t.nameAr} name="nameAr" required minLength={2} maxLength={80} defaultValue={item?.nameAr} />
         <Field label={t.order} name="order" type="number" required defaultValue={item?.order ?? 0} />
       </div>}
-    {editing.kind === "unit" && policy && <UnitFields value={editing.value} policy={policy} />}
+    {editing.kind === "unit" && policy && <UnitFields busy={busy} invalid={!!error} value={editing.value} policy={policy} />}
     {editing.kind === "extra" && <div className={s.fieldGrid}>
       {editing.value && <input type="hidden" name="extraId" value={editing.value.extraId} />}
       <Choice name="category" label={t.category} labels={t.categories} initial={editing.value?.category} />

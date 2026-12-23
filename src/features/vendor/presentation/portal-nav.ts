@@ -103,14 +103,26 @@ export function getPortalSidebarNavItems(
   strings: AppStrings,
   vendorType?: string | null,
   typed = false,
+  pendingSetup?: { branchId?: string },
 ): PortalNavItem[] {
   const config = getProviderConfig(vendorType);
   const ids = [...sidebarIds(config)];
+  const branch = pendingSetup?.branchId;
+  const setup: Partial<Record<VendorScreenKey, NavTarget>> = {
+    coverage: { href: Routes.vendor.coverage, icon: portalNavAssets.navSettings, label: s => s.pages.coverage.title },
+    availability: { href: branch ? Routes.vendor.branchAvailability(branch) : Routes.vendor.branches,
+      icon: portalNavAssets.navAppointments, label: s => s.pages.availability.title },
+    stayUnits: { href: branch ? Routes.vendor.stayUnits(branch) : Routes.vendor.branches,
+      icon: portalNavAssets.navBranches, label: s => s.hotel.setup.title },
+    stayCalendar: { href: branch ? Routes.vendor.stayCalendar(branch) : Routes.vendor.branches,
+      icon: portalNavAssets.navAppointments, label: s => s.hotel.calendar.title },
+  };
+  if (pendingSetup) ids.push(...Object.keys(setup) as VendorScreenKey[]);
   if (typed && config.screens.reviews === "visible") ids.splice(ids.indexOf("earnings"),0,"reviews");
   return ids.flatMap((id) => {
     const target: NavTarget | undefined = id === "reviews"
       ? {href:Routes.vendor.reviews, icon:portalNavAssets.navAppointments, label:s => s.sections.reviews}
-      : NAV_TARGETS[id];
+      : NAV_TARGETS[id] ?? setup[id];
     const state = config.screens[id];
     if (!target || state === "hidden") return [];
     const comingSoon = state === "comingSoon";

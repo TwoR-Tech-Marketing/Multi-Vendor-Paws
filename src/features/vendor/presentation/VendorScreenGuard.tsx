@@ -39,7 +39,7 @@ export function VendorScreenGuard({ screen, children }: VendorScreenGuardProps) 
   }
 
   const suspendedCheckout = screen === "stays" && sessionKind === "suspended";
-  if (config.screens.stays === "visible" && config.requiresActive.includes(screen) && !suspendedCheckout) {
+  if (!types && config.screens.stays === "visible" && config.requiresActive.includes(screen) && !suspendedCheckout) {
     return <ActiveVendorGuard>{children}</ActiveVendorGuard>;
   }
   return children;

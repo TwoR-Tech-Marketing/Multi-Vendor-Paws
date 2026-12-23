@@ -63,3 +63,15 @@ it.each([
   expect((await get(query)).status).toBe(403);
   expect(mocks.read).not.toHaveBeenCalled();
 });
+
+it("allows pending category setup and refuses financial and notification reads", async () => {
+  const pending = types.typeStatus.hotel;
+  mocks.session.mockResolvedValue({
+    ...dto, types: { ...types, typeStatus: { ...types.typeStatus, other: pending } },
+  });
+  const scope = "&serviceType=other&revision=7";
+  expect((await get("view=categories" + scope)).status).toBe(200);
+  expect((await get("view=deal" + scope)).status).toBe(403);
+  expect((await get("view=notifications" + scope)).status).toBe(403);
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+});
