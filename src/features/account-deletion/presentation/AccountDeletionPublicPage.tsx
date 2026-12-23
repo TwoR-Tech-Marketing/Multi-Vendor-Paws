@@ -1,6 +1,6 @@
 "use client";
 
-import { BrandLockup } from "@/shared/components/BrandLogo";
+import { PartnerHomeLink } from "@/features/auth/presentation/PartnerHomeLink";
 import { VendorPortalLinks } from "@/constants/vendor-portal-links";
 import { usePreferences } from "@/shared/preferences/PreferencesContext";
 
@@ -16,7 +16,7 @@ export function AccountDeletionPublicPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <BrandLockup />
+        <PartnerHomeLink />
         <button
           type="button"
           className={styles.langSwitch}

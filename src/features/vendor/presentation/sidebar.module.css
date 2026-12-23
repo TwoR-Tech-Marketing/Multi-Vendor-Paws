@@ -56,6 +56,11 @@
   place-items: center;
 }
 
+.logo:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
 .logo {
   margin-block-end: var(--tp-space-3);
   flex-shrink: 0;

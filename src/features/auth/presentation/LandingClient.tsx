@@ -1,8 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { fetchCurrentSession } from "@/lib/auth-client";
+import type { VendorSessionDto } from "../domain/session-dto";
+import { LandingActions } from "./LandingActions";
+import { LandingAccount } from "./LandingAccount";
+import { SkeletonAvatar } from "@/components/ui/skeleton";
 
-import { Routes } from "@/constants/routes";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 
 import { LandingHeader } from "./LandingHeader";
@@ -13,20 +17,31 @@ import { BrandText } from "./BrandText";
 import { publicPalette } from "./publicPalette";
 import styles from "./landing.module.css";
 
-export function LandingClient() {
-  const { landing: copy, auth } = useStrings();
+export function LandingClient({ hasSession = false }: { hasSession?: boolean }) {
+  const { landing: copy, common } = useStrings();
+  const [session, setSession] = useState<VendorSessionDto | null | undefined>(hasSession ? undefined : null);
+  const request = useRef<ReturnType<typeof fetchCurrentSession> | null>(null);
+
+  useEffect(() => {
+    if (!hasSession) return;
+    request.current ??= fetchCurrentSession().catch(() => null);
+    void request.current.then(setSession);
+  }, [hasSession]);
 
   return (
     <div className={styles.page} style={publicPalette}>
-      <LandingHeader />
+      <LandingHeader>
+        {session === undefined ? (
+          <div role="status" aria-busy="true" aria-label={common.loading}><SkeletonAvatar /></div>
+        ) : session && <LandingAccount session={session} onSignedOut={() => setSession(null)} />}
+      </LandingHeader>
       <main>
         <section className={styles.hero}>
           <div>
             <h1>{copy.headline}</h1>
             <p><BrandText text={copy.lead} /></p>
             <div className={styles.actions}>
-              <Link className={styles.primary} href={Routes.auth.register}>{copy.partner}</Link>
-              <Link className={styles.secondary} href={Routes.auth.login}>{auth.signIn}</Link>
+              <LandingActions session={session} hero />
             </div>
             <ul className={styles.proof}>
               {copy.proof.map((point) => <li key={point}>{point}</li>)}
@@ -68,8 +83,8 @@ export function LandingClient() {
           </div>
         </section>
         <section className={styles.band}>
-          <h2><BrandText text={copy.join} /></h2>
-          <Link className={styles.primary} href={Routes.auth.register}>{copy.partner}</Link>
+          <h2><BrandText text={session ? copy.signedInHeading : copy.join} /></h2>
+          <LandingActions session={session} />
         </section>
       </main>
       <LandingFooter />

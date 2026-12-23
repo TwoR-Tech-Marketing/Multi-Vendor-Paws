@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { SESSION_COOKIE_NAME } from "@/lib/auth-cookies";
 import type { Metadata } from "next";
 
 import { LandingSkeleton } from "@/features/auth/presentation/LandingSkeleton";
@@ -20,10 +22,11 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const hasSession = (await cookies()).has(SESSION_COOKIE_NAME);
   return (
     <PreferencesProvider hydrationFallback={<LandingSkeleton />}>
-      <LandingClient />
+      <LandingClient hasSession={hasSession} />
     </PreferencesProvider>
   );
 }

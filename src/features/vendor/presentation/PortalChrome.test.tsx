@@ -4,6 +4,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Routes } from "@/constants/routes";
 import { VENDOR_TYPES } from "../domain/vendor-type-config";
 import type { VendorProfile } from "@/features/auth/domain/types";
 import { getStrings } from "@/shared/i18n/get-strings";
@@ -117,6 +118,13 @@ describe("PortalTopbar", () => {
 });
 
 describe("PortalSidebar", () => {
+  it.each([false, true])("links the logo home with drawer open %s", isOpen => {
+    const html = renderToStaticMarkup(<PortalSidebar isOpen={isOpen} onClose={() => {}} />);
+    const link = html.match(/<a [^>]*><picture [^>]*data-testid="brand-mark"/)?.[0];
+    expect(link).toContain(`href="${Routes.home}"`);
+    expect(link).toContain(`aria-label="${en.common.backToHome}"`);
+  });
+
   it("labels the navigation in the active language and marks the current page", () => {
     state.locale = "ar";
     const html = renderToStaticMarkup(<PortalSidebar isOpen={false} onClose={() => {}} />);

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Routes } from "@/constants/routes";
 import { PortalSidebarItem } from "./PortalSidebarItem";
 import { useSetupProgress } from "./useSetupProgress";
 import { SectionPicker } from "./SectionPicker";
@@ -58,9 +60,9 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
           <IconClose />
         </button>
 
-        <div className={styles.logo} role="img" aria-label={strings.portal.brandName}>
+        <Link href={Routes.home} className={styles.logo} onClick={onClose} aria-label={strings.common.backToHome}>
           <BrandMark />
-        </div>
+        </Link>
 
         <nav className={styles.navScroll}>
           {types && <SectionPicker types={types} selected={profile.vendorType} />}

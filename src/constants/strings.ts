@@ -193,6 +193,7 @@ export const Strings = {
     existing: "File already uploaded",
   },
   sections: {
+    manage: "Manage",
     picker: {
       pending: "Pending review",
       rejected: "Rejected",
@@ -2404,6 +2405,9 @@ export const Strings = {
     switchLanguage: "العربية",
   },
   landing: {
+    account: "My account",
+    dashboard: "Go to dashboard",
+    signedInHeading: "Manage your business",
     brand: "Tender Paws Partner",
     languageSwitch: "العربية",
     switchMode: "Switch to {mode} mode",

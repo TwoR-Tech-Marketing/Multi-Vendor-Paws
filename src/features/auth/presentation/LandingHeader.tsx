@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Routes } from "@/constants/routes";
@@ -6,15 +7,15 @@ import { usePreferences, useStrings } from "@/shared/preferences/PreferencesCont
 
 import styles from "./landing.module.css";
 
-export function LandingHeader() {
-  const { landing: copy, settings } = useStrings();
+export function LandingHeader({ children }: { children?: ReactNode }) {
+  const { landing: copy, settings, common } = useStrings();
   const { locale, setLocale, resolvedMode, setMode } = usePreferences();
   const language = locale === "ar" ? "en" : "ar";
   const dark = resolvedMode === "dark";
 
   return (
     <header className={styles.header}>
-      <Link href={Routes.home}>
+      <Link href={Routes.home} aria-label={common.backToHome}>
         <BrandMark />
         <bdi>{copy.brand}</bdi>
       </Link>
@@ -43,6 +44,7 @@ export function LandingHeader() {
           )}
         </svg>
       </button>
+      {children}
     </header>
   );
 }

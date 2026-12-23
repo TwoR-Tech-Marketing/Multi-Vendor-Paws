@@ -1,0 +1,8 @@
+.home {
+  text-decoration: none;
+}
+
+.home:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
