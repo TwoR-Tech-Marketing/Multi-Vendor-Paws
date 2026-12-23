@@ -48,7 +48,7 @@ export function MainService({ types, onChanged }: Props) {
     <div className={styles.offer}>
       <div className={styles.offerText}>
         <strong>{copy.label.replace("{service}", service)}</strong>
-        <span className={styles.muted}>{copy.hint}</span>
+        {!support && types.accountStatus !== "active" && <span className={styles.muted}>{copy.hint}</span>}
         {support && (
           <div className={styles.links}>
             <a href={`mailto:${VendorPortalLinks.supportEmail}`}>{copy.support}</a>

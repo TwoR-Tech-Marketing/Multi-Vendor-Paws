@@ -429,6 +429,10 @@ a.snapshotCard:focus-visible,
   font-size: var(--tp-font-size-14);
 }
 
+.details bdi {
+  justify-self: start;
+}
+
 .description {
   display: -webkit-box;
   -webkit-line-clamp: 2;

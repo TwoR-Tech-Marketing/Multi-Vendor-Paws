@@ -8,6 +8,7 @@ import { sectionHref } from "@/features/vendor/domain/section-route";
 import { VENDOR_TYPES, getProviderConfig, type VendorType } from "@/features/vendor/domain/vendor-type-config";
 import { SectionLink } from "@/features/vendor/presentation/SectionLink";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
+import { realStoreName } from "@/shared/lib/store-branding";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 import portalStyles from "@/features/vendor/presentation/portal.module.css";
 import styles from "./settings.module.css";
@@ -30,9 +31,9 @@ function ProfileRow({ type }: { type?: VendorType }) {
     return () => { live = false; };
   }, [readable, type]);
 
-  const fallback = !types || types.primaryType === type ? storeBranding ?? profile : undefined;
-  const name = details?.storeName ?? fallback?.storeName;
-  const logo = details ? details.logoUrl : fallback?.logoUrl;
+  const main = !types || types.primaryType === type;
+  const name = details?.storeName ?? (main ? realStoreName(storeBranding?.storeName, profile.storeName) : undefined);
+  const logo = details ? details.logoUrl : main ? storeBranding?.logoUrl : undefined;
   const label = strings.vendorTypes[type ?? getProviderConfig(profile.vendorType).type].label;
   return (
     <SectionLink href={type ? sectionHref(type, Routes.vendor.profile) : Routes.vendor.profile}

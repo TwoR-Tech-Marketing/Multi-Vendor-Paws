@@ -1,6 +1,10 @@
+/** The first name the vendor really gave, skipping empty values and the fallback. */
+export function realStoreName(...names: (string | null | undefined)[]): string | undefined {
+  return names.map(name => name?.trim()).find(name => name && name !== "Your store");
+}
+
 export function getStoreInitials(storeName: string, ownerName = "", profileName = ""): string {
-  const name = [storeName, profileName, ownerName].map(value => value.trim())
-    .find(value => value && value !== "Your store");
+  const name = realStoreName(storeName, profileName, ownerName);
   const parts = (name ?? "").split(/\s+/).filter(Boolean);
 
   if (parts.length >= 2) {
