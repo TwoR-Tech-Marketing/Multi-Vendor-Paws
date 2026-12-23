@@ -195,6 +195,7 @@ export const Strings = {
     pending: "Under review", rejected: "Declined", approved: "Approved", suspended: "Suspended",
     uploaded: "Uploaded", upload: "Upload document", documents: "Documents",
     fileError: "Choose a JPG, PNG, WebP or PDF up to 5 MB. Photos must be images.",
+    uploadFailed: "The document was not uploaded. Please try again.",
     empty: "Nothing to show yet.", balance: "Account balance", subtotal: "Business balance",
     deal: "Your agreement", unallocated: "Unallocated", reviews: "Reviews", setup: "Continue setup",
     open: "Open", ends: "Until", saved: "Your application was received.",
@@ -756,6 +757,18 @@ export const Strings = {
       accountSuspended: {
         title: "Account suspended",
         body: "The account for {provider} is suspended. Open your profile for details.",
+      },
+      accountReactivated: {
+        title: "Account active again",
+        body: "The account for {provider} is active again.",
+      },
+      serviceSuspended: {
+        title: "One service suspended",
+        body: "Suspended service: {service}. The rest of your account is not affected. Open your profile for details.",
+      },
+      serviceReactivated: {
+        title: "Service active again",
+        body: "Active again: {service}.",
       },
       payoutRecorded: {
         title: "Payout recorded",

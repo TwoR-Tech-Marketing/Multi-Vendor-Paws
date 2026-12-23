@@ -360,3 +360,31 @@ describe("account notifications", () => {
     }
   });
 });
+
+describe("a suspended or lifted service", () => {
+  const notice = (type: string, params: VendorNotification["params"]) => ({ ...appointment(type), params });
+  it.each(["service_suspended", "account_suspended"])("%s with a service names only that service", (type) => {
+    const enCopy = resolveNotificationCopy(notice(type, { serviceType: "store" }), en, "en", { storeName: "iPaws" });
+    expect(enCopy.title).toBe("One service suspended");
+    expect(enCopy.body).toContain("Pet store");
+    expect(enCopy.body).not.toContain("The account for");
+    const arCopy = resolveNotificationCopy(notice(type, { serviceType: "store" }), ar, "ar", { storeName: "iPaws" });
+    expect(arCopy.title).toBe("تم تعليق خدمة واحدة");
+    expect(arCopy.body).toContain(ar.vendorTypes.store.label);
+  });
+  it.each(["service_reactivated", "account_reactivated"])("%s with a service says it is active again", (type) => {
+    expect(resolveNotificationCopy(notice(type, { serviceType: "clinic" }), en, "en").body).toBe(
+      "Active again: Veterinary clinic.",
+    );
+    expect(resolveNotificationCopy(notice(type, { serviceType: "clinic" }), ar, "ar").title).toBe("عادت الخدمة للعمل");
+  });
+  it("the whole account keeps the account text", () => {
+    const profile = { storeName: "iPaws" };
+    expect(resolveNotificationCopy(notice("account_suspended", {}), en, "en", profile).body).toContain(
+      "The account for iPaws is suspended",
+    );
+    expect(resolveNotificationCopy(notice("account_reactivated", {}), en, "en", profile).body).toBe(
+      "The account for iPaws is active again.",
+    );
+  });
+});

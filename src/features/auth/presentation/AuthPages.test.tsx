@@ -9,7 +9,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/shared/preferences/PreferencesContext", async () => {
   const { getStrings } = await import("@/shared/i18n/get-strings");
-  return { useStrings: () => getStrings(state.locale) };
+  return {
+    useStrings: () => getStrings(state.locale),
+    usePreferences: () => ({ locale: state.locale, strings: getStrings(state.locale) }),
+  };
 });
 vi.mock("@/lib/auth", () => ({ signInVendorForIdToken: vi.fn(), signOutVendor: vi.fn() }));
 vi.mock("@/lib/auth-client", () => ({

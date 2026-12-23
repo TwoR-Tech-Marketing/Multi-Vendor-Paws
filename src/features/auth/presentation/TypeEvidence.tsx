@@ -46,7 +46,10 @@ export function TypeEvidence({ type }: { type: VendorType }) {
       await uploadEvidence(type, id, file);
       setDone((prev) => [...prev, id]);
     } catch {
-      setError(errors.generic);
+      setError(sections.uploadFailed);
+      // The new file replaced the old one on the server: show what is there now.
+      setDone((prev) => prev.filter((done) => done !== id));
+      await listEvidence(type).then(setDocs, () => undefined);
     } finally {
       setBusy(false);
     }
