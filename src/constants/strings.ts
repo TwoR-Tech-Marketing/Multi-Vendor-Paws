@@ -186,7 +186,6 @@ export const Strings = {
     }
   },
   sections: {
-    choosePlace: "Select your business address from the search results.",
     title: "Your services", primary: "Main service", choose: "What do you offer?",
     add: "Add a service", reapply: "Apply again", submit: "Submit application",
     verify: "Verify your email", sent: "Open the link we sent to your email, then continue here.",
@@ -207,6 +206,7 @@ export const Strings = {
     details: "Your details", documentsHint: "We’ll ask for these after you apply:",
     accountHint: "Use this email and password to sign in later. We’ll send you a link to confirm the email.",
     newAccount: "Create a new account instead",
+    otherEmail: "Use a different email",
     resumeHint: "Sign in with the account you already created to finish your application.",
     unfinished: "This account doesn’t have a partner application yet.", finish: "Finish your application",
     addText: "Offer something new from the same account. Your current services keep working while we review it.",

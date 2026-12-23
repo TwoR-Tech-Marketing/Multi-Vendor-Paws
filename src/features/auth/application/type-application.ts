@@ -13,6 +13,9 @@ export {
 
 export { uploadSignupLogo } from "../infrastructure/vendor-signup.service";
 
+/** A mistyped email: leave that account and start the first step again. */
+export const leaveOwnerAccount = signOutVendor;
+
 export async function applyForTypes(payload: object, retry: boolean) {
   const token = await sendApplication(payload, retry);
   if (typeof token === "string") {

@@ -125,7 +125,7 @@ export async function fetchProductCategoriesFromApi(options?: {
   return data.items;
 }
 
-function callableProductToSerialized(raw: Record<string, unknown>): SerializedProduct {
+export function callableProductToSerialized(raw: Record<string, unknown>): SerializedProduct {
   const now = new Date().toISOString();
   const imageUrls = Array.isArray(raw.imageUrls) ? (raw.imageUrls as string[]) : [];
   return {
@@ -140,7 +140,10 @@ function callableProductToSerialized(raw: Record<string, unknown>): SerializedPr
     imageUrls,
     primaryImageUrl: (raw.primaryImageUrl as string) || imageUrls[0] || "",
     categoryIds: Array.isArray(raw.categoryIds) ? (raw.categoryIds as string[]) : [],
-    primaryCategoryId: String(raw.primaryCategoryId || ""),
+    // The shared functions name only the list; its first entry is the main one.
+    primaryCategoryId: String(
+      raw.primaryCategoryId || (Array.isArray(raw.categoryIds) && raw.categoryIds[0]) || "",
+    ),
     categoryNames: [],
     pricePiastres: Number(raw.pricePiastres) || 0,
     priceAfterDiscountPiastres:

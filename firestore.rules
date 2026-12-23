@@ -625,6 +625,12 @@ service cloud.firestore {
     match /telehealthConfig/{docId}      { allow read: if isSignedIn(); allow write: if false; }
     // D41: a doctor's own price. Doctors and buyers get it from the functions.
     match /doctorPrices/{doctorId}       { allow read: if isAdmin(); allow write: if false; }
+    // Commission deals, per vendor and per type. Vendors get theirs from the functions.
+    match /vendorDeals/{vendorId} {
+      allow read: if isAdmin();
+      allow write: if false;
+      match /types/{type} { allow read: if isAdmin(); allow write: if false; }
+    }
     // The buyer's consultation checkout (payable target of payment
     // kind telehealth) and the admin only payment link of a paid session.
     // Doctors read neither. All writes are Cloud Functions only.

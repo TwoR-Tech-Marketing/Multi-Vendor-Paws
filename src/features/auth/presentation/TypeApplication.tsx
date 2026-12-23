@@ -135,7 +135,6 @@ export function TypeApplication({
           options,
           selected,
           adding: !!session,
-          placed: !!place,
           covered: !!deliveryCoverage,
           coverageMode: area.draft.mode,
           address,

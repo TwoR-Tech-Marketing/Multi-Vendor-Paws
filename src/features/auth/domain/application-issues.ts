@@ -10,7 +10,6 @@ type IssueInput = {
   /** True when an existing vendor adds one service, so no contact details are asked. */
   adding: boolean;
   /** The address matches a place picked from the search or the map. */
-  placed: boolean;
   /** A store has a complete delivery area. */
   covered: boolean;
   coverageMode: "governorates" | "zone";
@@ -61,6 +60,5 @@ export function applicationIssues(input: IssueInput, strings: AppStrings): Recor
     issues.contactPhone = errors.signup_missing_phone;
   }
   if (!input.address.trim()) issues.contactAddress = signup.errors.addressRequired;
-  else if (!input.placed) issues.contactAddress = sections.choosePlace;
   return issues;
 }

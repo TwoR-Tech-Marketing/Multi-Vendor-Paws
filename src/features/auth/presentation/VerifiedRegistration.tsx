@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Routes } from "@/constants/routes";
 import { usePreferences } from "@/shared/preferences/PreferencesContext";
-import { readOptions, unfinishedOwner, verifyOwner } from "../application/type-application";
+import { leaveOwnerAccount, readOptions, unfinishedOwner, verifyOwner } from "../application/type-application";
 import { ownerAccountErrorText } from "../domain/application-errors";
 import { accountStepError, resolveRegisterError } from "../domain/register-errors";
 import type { TypeOptions } from "../domain/type-application";
@@ -90,6 +90,14 @@ export function VerifiedRegistration() {
     }
   }
 
+  async function otherEmail() {
+    await leaveOwnerAccount().catch(() => undefined);
+    setResume(false);
+    setSent(false);
+    setError("");
+    setStep("account");
+  }
+
   const current = STEPS.indexOf(step);
   return (
     <main dir={dir} className={styles.page} style={publicPalette}>
@@ -126,6 +134,11 @@ export function VerifiedRegistration() {
               sentBefore={sent}
               onVerified={() => setStep("business")}
             />
+            <p className={styles.footer}>
+              <button type="button" className={styles.linkButton} onClick={() => void otherEmail()}>
+                {sections.otherEmail}
+              </button>
+            </p>
           </>
         )}
 

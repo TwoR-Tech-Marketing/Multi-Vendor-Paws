@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   ownerIsVerified: vi.fn(),
   applyForTypes: vi.fn(),
   uploadSignupLogo: vi.fn(),
+  leaveOwnerAccount: vi.fn(async () => undefined),
 }));
 let locale: "en" | "ar" = "en";
 vi.mock("@/shared/preferences/PreferencesContext", () => ({
@@ -257,6 +258,30 @@ describe("the application", () => {
     expect(leave).toHaveBeenCalledWith(Routes.vendor.dashboard);
   });
 
+  it("lets a mistyped email be changed", async () => {
+    api.unfinishedOwner.mockResolvedValue({ email: "sara@exmaple.test", verified: false });
+    await open();
+    expect(text()).toContain("sara@exmaple.test");
+    await button(getStrings("en").sections.otherEmail);
+    expect(api.leaveOwnerAccount).toHaveBeenCalledOnce();
+    expect(find("[name=ownerName]")).not.toBeNull();
+  });
+
+  it("accepts a typed address when the search gives nothing", async () => {
+    await open();
+    await click("[value=clinic]");
+    set('[name="clinic.storeName"]', "Happy clinic");
+    set('[name="clinic.storeDescription"]', "Care");
+    await contact();
+    await click("#type");
+    await send();
+    await click("[name=terms]");
+    await send();
+    const [payload] = api.applyForTypes.mock.calls[0];
+    expect(payload.contactAddress).toBe("Somewhere");
+    expect(payload).not.toHaveProperty("contactAddressLocation");
+  });
+
   it("names every missing field and keeps what was typed", async () => {
     const t = getStrings("en");
     await open();
@@ -282,7 +307,8 @@ describe("the application", () => {
       "doctor.specialty-error": t.vendorTypes.errors.specialtyRequired,
       "contactPhone-error": t.vendorTypes.errors.signup_missing_phone,
       "contactEmail-error": t.signup.errors.emailRequired,
-      "address-error": t.sections.choosePlace,
+      // A typed address is enough.
+      "address-error": "",
     });
     expect(find<HTMLInputElement>('[name="clinic.storeName"]').value).toBe("Happy clinic");
     expect(api.applyForTypes).not.toHaveBeenCalled();
