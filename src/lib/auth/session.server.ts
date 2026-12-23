@@ -78,6 +78,7 @@ export async function buildVendorSessionDto(
   const intake = resolution.types && (await intakeEnabled(resolution.kind === "active"));
   return {
     ...(resolution.types ? { types: { ...resolution.types, servicingOnly: !intake }, intake } : {}),
+    ...(resolution.addService && !resolution.types ? { addService: resolution.addService } : {}),
     user: {
       uid: verified.uid,
       email: verified.email,

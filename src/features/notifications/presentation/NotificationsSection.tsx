@@ -109,9 +109,14 @@ export function NotificationsSection() {
     setIsMarkingAll(true);
     setActionError(null);
     try {
-      const result = await markVendorNotificationsRead({ all: true });
+      const unread = items.filter((item) => !item.isRead).map((item) => item.notificationId);
+      const result = await markVendorNotificationsRead(
+        types ? { notificationIds: unread } : { all: true },
+      );
       setItems((current) => applyMarkAll(current, tab, new Date()));
-      setUnreadCount(result.unreadCount);
+      setUnreadCount((count) =>
+        types ? Math.max(0, count - result.updatedCount) : result.unreadCount,
+      );
       notifyChanged();
     } catch {
       setActionError(t.markReadError);
@@ -122,7 +127,7 @@ export function NotificationsSection() {
 
   async function onOpen(notification: VendorNotification) {
     const href = resolveNotificationHref(notification.link, profile.vendorType);
-    if (!types && !notification.isRead) {
+    if (!notification.isRead) {
       setItems((current) =>
         applyItemOpened(current, notification.notificationId, tab, new Date()),
       );
@@ -131,7 +136,7 @@ export function NotificationsSection() {
         const result = await markVendorNotificationsRead({
           notificationIds: [notification.notificationId],
         });
-        setUnreadCount(result.unreadCount);
+        if (!types) setUnreadCount(result.unreadCount);
         notifyChanged();
       } catch {
         if (!href) setActionError(t.markReadError);
@@ -142,7 +147,6 @@ export function NotificationsSection() {
 
   return (
     <NotificationsView
-      readOnly={!!types}
       profile={profile}
       strings={strings}
       locale={locale}

@@ -6,8 +6,15 @@ import {
   vendorApiPatch,
   vendorApiPost,
 } from "@/lib/auth-client";
+import { vendorMessageKey } from "@/features/auth/domain/vendor-messages";
+import { currentSection } from "@/features/vendor/application/section-scope";
 import { invokeCallable } from "@/lib/callable";
 import { getProductsDataSource } from "@/lib/vendor-data-source";
+
+/** Vendors with several services always use the shared functions. */
+function usesCallables(): boolean {
+  return !!currentSection() || getProductsDataSource() === "callable";
+}
 
 export type ProductCategoryOption = {
   categoryId: string;
@@ -100,8 +107,8 @@ export async function fetchProductCategoriesFromApi(options?: {
   includeInactive?: boolean;
 }): Promise<ProductCategoryOption[]> {
   // The callable returns active categories only; the category admin screen
-  // (includeInactive) stays on the BFF.
-  if (getProductsDataSource() === "callable" && !options?.includeInactive) {
+  // (includeInactive) stays on the BFF, except for vendors with several services.
+  if (currentSection() || (usesCallables() && !options?.includeInactive)) {
     const result = await invokeCallable("vendor_products-listVendorProductCategories", {});
     const data = result as { items?: Record<string, unknown>[] };
     return (data.items ?? []).map(callableCategoryToOption);
@@ -118,7 +125,7 @@ export async function fetchProductCategoriesFromApi(options?: {
   return data.items;
 }
 
-function callableProductToSerialized(raw: Record<string, unknown>): SerializedProduct {
+export function callableProductToSerialized(raw: Record<string, unknown>): SerializedProduct {
   const now = new Date().toISOString();
   const imageUrls = Array.isArray(raw.imageUrls) ? (raw.imageUrls as string[]) : [];
   return {
@@ -133,7 +140,10 @@ function callableProductToSerialized(raw: Record<string, unknown>): SerializedPr
     imageUrls,
     primaryImageUrl: (raw.primaryImageUrl as string) || imageUrls[0] || "",
     categoryIds: Array.isArray(raw.categoryIds) ? (raw.categoryIds as string[]) : [],
-    primaryCategoryId: String(raw.primaryCategoryId || ""),
+    // The shared functions name only the list; its first entry is the main one.
+    primaryCategoryId: String(
+      raw.primaryCategoryId || (Array.isArray(raw.categoryIds) && raw.categoryIds[0]) || "",
+    ),
     categoryNames: [],
     pricePiastres: Number(raw.pricePiastres) || 0,
     priceAfterDiscountPiastres:
@@ -154,10 +164,33 @@ function callableProductToSerialized(raw: Record<string, unknown>): SerializedPr
   };
 }
 
+/**
+ * The shared list has no search, keeps archived products and leaves out
+ * category names. This gives the same list the portal shows to every store.
+ */
+async function completeCatalog(items: Product[], filter: ProductListFilter): Promise<Product[]> {
+  const query = filter.query?.trim().toLowerCase();
+  const shown = items.filter(
+    (product) =>
+      (filter.status || product.status !== "archived") &&
+      (!query ||
+        [product.name, product.description, product.sku].some((text) =>
+          text?.toLowerCase().includes(query),
+        )),
+  );
+  if (!shown.length) return shown;
+  const categories = await fetchProductCategoriesFromApi().catch(() => []);
+  const names = new Map(categories.map((category) => [category.categoryId, category.name]));
+  return shown.map((product) => ({
+    ...product,
+    categoryNames: product.categoryIds.flatMap((id) => names.get(id) ?? []),
+  }));
+}
+
 export async function fetchVendorProductsFromApi(
   filter: ProductListFilter = {},
 ): Promise<{ items: Product[]; nextCursor: string | null; total: number }> {
-  if (getProductsDataSource() === "callable") {
+  if (usesCallables()) {
     const result = await invokeCallable("vendor_products-listVendorProducts", {
       status: filter.status,
       pageSize: filter.pageSize,
@@ -167,9 +200,10 @@ export async function fetchVendorProductsFromApi(
       items: Record<string, unknown>[];
       nextCursor: string | null;
     };
-    const items = data.items.map((item) =>
+    let items = data.items.map((item) =>
       deserializeProduct(callableProductToSerialized(item)),
     );
+    if (currentSection()) items = await completeCatalog(items, filter);
     return { items, nextCursor: data.nextCursor, total: items.length };
   }
 
@@ -185,7 +219,7 @@ export async function fetchVendorProductsFromApi(
 }
 
 export async function fetchVendorProductFromApi(productId: string): Promise<Product> {
-  if (getProductsDataSource() === "callable") {
+  if (usesCallables()) {
     const result = await invokeCallable("vendor_products-getVendorProduct", { productId });
     const data = result as { product: Record<string, unknown> };
     return deserializeProduct(callableProductToSerialized(data.product));
@@ -198,7 +232,7 @@ export async function fetchVendorProductFromApi(productId: string): Promise<Prod
 export async function createVendorProductFromApi(
   payload: CreateProductPayload,
 ): Promise<Product> {
-  if (getProductsDataSource() === "callable") {
+  if (usesCallables()) {
     const result = await invokeCallable("vendor_products-createVendorProduct", payload);
     const data = result as { product: Record<string, unknown> };
     return deserializeProduct(callableProductToSerialized(data.product));
@@ -208,14 +242,24 @@ export async function createVendorProductFromApi(
   return deserializeProduct(data.product);
 }
 
+/** The shared update ignores null, so an emptied text is sent as empty text. */
+function clearedText(payload: UpdateProductPayload) {
+  return Object.fromEntries(
+    (["nameAr", "description", "descriptionAr", "sku"] as const)
+      .filter((key) => payload[key] === null)
+      .map((key) => [key, ""]),
+  );
+}
+
 export async function updateVendorProductFromApi(
   productId: string,
   payload: UpdateProductPayload,
 ): Promise<Product> {
-  if (getProductsDataSource() === "callable") {
+  if (usesCallables()) {
     const result = await invokeCallable("vendor_products-updateVendorProduct", {
       productId,
       ...payload,
+      ...(currentSection() ? clearedText(payload) : {}),
     });
     const data = result as { product: Record<string, unknown> };
     return deserializeProduct(callableProductToSerialized(data.product));
@@ -229,7 +273,7 @@ export async function updateVendorProductFromApi(
 }
 
 export async function archiveVendorProductFromApi(productId: string): Promise<void> {
-  if (getProductsDataSource() === "callable") {
+  if (usesCallables()) {
     await invokeCallable("vendor_products-archiveVendorProduct", { productId });
     return;
   }
@@ -242,9 +286,32 @@ export type ImportProductsResult = {
   failedCount: number;
 };
 
+const IMPORT_BATCH = 5;
+
+async function importWithCallables(products: CreateProductPayload[]): Promise<ImportProductsResult> {
+  let createdCount = 0;
+  let failure: unknown;
+  for (let start = 0; start < products.length; start += IMPORT_BATCH) {
+    const results = await Promise.allSettled(
+      products
+        .slice(start, start + IMPORT_BATCH)
+        .map((product) => invokeCallable("vendor_products-createVendorProduct", product)),
+    );
+    for (const result of results) {
+      if (result.status === "fulfilled") createdCount += 1;
+      else failure = result.reason;
+    }
+    // The store closed while importing: nothing after this can be added.
+    if (vendorMessageKey(failure) === "type_restricted") break;
+  }
+  if (!createdCount && failure) throw failure;
+  return { createdCount, failedCount: products.length - createdCount };
+}
+
 export async function importVendorProductsFromApi(
   products: CreateProductPayload[],
 ): Promise<ImportProductsResult> {
+  if (currentSection()) return importWithCallables(products);
   const data = await vendorApiPost<ImportProductsResult>("/api/vendor/products/import", {
     products,
   });

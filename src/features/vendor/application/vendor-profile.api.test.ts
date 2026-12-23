@@ -265,6 +265,11 @@ describe("vendor-profile.api", () => {
       const notAllowed = await submitError();
       expect(notAllowed.reason).toBe("not_allowed");
       expect(notAllowed.message).not.toContain("raw");
+      mocks.callable.mockRejectedValueOnce({
+        code: "functions/failed-precondition",
+        message: "type_required",
+      });
+      expect((await submitError()).reason).toBe("account_changed");
       mocks.callable.mockRejectedValueOnce({ code: "functions/internal" });
       expect((await submitError()).reason).toBe("failed");
       mocks.callable.mockRejectedValueOnce(new Error("network"));

@@ -26,6 +26,7 @@ vi.mock("@/features/financials/infrastructure/commission.admin.repository", () =
 
 function docRef(path: string) {
   return {
+    path,
     get: async () => {
       const data = store.docs.get(path);
       return { exists: data !== undefined, data: () => data };
@@ -39,6 +40,11 @@ function docRef(path: string) {
 vi.mock("@/lib/firebase-admin", () => ({
   getAdminFirestore: () => ({
     collection: (name: string) => ({ doc: (id: string) => docRef(`${name}/${id}`) }),
+    runTransaction: async (run: (tx: unknown) => Promise<unknown>) =>
+      run({
+        get: (ref: ReturnType<typeof docRef>) => ref.get(),
+        set: (ref: ReturnType<typeof docRef>, data: Doc) => store.docs.set(ref.path, data),
+      }),
   }),
 }));
 
@@ -84,5 +90,25 @@ describe("splitParentOrderIfNeeded", () => {
     seedOrder({ paymentMethod: "cash" });
     expect(await splitParentOrderIfNeeded("o1")).toBe(1);
     expect(vendorOrderPaths()).toEqual(["vendorOrders/o1_v1"]);
+  });
+
+  it("sends no order to a store that is not approved, and still serves the others", async () => {
+    seedOrder({
+      paymentMethod: "cash",
+      items: ["v1", "v2"].map((vendorId) => ({
+        productId: "p-" + vendorId,
+        name: "Food",
+        quantity: 1,
+        unitPricePiastres: 10000,
+        vendorId,
+      })),
+    });
+    store.docs.set("vendors/v1", {
+      status: "active",
+      multiTypeEnabled: true,
+      typeStatus: { clinic: { status: "approved" }, store: { status: "suspended" } },
+    });
+    await splitParentOrderIfNeeded("o1");
+    expect(vendorOrderPaths()).toEqual(["vendorOrders/o1_v2"]);
   });
 });

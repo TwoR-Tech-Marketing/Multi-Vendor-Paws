@@ -23,9 +23,12 @@ vi.mock("@/lib/auth-client", () => ({
   vendorApiDelete: vi.fn(),
 }));
 
+import { setSection } from "@/features/vendor/application/section-scope";
 import {
   fetchProductCategoriesFromApi,
   fetchVendorProductsFromApi,
+  importVendorProductsFromApi,
+  updateVendorProductFromApi,
 } from "@/features/products/application/products.api";
 
 const FLAG = "NEXT_PUBLIC_VENDOR_PRODUCTS_DATA_SOURCE";
@@ -142,5 +145,56 @@ describe("fetchProductCategoriesFromApi", () => {
     expect(mocks.vendorApiGet).toHaveBeenCalledWith("/api/vendor/categories");
     expect(items).toEqual(bffItems);
     expect(mocks.httpsCallable).not.toHaveBeenCalled();
+  });
+});
+
+describe("catalog of a vendor with several services", () => {
+  const byName: Record<string, (input: Record<string, unknown>) => unknown> = {};
+  beforeEach(() => {
+    setSection("store", 3, "owner");
+    for (const name of Object.keys(byName)) delete byName[name];
+    byName["vendor_products-listVendorProducts"] = () => ({
+      items: [
+        { productId: "p1", name: "Cat food", categoryIds: ["c1"], status: "active" },
+        { productId: "p2", name: "Dog toy", categoryIds: [], status: "active" },
+        { productId: "p3", name: "Old cat food", categoryIds: [], status: "archived" },
+      ],
+      nextCursor: null,
+      total: 3,
+    });
+    mocks.httpsCallable.mockImplementation((_functions: unknown, name: string) => (input: Record<string, unknown>) => {
+      const answer = byName[name];
+      return answer
+        ? Promise.resolve().then(() => ({ data: answer(input) }))
+        : Promise.reject(new Error(name));
+    });
+  });
+  afterEach(() => setSection());
+
+  it("hides archived products and searches in the page", async () => {
+    const page = await fetchVendorProductsFromApi({ query: "CAT" });
+    expect(page.items.map((item) => item.productId)).toEqual(["p1"]);
+    expect(mocks.vendorApiGet).not.toHaveBeenCalled();
+  });
+
+  it("clears an optional text", async () => {
+    const update = vi.fn((input: Record<string, unknown>) => ({ product: { productId: "p1", ...input } }));
+    byName["vendor_products-updateVendorProduct"] = update;
+    await updateVendorProductFromApi("p1", { description: null, name: "Cat food" }).catch(() => undefined);
+    expect(update.mock.calls[0][0]).toMatchObject({ description: "", name: "Cat food" });
+  });
+
+  it("stops an import when the store closes", async () => {
+    const create = vi.fn((input: Record<string, unknown>) => {
+      if (input.name === "blocked") throw Object.assign(new Error("type_restricted"), { code: "functions/permission-denied" });
+      return { product: { productId: "new" } };
+    });
+    byName["vendor_products-createVendorProduct"] = create;
+    const row = (name: string) => ({ name }) as Parameters<typeof importVendorProductsFromApi>[0][number];
+    await expect(
+      importVendorProductsFromApi(["a", "blocked", "b", "c", "d", "never"].map(row)),
+    ).resolves.toEqual({ createdCount: 4, failedCount: 2 });
+    expect(create.mock.calls.some(([input]) => input.name === "never")).toBe(false);
+    await expect(importVendorProductsFromApi([row("blocked")])).rejects.toThrow("type_restricted");
   });
 });

@@ -26,6 +26,7 @@ export function LoginClient() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [unfinished, setUnfinished] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -47,8 +48,10 @@ export function LoginClient() {
       setError(t.loginFailed);
     } catch (signInError) {
       await signOutVendor();
-      setError(signInError instanceof Error && "messageKey" in signInError && signInError.messageKey === "unsupported"
-        ? strings.sections.unsupported : authErrorMessage(signInError, strings));
+      const key = signInError instanceof Error && "messageKey" in signInError ? signInError.messageKey : null;
+      setUnfinished(key === "unfinished");
+      setError(key === "unsupported" ? strings.sections.unsupported
+        : key === "unfinished" ? strings.sections.unfinished : authErrorMessage(signInError, strings));
     } finally {
       setIsSubmitting(false);
     }
@@ -72,6 +75,14 @@ export function LoginClient() {
         {(error || showLoginFailed) ? (
           <div className={`${styles.alert} ${styles.alertError}`} role="alert">
             {error ?? t.loginFailed}
+            {error && unfinished ? (
+              <>
+                {" "}
+                <Link href={Routes.auth.register} className={styles.link}>
+                  {strings.sections.finish}
+                </Link>
+              </>
+            ) : null}
           </div>
         ) : null}
 

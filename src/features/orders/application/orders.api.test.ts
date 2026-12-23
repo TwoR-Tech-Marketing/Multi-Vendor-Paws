@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   ensureClientAuth: vi.fn(async () => undefined),
@@ -30,6 +30,8 @@ import {
   recoverOrderCancellation,
   updateVendorOrderStatusFromApi,
 } from "@/features/orders/application/orders.api";
+
+import { setSection } from "@/features/vendor/application/section-scope";
 
 const filter = {
   status: "pending" as const,
@@ -169,5 +171,46 @@ describe("order cancellations", () => {
       cancelledByRole: "buyer",
     });
     expect(mocks.callable).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("orders of a vendor with several services", () => {
+  beforeEach(() => {
+    mocks.source = "bff";
+    mocks.vendorApiGet.mockReset();
+    mocks.callable.mockReset();
+    setSection("store", 3, "owner");
+  });
+  afterEach(() => setSection());
+
+  const order = (id: string, orderNumber: string) => ({
+    vendorOrderId: id,
+    orderId: orderNumber,
+    vendorId: "owner",
+    status: "pending",
+    lineItems: [],
+    statusHistory: [],
+    createdAt: "2026-11-01T00:00:00.000Z",
+  });
+
+  it("reads the shared list and never the store-only route", async () => {
+    mocks.callable.mockResolvedValue({ data: { items: [], nextCursor: null, total: 0 } });
+    await fetchVendorOrdersFromApi({ ...filter, query: undefined });
+    expect(mocks.vendorApiGet).not.toHaveBeenCalled();
+    expect(mocks.callable).toHaveBeenCalledTimes(1);
+  });
+
+  it("searches every page of the shared list", async () => {
+    mocks.callable
+      .mockResolvedValueOnce({
+        data: { items: [order("vo1", "zzz111")], nextCursor: "vo1", total: 2 },
+      })
+      .mockResolvedValueOnce({
+        data: { items: [order("vo2", "abc222")], nextCursor: null, total: 2 },
+      });
+    const page = await fetchVendorOrdersFromApi(filter);
+    expect(page.items.map((item) => item.vendorOrderId)).toEqual(["vo2"]);
+    expect(page).toMatchObject({ nextCursor: null, total: 1 });
+    expect(mocks.callable.mock.calls[1][0]).toMatchObject({ cursor: "vo1" });
   });
 });

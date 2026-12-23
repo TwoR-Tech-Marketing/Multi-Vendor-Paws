@@ -13,6 +13,7 @@ export type BranchesErrorKey =
   | "notFound"
   | "notAllowed"
   | "invalidField"
+  | "accountChanged"
   | "generic";
 
 function readString(error: unknown, key: "code" | "message"): string {
@@ -32,6 +33,7 @@ export function mapBranchesError(error: unknown): BranchesErrorKey {
       return "invalidField";
     case "failed-precondition":
       if (message.includes("archived")) return "archived";
+      if (message === "type_required") return "accountChanged";
       return "limit";
     case "not-found":
       return "notFound";

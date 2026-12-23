@@ -71,7 +71,11 @@ export function canOpen(s: TypeSession, selected: unknown, screen: VendorScreenK
     );
   }
   if (row.status === "pending" && row.effective === "pending") {
-    return screen === "branches" && config.supportsHomeVisit && row.actions.includes("onboarding");
+    return (
+      (screen === "branches" || screen === "availability") &&
+      config.supportsHomeVisit &&
+      row.actions.includes("onboarding")
+    );
   }
   if (s.accountStatus !== "active" || row.status !== "approved" || row.effective !== "approved")
     return false;

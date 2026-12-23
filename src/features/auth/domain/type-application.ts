@@ -58,7 +58,9 @@ const contact = z.object({
     lng: z.number().min(-180).max(180),
     placeId: id.max(300),
     formattedAddress: z.string().min(1).max(300),
-  }),
+  })
+    // A typed address is enough when the address search gives nothing.
+    .optional(),
 });
 const unique = (keys: string[]) => new Set(keys).size === keys.length;
 const coverage = z.discriminatedUnion("mode", [
@@ -91,7 +93,9 @@ export function applicationSchema(options: TypeOptions) {
     .strict()
     .refine(
       (v) =>
-        v.contactAddressLocation.formattedAddress.trim() === v.contactAddress.slice(0, 300).trim() &&
+        (!v.contactAddressLocation ||
+          v.contactAddressLocation.formattedAddress.trim() ===
+            v.contactAddress.slice(0, 300).trim()) &&
         v.vendorTypes.includes(v.primaryType) &&
         Object.keys(v.types).length === v.vendorTypes.length &&
         v.vendorTypes.every((t) => profileSchema(t, options).safeParse(v.types[t]).success),
@@ -114,6 +118,7 @@ export function profileSchema(type: VendorType, options: TypeOptions) {
         .min(1)
         .max(type === "doctor" ? 500 : 1000),
       providerProfile: providerProfileSchema(type, "signup"),
+      logoUrl: z.url().optional(),
       ...(type === "store" ? { deliveryCoverage: coverage } : {}),
       ...(type === "other"
         ? {
@@ -139,6 +144,7 @@ export function applicationPayload(
   location: unknown,
   deliveryCoverage: unknown,
   session?: TypeSession,
+  logos: Partial<Record<VendorType, string>> = {},
 ) {
   const selected = form.getAll("type").map((t) => typeKey.parse(t));
   const vendorTypes = VENDOR_TYPES.filter((t) => selected.includes(t));
@@ -163,6 +169,7 @@ export function applicationPayload(
           }
         : {}),
       ...(t === "store" ? { deliveryCoverage } : {}),
+      ...(logos[t] ? { logoUrl: logos[t] } : {}),
     });
   }
   if (session) {
@@ -183,7 +190,7 @@ export function applicationPayload(
     primaryType: form.get("primary"),
     types: Object.fromEntries(vendorTypes.map((t) => [t, profile(t)])),
     contactAddress: address,
-    contactAddressLocation: location,
+    ...(location ? { contactAddressLocation: location } : {}),
     contactPhone: text("contactPhone"),
     contactEmail: text("contactEmail"),
   });

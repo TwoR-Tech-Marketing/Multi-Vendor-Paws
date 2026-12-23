@@ -57,12 +57,11 @@ export function SettingsSection() {
   }, [t.loadError]);
 
   useEffect(() => {
-    if (types) return;
     const timer = window.setTimeout(() => {
       void loadSettings();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [loadSettings, types]);
+  }, [loadSettings]);
 
   useEffect(() => {
     if (!saveError) return;
@@ -85,7 +84,7 @@ export function SettingsSection() {
     });
   }
 
-  if (!types && isLoading) return <SettingsSkeleton />;
+  if (isLoading) return <SettingsSkeleton />;
 
   const errorView = toLoadErrorView(failure, strings, error ?? undefined);
 
@@ -108,7 +107,7 @@ export function SettingsSection() {
           sessionKind={sessionKind}
           status={profile.status}
         />
-        {snapshot ? (
+        {snapshot && (!types || profile.vendorType === types.primaryType) ? (
           <SettingsCommissionPanel
             strings={strings}
             commissionRatePercent={snapshot.commissionRatePercent}

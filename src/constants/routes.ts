@@ -11,6 +11,8 @@ export const Routes = {
   vendor: {
     dashboard: "/dashboard",
     profile: "/profile",
+    /** The services of the vendor, on the profile page. */
+    services: "/profile#services",
     products: "/products",
     productNew: "/products/new",
     productEdit: (productId: string) => `/products/${productId}/edit`,

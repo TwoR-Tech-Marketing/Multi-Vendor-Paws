@@ -11,17 +11,59 @@ import { ref, uploadBytes } from "firebase/storage";
 import { z } from "zod";
 import { firebaseAuth, firebaseFunctions, firebaseStorage } from "@/lib/firebase";
 import { invokeCallable } from "@/lib/callable";
+import { ensureClientAuth } from "@/lib/client-auth";
+import type { AppLocale } from "@/shared/preferences/domain/types";
 import { documentSchema, typeOptionsSchema } from "../domain/type-application";
 import type { VendorType } from "@/features/vendor/domain/vendor-type-config";
 
-export async function verifyOwner(email: string, password: string, name?: string) {
+/**
+ * Creates the owner account (with a name) or signs in to an existing one, and
+ * sends the confirmation email when it is still needed. A failed email never
+ * loses the account: the next step offers to send it again.
+ */
+export async function verifyOwner(email: string, password: string, locale: AppLocale, name?: string) {
   await setPersistence(firebaseAuth, browserSessionPersistence);
   const { user } = name
     ? await createUserWithEmailAndPassword(firebaseAuth, email, password)
     : await signInWithEmailAndPassword(firebaseAuth, email, password);
   if (name) await updateProfile(user, { displayName: name });
-  if (!user.emailVerified) await sendEmailVerification(user);
-  return user.emailVerified;
+  if (user.emailVerified) return { verified: true, sent: false };
+  firebaseAuth.languageCode = locale;
+  const sent = await sendEmailVerification(user).then(
+    () => true,
+    () => false,
+  );
+  return { verified: false, sent };
+}
+
+/** The owner who created an account in this tab but has not applied yet. */
+export async function unfinishedOwner() {
+  await firebaseAuth.authStateReady();
+  const user = firebaseAuth.currentUser;
+  return user?.email ? { email: user.email, verified: user.emailVerified } : null;
+}
+
+/** The account to confirm. In the portal it always comes from the server session. */
+async function currentOwner(portal: boolean) {
+  if (portal) await ensureClientAuth();
+  const user = firebaseAuth.currentUser;
+  if (!user) throw new Error("No signed-in owner.");
+  return user;
+}
+
+export async function sendOwnerVerification(locale: AppLocale, portal: boolean) {
+  const user = await currentOwner(portal);
+  firebaseAuth.languageCode = locale;
+  await sendEmailVerification(user);
+}
+
+/** Asks for the latest state and renews the token, so the server sees it too. */
+export async function ownerIsVerified(portal: boolean): Promise<boolean> {
+  const user = await currentOwner(portal);
+  await user.reload();
+  if (!user.emailVerified) return false;
+  await user.getIdToken(true);
+  return true;
 }
 
 export async function verifiedToken() {
@@ -43,6 +85,9 @@ export async function readOptions(existing: boolean) {
 
 export async function sendApplication(payload: object, retry: boolean) {
   if ("type" in payload) {
+    // The email may have been confirmed in another tab or on a phone.
+    const user = await currentOwner(true);
+    if (!user.emailVerified) await ownerIsVerified(true);
     return invokeCallable(
       retry ? "vendor_signup-reapplyVendorSignupRequest" : "vendor_signup-requestVendorType",
       payload,

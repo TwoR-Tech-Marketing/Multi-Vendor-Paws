@@ -21,7 +21,8 @@ export type RegisterError =
 type AccountStepInput = {
   ownerName: string;
   email: string;
-  phone: string;
+  /** Left out when the form does not ask for it. */
+  phone?: string;
   password: string;
   confirmPassword: string;
 };
@@ -43,7 +44,7 @@ function isBlank(value: string): boolean {
 }
 
 export function accountStepError(input: AccountStepInput): RegisterError | null {
-  if ([input.ownerName, input.email, input.phone].some(isBlank)) {
+  if ([input.ownerName, input.email, input.phone ?? input.email].some(isBlank)) {
     return signupError("required");
   }
   if (!EMAIL_PATTERN.test(input.email.trim())) return signupError("emailInvalid");

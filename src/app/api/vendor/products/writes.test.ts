@@ -5,6 +5,8 @@ import { POST as bulk } from "./import/route";
 import { DELETE, PATCH } from "./[productId]/route";
 
 const context = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/firebase-admin", () => ({}));
 vi.mock("@/lib/auth/require-vendor-api", () => ({ getActiveVendorApiContext: context }));
 vi.mock("@/features/products/infrastructure/categories.admin.repository", () => ({}));
 const archiveVendorProduct = vi.hoisted(() => vi.fn());
@@ -53,3 +55,20 @@ it.each(["walker", "trainer", "other", "hotel", "store"])(
     }
   },
 );
+
+it("tells a vendor with several services that the store is not open", async () => {
+  const { StoreRestrictedError } = await import("@/features/vendor/infrastructure/store-access.admin");
+  archiveVendorProduct.mockReset().mockRejectedValue(new StoreRestrictedError());
+  context.mockResolvedValue({ uid: "owner", vendorId: "v1", session: {
+    sessionKind: "active", profile: { vendorType: "store" }, preferences: { language: "ar" },
+    storeBranding: { storeName: "Paws" },
+  } });
+  const response = await DELETE(new Request("https://example.org", { method: "DELETE" }), {
+    params: Promise.resolve({ productId: "p1" }),
+  });
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({
+    messageKey: "type_restricted",
+    error: getStrings("ar").vendorTypes.errors.type_restricted,
+  });
+});

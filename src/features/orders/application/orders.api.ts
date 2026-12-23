@@ -11,8 +11,18 @@ import type {
   VendorOrderStatus,
 } from "@/features/orders/domain/types";
 import { vendorApiGet, vendorApiPatch } from "@/lib/auth-client";
+import { orderMatchesSearchQuery } from "@/features/orders/lib/orderListFilters";
+import { currentSection } from "@/features/vendor/application/section-scope";
 import { invokeCallable } from "@/lib/callable";
 import { getOrdersDataSource } from "@/lib/vendor-data-source";
+
+/** Vendors with several services always use the shared functions. */
+function usesCallables(): boolean {
+  return !!currentSection() || getOrdersDataSource() === "callable";
+}
+
+/** Upper limit of pages read for one search, 50 orders each. */
+const MAX_SEARCH_PAGES = 20;
 
 type VendorOrderListResponse = {
   items: VendorOrderResponse[];
@@ -48,10 +58,32 @@ function buildListQuery(filter: VendorOrderListFilter): string {
   return query ? `?${query}` : "";
 }
 
+type OrdersPage = { items: VendorOrder[]; nextCursor: string | null; total: number };
+
+/** The shared list has no text search, so matching orders are picked here. */
+async function searchOrders(filter: VendorOrderListFilter, query: string): Promise<OrdersPage> {
+  const items: VendorOrder[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_SEARCH_PAGES; page += 1) {
+    const result = await fetchVendorOrdersFromApi({
+      ...filter,
+      query: undefined,
+      pageSize: 50,
+      cursor,
+    });
+    items.push(...result.items.filter((order) => orderMatchesSearchQuery(order, query)));
+    if (!result.nextCursor || result.nextCursor === cursor) break;
+    cursor = result.nextCursor;
+  }
+  return { items, nextCursor: null, total: items.length };
+}
+
 export async function fetchVendorOrdersFromApi(
   filter: VendorOrderListFilter = {},
-): Promise<{ items: VendorOrder[]; nextCursor: string | null; total: number }> {
-  if (getOrdersDataSource() === "callable") {
+): Promise<OrdersPage> {
+  const query = filter.query?.trim();
+  if (query && currentSection()) return searchOrders(filter, query);
+  if (usesCallables()) {
     const result = await invokeCallable(
       "vendor_orders-listVendorOrders",
       buildListCallableRequest(filter),
@@ -80,7 +112,7 @@ export async function fetchVendorOrdersFromApi(
 }
 
 export async function fetchVendorOrderFromApi(vendorOrderId: string): Promise<VendorOrder> {
-  if (getOrdersDataSource() === "callable") {
+  if (usesCallables()) {
     const result = await invokeCallable("vendor_orders-getVendorOrder", { vendorOrderId });
     const data = result as { order: Record<string, unknown> };
     return deserializeVendorOrder(normalizeCallableOrder(data.order));
@@ -114,7 +146,7 @@ export async function updateVendorOrderStatusFromApi(
   status: VendorOrderStatus,
   note?: string,
 ): Promise<VendorOrder> {
-  if (getOrdersDataSource() === "callable") {
+  if (usesCallables()) {
     const result = await invokeCallable("vendor_orders-updateVendorOrderStatus", {
       vendorOrderId,
       status,

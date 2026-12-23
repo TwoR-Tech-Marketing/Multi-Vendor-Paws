@@ -16,6 +16,7 @@ import type {
   ProductStatus,
   UpdateProductInput,
 } from "@/features/products/domain/types";
+import { assertStoreOpen } from "@/features/vendor/infrastructure/store-access.admin";
 import { getAdminFirestore } from "@/lib/firebase-admin";
 
 const PRODUCTS_COLLECTION = "products";
@@ -213,7 +214,10 @@ export async function createVendorProduct(
     updatedAt: now,
   };
 
-  await docRef.set(payload);
+  await getAdminFirestore().runTransaction(async (tx) => {
+    await assertStoreOpen(tx, vendor.vendorId);
+    tx.set(docRef, payload);
+  });
   const written = await docRef.get();
   return toProduct(written);
 }
@@ -231,6 +235,7 @@ export async function updateVendorProduct(
     if (!snap.exists) return null;
     const current = snap.data() as ProductDoc;
     if (current.vendorId !== vendor.vendorId) return null;
+    await assertStoreOpen(tx, vendor.vendorId);
 
     const update: Record<string, unknown> = {
       updatedAt: FieldValue.serverTimestamp(),
@@ -282,6 +287,7 @@ export async function archiveVendorProduct(
     if (!snap.exists) return false;
     const current = snap.data() as ProductDoc;
     if (current.vendorId !== vendor.vendorId) return false;
+    await assertStoreOpen(tx, vendor.vendorId);
 
     tx.update(docRef, {
       status: "archived" satisfies ProductStatus,
@@ -314,6 +320,7 @@ export async function adjustVendorProductStock(
     if (!snap.exists) return false;
     const current = snap.data() as ProductDoc;
     if (current.vendorId !== vendor.vendorId) return false;
+    await assertStoreOpen(tx, vendor.vendorId);
 
     const previousStock = current.stock;
     tx.update(docRef, {

@@ -12,6 +12,7 @@ import {
   apiGenericError,
   apiUnauthorized,
 } from "@/lib/api/response";
+import { storeRestrictedResponse } from "@/lib/api/vendor-message";
 import { getActiveVendorApiContext } from "@/lib/auth/require-vendor-api";
 import { Strings } from "@/constants/strings";
 
@@ -69,6 +70,15 @@ export async function POST(request: Request) {
         );
         created.push(serializeProduct(product));
       } catch (error) {
+        const restricted = storeRestrictedResponse(context.session, error);
+        if (restricted) {
+          // The store closed while importing: nothing after this row can be added.
+          if (!created.length) return restricted;
+          for (let rest = index; rest < products.length; rest += 1) {
+            failed.push({ index: rest, error: Strings.errors.generic });
+          }
+          break;
+        }
         failed.push({
           index,
           error:

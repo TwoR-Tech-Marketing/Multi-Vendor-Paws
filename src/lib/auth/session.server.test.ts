@@ -4,6 +4,7 @@ import { mapSessionPreferences } from "@/shared/preferences/domain/session-prefe
 
 const mocks = vi.hoisted(() => ({
   callableResult: {} as Record<string, unknown>,
+  resolution: {} as Record<string, unknown>,
   resolveFails: false,
 }));
 
@@ -33,6 +34,7 @@ vi.mock("@/features/auth/infrastructure/resolve-vendor-session.callable", () => 
         vendorType: "store",
       },
       sessionPreferences: mapSessionPreferences(mocks.callableResult),
+      ...mocks.resolution,
     };
   },
 }));
@@ -43,6 +45,7 @@ const verified = { uid: "v1", email: "v1@example.test" };
 
 beforeEach(() => {
   mocks.callableResult = {};
+  mocks.resolution = {};
   mocks.resolveFails = false;
 });
 
@@ -93,4 +96,11 @@ describe("buildVendorSessionDto preferences", () => {
     mocks.resolveFails = true;
     await expect(buildVendorSessionDto(verified)).rejects.toThrow("unavailable");
   });
+});
+
+it("adds the offer of a second service and changes nothing else", async () => {
+  const today = await buildVendorSessionDto(verified);
+  expect(today).not.toHaveProperty("addService");
+  mocks.resolution = { addService: { available: true } };
+  expect(await buildVendorSessionDto(verified)).toEqual({ ...today, addService: { available: true } });
 });

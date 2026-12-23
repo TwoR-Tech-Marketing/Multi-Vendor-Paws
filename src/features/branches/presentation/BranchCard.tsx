@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/ui/badge/StatusBadge";
 import { Routes } from "@/constants/routes";
 import type { Branch, BranchDeal } from "@/features/branches/domain/types";
 import { formatDealTerms } from "@/features/branches/presentation/branch-copy";
+import { useServiceLink } from "@/features/vendor/presentation/useServiceLink";
 import type { AppStrings } from "@/shared/i18n/types";
 import type { AppLocale } from "@/shared/preferences/domain/types";
 
@@ -35,6 +36,7 @@ export function BranchCard({
 }: BranchCardProps) {
   const t = strings.branches;
   const archived = branch.status === "archived";
+  const serviceLink = useServiceLink();
 
   return (
     <article className={styles.card} data-branch-id={branch.branchId}>
@@ -70,7 +72,7 @@ export function BranchCard({
       <div className={styles.actions}>
         <Link
           className={styles.linkButton}
-          href={Routes.vendor.branchDetail(branch.branchId)}
+          href={serviceLink(Routes.vendor.branchDetail(branch.branchId))}
           aria-label={`${t.view} ${branch.name}`}
         >
           {t.view}

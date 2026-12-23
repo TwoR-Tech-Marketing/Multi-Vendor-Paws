@@ -15,6 +15,7 @@ import type {
   VendorStoreProfile,
 } from "@/features/vendor/domain/types";
 import { AccountStatusBanner } from "@/features/vendor/presentation/AccountStatusBanner";
+import { AddServicePanel } from "@/features/vendor/presentation/AddServicePanel";
 import { ProfileActiveSessionCard } from "@/features/vendor/presentation/ProfileActiveSessionCard";
 import { ProfileHistorySection } from "@/features/vendor/presentation/ProfileHistorySection";
 import { ProfileStoreForm } from "@/features/vendor/presentation/ProfileStoreForm";
@@ -130,6 +131,7 @@ export function ProfileSection() {
       <AccountStatusBanner sessionKind={sessionKind} profile={profile} />
       {sessionKind === "pending" && <MissingCoverageBanner />}
       <PendingBranchesHint showLink />
+      <AddServicePanel />
 
       <ProfileStoreForm
         strings={strings}

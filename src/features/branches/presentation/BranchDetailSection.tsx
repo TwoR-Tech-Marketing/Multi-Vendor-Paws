@@ -42,6 +42,7 @@ import { PendingBranchesHint } from "@/features/branches/presentation/PendingBra
 import { ServiceForm } from "@/features/branches/presentation/ServiceForm";
 import { ServicesTable } from "@/features/branches/presentation/ServicesTable";
 import { usePortalSession } from "@/features/vendor/presentation/PortalSessionContext";
+import { useServiceLink } from "@/features/vendor/presentation/useServiceLink";
 import { usePreferences, useStrings } from "@/shared/preferences/PreferencesContext";
 
 import styles from "./branches.module.css";
@@ -63,6 +64,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
   const { sessionKind, user, profile } = usePortalSession();
   const t = strings.branches;
   const hotel = isScreenVisible(profile.vendorType, "stayUnits");
+  const serviceLink = useServiceLink();
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<LoadErrorView | null>(null);
@@ -283,7 +285,7 @@ export function BranchDetailSection({ branchId }: { branchId: string }) {
           ) : null}
           {canOpenAvailability(branch, profile.vendorType) ? (
             <div className={styles.actions}>
-              <Link className={styles.linkButton} href={Routes.vendor.branchAvailability(branchId)}>
+              <Link className={styles.linkButton} href={serviceLink(Routes.vendor.branchAvailability(branchId))}>
                 {strings.availability.open}
               </Link>
             </div>

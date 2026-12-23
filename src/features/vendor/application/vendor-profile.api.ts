@@ -44,6 +44,7 @@ export type VendorProfileHistoryPage = {
  * `pending_exists`: a request is already waiting for review (BFF 409,
  * callable `already-exists`). `not_allowed`: the account cannot submit
  * changes right now (BFF 403, callable `failed-precondition`).
+ * `account_changed`: the account got another service since the page was opened.
  * `logo_too_large`: the logo is over the Storage rule limit.
  * `photo_too_large` and `photo_type_not_allowed`: a provider photo was
  * refused before upload.
@@ -51,6 +52,7 @@ export type VendorProfileHistoryPage = {
 export type VendorProfileSubmitErrorReason =
   | "pending_exists"
   | "not_allowed"
+  | "account_changed"
   | "logo_too_large"
   | "photo_too_large"
   | "photo_type_not_allowed"
@@ -257,7 +259,10 @@ export function toSubmitErrorReason(error: unknown): VendorProfileSubmitErrorRea
   }
   const code = errorCode(error);
   if (code === "already-exists") return "pending_exists";
-  if (code === "failed-precondition") return "not_allowed";
+  if (code === "failed-precondition") {
+    const { message } = error as { message?: unknown };
+    return message === "type_required" ? "account_changed" : "not_allowed";
+  }
   return "failed";
 }
 
