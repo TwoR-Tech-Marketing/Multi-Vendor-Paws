@@ -4,7 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Routes } from "@/constants/routes";
 import { getStrings } from "@/shared/i18n/get-strings";
-import { typeSessionSchema } from "../domain/type-session";
+import { authorizeSection } from "../domain/section-request";
+import { canOpen, typeSessionSchema } from "../domain/type-session";
 import { SectionBoundary } from "./SectionBoundary";
 
 const mocks = vi.hoisted(() => ({ session: {} as Record<string, unknown> }));
@@ -99,4 +100,17 @@ it.each(["pending", "rejected"] as const)("tells a new applicant that the accoun
   await open(vendor.profile, "store", types, false);
   expect(text()).toContain(status === "pending" ? t.pendingBannerTitle : t.rejectedTitle);
   expect(text()).not.toContain("page");
+});
+
+it.each(["pending", "rejected", "suspended"] as const)("opens only the settings landing page for %s", async status => {
+  const types = typeSessionSchema.parse({
+    ...both, accountStatus: status,
+    typeStatus: { store: { ...row, status, effective: status === "suspended" ? "hidden" : status } },
+  });
+  await open(vendor.settings, "store", types, false);
+  expect(text()).toBe("page");
+  expect(canOpen(types, "store", "settings")).toBe(false);
+  for (const view of ["notifications", "deal", "categories"] as const) {
+    expect(authorizeSection(types, { serviceType: "store", revision: 1, view })).toBe(false);
+  }
 });

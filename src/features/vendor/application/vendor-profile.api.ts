@@ -1,3 +1,4 @@
+import type { VendorType } from "../domain/vendor-type-config";
 import { currentSection } from "./section-scope";
 import type {
   VendorAccountStatus,
@@ -270,11 +271,12 @@ export function toSubmitErrorReason(error: unknown): VendorProfileSubmitErrorRea
 // Public API
 // ---------------------------------------------------------------------------
 
-export async function fetchVendorProfileFromApi(): Promise<VendorProfileSnapshot> {
+export async function fetchVendorProfileFromApi(type?: VendorType): Promise<VendorProfileSnapshot> {
   if (currentSection() || getProfileDataSource() === "callable") {
-    const result = await invokeCallable(CALLABLE_GET, {});
+    const selected = type ?? currentSection();
+    const result = await invokeCallable(CALLABLE_GET, type ? { serviceType: type } : {});
     const raw = asRecord(result);
-    if (currentSection() && (raw.serviceType !== currentSection() || !Number.isSafeInteger(raw.revision))) throw new Error();
+    if (selected && (raw.serviceType !== selected || !Number.isSafeInteger(raw.revision))) throw new Error();
     return mapCallableProfile(result);
   }
   return fetchProfileFromBff();

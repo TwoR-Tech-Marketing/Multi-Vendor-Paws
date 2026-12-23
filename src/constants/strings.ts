@@ -900,6 +900,13 @@ export const Strings = {
     },
   },
   settings: {
+    editProfile: "Edit",
+    businessProfile: "Business profile",
+    signInEmail: "Sign-in email",
+    changePassword: "Change password",
+    afterApproval: "Available after approval",
+    payouts: "Payouts",
+    businessSettings: "Business settings",
     appearanceTitle: "Appearance and language",
     themeLabel: "Theme",
     themeNames: {

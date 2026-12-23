@@ -92,10 +92,7 @@ function sidebarIds(config: ReturnType<typeof getProviderConfig>): VendorScreenK
   const extras = PORTAL_SIDEBAR_EXTRAS.filter(
     (id) => !config.nav.includes(id) && config.screens[id] === "visible",
   );
-  if (extras.length === 0) return config.nav;
-  const settingsAt = config.nav.indexOf("settings");
-  const at = settingsAt === -1 ? config.nav.length : settingsAt;
-  return [...config.nav.slice(0, at), ...extras, ...config.nav.slice(at)];
+  return [...config.nav.filter(id => id !== "settings"), ...extras];
 }
 
 /** Sidebar items from the vendor type config (missing type reads as store). */
@@ -106,7 +103,7 @@ export function getPortalSidebarNavItems(
   pendingSetup?: { branchId?: string },
 ): PortalNavItem[] {
   const config = getProviderConfig(vendorType);
-  const ids = [...sidebarIds(config)];
+  const ids = sidebarIds(config);
   const branch = pendingSetup?.branchId;
   const setup: Partial<Record<VendorScreenKey, NavTarget>> = {
     coverage: { href: Routes.vendor.coverage, icon: portalNavAssets.navSettings, label: s => s.pages.coverage.title },
@@ -119,6 +116,7 @@ export function getPortalSidebarNavItems(
   };
   if (pendingSetup) ids.push(...Object.keys(setup) as VendorScreenKey[]);
   if (typed && config.screens.reviews === "visible") ids.splice(ids.indexOf("earnings"),0,"reviews");
+  ids.push("settings");
   return ids.flatMap((id) => {
     const target: NavTarget | undefined = id === "reviews"
       ? {href:Routes.vendor.reviews, icon:portalNavAssets.navAppointments, label:s => s.sections.reviews}

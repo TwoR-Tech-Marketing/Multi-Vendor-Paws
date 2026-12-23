@@ -1,12 +1,10 @@
 "use client";
 
-import { sectionScreen, sectionHref } from "../domain/section-route";
-import { isKnownVendorType } from "../domain/vendor-type-config";
+import { PortalSidebarItem } from "./PortalSidebarItem";
 import { useSetupProgress } from "./useSetupProgress";
 import { SectionPicker } from "./SectionPicker";
+import { canOpenPage } from "./can-open-page";
 import { canOpen } from "../domain/type-session";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { ThemedSvgIcon } from "@/components/ui/themed-icon/ThemedIcon";
 import { portalNavAssets } from "@/features/vendor/presentation/portal-assets";
@@ -25,15 +23,18 @@ type PortalSidebarProps = {
 };
 
 export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
-  const pathname = usePathname();
   const strings = useStrings();
-  const { isActiveVendor, sessionKind, isLoggingOut, profile, types } = usePortalSession();
+  const { sessionKind, isLoggingOut, profile, types } = usePortalSession();
   const { branchId } = useSetupProgress();
-  const currentScreen = sectionScreen(pathname);
   const navItems = getPortalSidebarNavItems(strings, profile.vendorType, !!types,
     types && sessionKind === "pending" ? { branchId } : undefined)
-    .filter(item => !types || canOpen(types, profile.vendorType, item.id));
+    .filter(item => !types || (item.id === "settings" && item.href
+      ? canOpenPage(types, profile.vendorType, item.href)
+      : canOpen(types, profile.vendorType, item.id)));
   const { requestSignOut } = usePortalSignOut();
+
+  const settings = navItems.find(item => item.id === "settings");
+  const scrollItems = navItems.filter(item => item.id !== "settings");
 
   function onSignOutClick() {
     onClose();
@@ -63,68 +64,11 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
 
         <nav className={styles.navScroll}>
           {types && <SectionPicker types={types} selected={profile.vendorType} />}
-          {navItems.map((item, index) => {
-            const isActive = types && sessionKind === "pending" ? currentScreen === item.id :
-              item.href !== null &&
-              (pathname === item.href || pathname.startsWith(`${item.href}/`));
-            const isLocked =
-              item.comingSoon || (!types && item.requiresActiveAccount && !isActiveVendor &&
-                !(item.id === "stays" && sessionKind === "suspended"));
-            const isLast = index === navItems.length - 1;
-            const iconTone = isActive ? "accent" : "default";
-
-            const itemClassName = [
-              styles.navItem,
-              isActive ? styles.navItemActive : "",
-              isLocked ? styles.navItemLocked : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-
-            const itemContent = (
-              <>
-                <ThemedSvgIcon
-                  src={item.icon}
-                  className={styles.navIcon}
-                  tone={iconTone}
-                  width={22}
-                  height={22}
-                />
-                <span className={styles.navLabel}>{item.label}</span>
-                {item.comingSoon ? (
-                  <span className={styles.navBadge}>{strings.nav.comingSoon}</span>
-                ) : null}
-              </>
-            );
-
-            return (
-              <div key={item.id} className={styles.navGroup}>
-                {isLocked || item.href === null ? (
-                  <span
-                    className={itemClassName}
-                    title={item.comingSoon ? strings.nav.comingSoon : strings.nav.lockedHint}
-                    aria-disabled="true"
-                  >
-                    {itemContent}
-                  </span>
-                ) : (
-                  <Link
-                    href={types && isKnownVendorType(profile.vendorType) ? sectionHref(profile.vendorType,item.href) : item.href}
-                    prefetch
-                    scroll={false}
-                    className={itemClassName}
-                    onClick={onClose}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    {itemContent}
-                  </Link>
-                )}
-
-                {!isLast ? <span className={styles.navRule} aria-hidden /> : null}
-              </div>
-            );
-          })}
+          {scrollItems.map((item, index) => (
+            <PortalSidebarItem key={item.id} item={item} isLast={index === scrollItems.length - 1} onClose={onClose} />
+          ))}
         </nav>
+        {settings && <PortalSidebarItem item={settings} isLast onClose={onClose} />}
 
         <button
           type="button"

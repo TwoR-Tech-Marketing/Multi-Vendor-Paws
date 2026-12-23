@@ -1,4 +1,4 @@
-import type { VendorType } from "../domain/vendor-type-config";
+import { isKnownVendorType, type VendorType } from "../domain/vendor-type-config";
 
 // Section changes start a new document. This is routing context only.
 let selected: VendorType | undefined;
@@ -33,6 +33,10 @@ export function sectionPayload(name: string, payload: unknown) {
     return { ...(payload as object), schemaVersion: 2, serviceType: preparing };
   }
   if (!selected || !scoped.test(name)) return payload;
+  if (name === "vendor_profile-getMyVendorProfile" && payload && typeof payload === "object" &&
+      "serviceType" in payload && isKnownVendorType(payload.serviceType)) {
+    return { schemaVersion: 2, serviceType: payload.serviceType };
+  }
   return {
     ...(payload as object),
     schemaVersion: 2,

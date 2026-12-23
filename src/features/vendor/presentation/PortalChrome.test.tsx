@@ -4,6 +4,7 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { VENDOR_TYPES } from "../domain/vendor-type-config";
 import type { VendorProfile } from "@/features/auth/domain/types";
 import { getStrings } from "@/shared/i18n/get-strings";
 
@@ -11,6 +12,8 @@ const state = vi.hoisted(() => ({
   locale: "en" as "en" | "ar",
   pathname: "/orders",
   sessionKind: "active",
+  vendorType: "store",
+  typed: false,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -29,7 +32,17 @@ vi.mock("@/features/vendor/presentation/PortalSessionContext", () => ({
     isActiveVendor: state.sessionKind === "active",
     isLoggingOut: false,
     isTestAccount: false,
-    profile: { vendorType: "store" },
+    profile: { vendorType: state.vendorType },
+    sessionKind: state.sessionKind,
+    types: state.typed ? {
+      primaryType: state.vendorType,
+      accountStatus: state.sessionKind,
+      typeStatus: { [state.vendorType]: {
+        status: state.sessionKind === "active" ? "approved" : state.sessionKind,
+        effective: state.sessionKind === "active" ? "approved" : state.sessionKind === "suspended" ? "hidden" : state.sessionKind,
+        actions: ["onboarding", "setup", "history"],
+      } },
+    } : undefined,
     storeBranding: { storeName: "Paws Corner", logoUrl: null },
   }),
 }));
@@ -80,6 +93,8 @@ function renderTopbar(showBack = true) {
 }
 
 beforeEach(() => {
+  state.typed = false;
+  state.vendorType = "store";
   state.locale = "en";
   state.pathname = "/orders";
   state.sessionKind = "active";
@@ -184,4 +199,17 @@ describe("chrome styles", () => {
     expect(css).toContain("inset-inline-start: 0");
     expect(css).toMatch(/\[dir="rtl"\] \.sidebar \{\s*transform: translateX\(100%\)/);
   });
+});
+
+it.each(VENDOR_TYPES)("pins one Settings link before logout for %s", vendorType => {
+  state.vendorType = vendorType;
+  for (const typed of [true, false]) {
+    state.typed = typed;
+    for (const kind of ["pending", "rejected", "active", "suspended"]) {
+      state.sessionKind = kind;
+      const html = renderToStaticMarkup(<PortalSidebar isOpen onClose={() => {}} />);
+      expect(html.match(/href="\/settings(?:\?[^"]*)?"/g)).toHaveLength(1);
+      expect(html.split("</nav>")[1]).toMatch(/Settings<\/span><\/a><\/div><button[^>]*>[^]*Log out/);
+    }
+  }
 });

@@ -359,3 +359,18 @@ describe("vendor-profile.api", () => {
     });
   });
 });
+
+it("reads another profile without switching the selected service", async () => {
+  const { setSection, currentSection } = await import("./section-scope");
+  setSection("clinic");
+  try {
+    mocks.callable.mockResolvedValueOnce({ data: { serviceType: "store", revision: 1, profile: {} } });
+    await fetchVendorProfileFromApi("store");
+    expect(mocks.callable).toHaveBeenCalledWith({ schemaVersion: 2, serviceType: "store" });
+    expect(currentSection()).toBe("clinic");
+    mocks.callable.mockResolvedValueOnce({ data: { serviceType: "clinic", revision: 1, profile: {} } });
+    await expect(fetchVendorProfileFromApi("store")).rejects.toThrow();
+  } finally {
+    setSection();
+  }
+});

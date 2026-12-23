@@ -901,6 +901,13 @@ export const arStrings: AppStrings = {
     },
   },
   settings: {
+    editProfile: "تعديل",
+    businessProfile: "الملف التجاري",
+    signInEmail: "بريد تسجيل الدخول",
+    changePassword: "تغيير كلمة المرور",
+    afterApproval: "متاح بعد الموافقة",
+    payouts: "الدفعات",
+    businessSettings: "إعدادات النشاط التجاري",
     appearanceTitle: "المظهر واللغة",
     themeLabel: "السمة",
     themeNames: {
