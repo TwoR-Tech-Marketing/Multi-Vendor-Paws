@@ -1,5 +1,7 @@
 "use client";
 
+import { FilePicker } from "@/components/ui/file-picker/FilePicker";
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useCallback, useEffect, useState } from "react";
 
 import { StatusBadge } from "@/components/ui/badge/StatusBadge";
@@ -46,11 +48,13 @@ export function DocumentStatusBadge({
 export function VendorDocumentsSection({
   vendorType = "store",
 }: VendorDocumentsSectionProps) {
+  const { refresh: refreshSetup } = useSetupProgress();
   const strings = useStrings();
   const [requirements, setRequirements] = useState<VendorDocumentRequirement[]>(
     [],
   );
   const [documents, setDocuments] = useState<VendorDocumentRow[]>([]);
+  const [pickedId, setPickedId] = useState<string>();
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -76,9 +80,10 @@ export function VendorDocumentsSection({
     requirement: VendorDocumentRequirement,
     file: File | null,
   ) {
+    setPickedId(requirement.id);
+    setError(null);
     if (!file) return;
     setBusyId(requirement.id);
-    setError(null);
     try {
       const form = new FormData();
       form.set("file", file);
@@ -91,6 +96,7 @@ export function VendorDocumentsSection({
       if (!response.ok) {
         throw new Error("upload_failed");
       }
+      refreshSetup();
       await reload();
     } catch {
       setError(strings.accountStatus.documentsSubmitError);
@@ -134,23 +140,14 @@ export function VendorDocumentsSection({
                   </span>
                 ) : null}
               </div>
-              <label className={styles.documentsUpload}>
-                <span>
-                  {busyId === requirement.id
-                    ? strings.common.loading
-                    : strings.accountStatus.documentsUpload}
-                </span>
-                <input
-                  type="file"
-                  accept={requirement.acceptedTypes?.join(",") || undefined}
-                  disabled={busyId === requirement.id}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null;
-                    void onFileChange(requirement, file);
-                    event.currentTarget.value = "";
-                  }}
-                />
-              </label>
+              <FilePicker
+                label={strings.accountStatus.documentsUpload + " " + label}
+                existing={!!row}
+                disabled={!!busyId}
+                invalid={pickedId === requirement.id && !!error}
+                accept={requirement.acceptedTypes?.join(",") || undefined}
+                onPick={file => void onFileChange(requirement, file)}
+              />
             </li>
           );
         })}

@@ -77,7 +77,7 @@
 }
 
 .dangerButton {
-  composes: button danger from "../../../components/ui/button/button.module.css";
+  composes: button quietDanger from "../../../components/ui/button/button.module.css";
 }
 
 .alertError {

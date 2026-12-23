@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useCallback, useEffect, useState } from "react";
 
 import { LoadErrorState } from "@/components/ui/error-state/LoadErrorState";
@@ -63,6 +64,7 @@ const MAX_PREVIEW_WEEK = Math.floor(
 );
 
 export function AvailabilitySection({ branchId }: { branchId: string }) {
+  const { refresh: refreshSetup } = useSetupProgress();
   const strings = useStrings();
   const { locale } = usePreferences();
   const { sessionKind, profile } = usePortalSession();
@@ -171,6 +173,7 @@ export function AvailabilitySection({ branchId }: { branchId: string }) {
     setSuccess(null);
     try {
       const saved = await attempt(keep);
+      refreshSetup();
       setData((current) => (current ? applySaved(kind, current, saved) : current));
       setPending(null);
       setSuccess(t.saved);

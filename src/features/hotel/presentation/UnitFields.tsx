@@ -1,3 +1,4 @@
+import { FilePicker } from "@/components/ui/file-picker/FilePicker";
 import { useState } from "react";
 import Image from "next/image";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
@@ -6,7 +7,7 @@ import s from "@/features/branches/presentation/branches.module.css";
 import { sizes, type Policy, type Unit } from "../domain/schemas";
 import { Checks, Choice, Field } from "./FormFields";
 
-export function UnitFields({ value, policy }: { value?: Unit; policy: Policy }) {
+export function UnitFields({ value, policy, busy, invalid }: { value?: Unit; policy: Policy; busy?: boolean; invalid?: boolean }) {
   const t = useStrings().hotel;
   const [photos, setPhotos] = useState(value?.photoUrls ?? []);
   return <>
@@ -42,6 +43,6 @@ export function UnitFields({ value, policy }: { value?: Unit; policy: Policy }) 
           onClick={() => setPhotos(photos.filter((_, i) => i !== index))}>{t.remove}</button>
       </div>)}
     </div>
-    <Field name="photos" type="file" label={t.photos} multiple accept="image/jpeg,image/png,image/webp" />
+    <FilePicker disabled={busy} invalid={invalid} name="photos" label={t.photos} multiple accept="image/jpeg,image/png,image/webp" />
   </>;
 }

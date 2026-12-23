@@ -382,13 +382,6 @@
   min-width: 0;
 }
 
-.documentsUpload {
-  display: inline-flex;
-  flex-direction: column;
-  gap: var(--tp-space-1);
-  font-size: var(--tp-font-size-14);
-}
-
 .errorText {
   color: var(--tp-color-status-danger-fg);
 }

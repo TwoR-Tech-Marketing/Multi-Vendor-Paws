@@ -1,7 +1,8 @@
 "use client";
 
-import { sectionHref } from "../domain/section-route";
+import { sectionScreen, sectionHref } from "../domain/section-route";
 import { isKnownVendorType } from "../domain/vendor-type-config";
+import { useSetupProgress } from "./useSetupProgress";
 import { SectionPicker } from "./SectionPicker";
 import { canOpen } from "../domain/type-session";
 import Link from "next/link";
@@ -27,7 +28,10 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
   const pathname = usePathname();
   const strings = useStrings();
   const { isActiveVendor, sessionKind, isLoggingOut, profile, types } = usePortalSession();
-  const navItems = getPortalSidebarNavItems(strings, profile.vendorType, !!types)
+  const { branchId } = useSetupProgress();
+  const currentScreen = sectionScreen(pathname);
+  const navItems = getPortalSidebarNavItems(strings, profile.vendorType, !!types,
+    types && sessionKind === "pending" ? { branchId } : undefined)
     .filter(item => !types || canOpen(types, profile.vendorType, item.id));
   const { requestSignOut } = usePortalSignOut();
 
@@ -60,11 +64,11 @@ export function PortalSidebar({ isOpen, onClose }: PortalSidebarProps) {
         <nav className={styles.navScroll}>
           {types && <SectionPicker types={types} selected={profile.vendorType} />}
           {navItems.map((item, index) => {
-            const isActive =
+            const isActive = types && sessionKind === "pending" ? currentScreen === item.id :
               item.href !== null &&
               (pathname === item.href || pathname.startsWith(`${item.href}/`));
             const isLocked =
-              item.comingSoon || (item.requiresActiveAccount && !isActiveVendor &&
+              item.comingSoon || (!types && item.requiresActiveAccount && !isActiveVendor &&
                 !(item.id === "stays" && sessionKind === "suspended"));
             const isLast = index === navItems.length - 1;
             const iconTone = isActive ? "accent" : "default";

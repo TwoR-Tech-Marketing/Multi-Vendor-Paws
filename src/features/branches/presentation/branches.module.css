@@ -102,7 +102,7 @@
 }
 
 .dangerButton {
-  composes: button danger from "../../../components/ui/button/button.module.css";
+  composes: button quietDanger from "../../../components/ui/button/button.module.css";
 }
 
 .linkButton {
@@ -110,6 +110,7 @@
 }
 
 .hint {
+  margin-block-end: var(--tp-space-4);
   padding: var(--tp-space-3) var(--tp-space-4);
   border-radius: var(--tp-radius-card);
   border: 1px solid
@@ -129,6 +130,7 @@
 }
 
 .hint a {
+  flex-basis: 100%;
   color: var(--tp-color-action-primary);
   font-weight: var(--tp-font-weight-semibold);
 }

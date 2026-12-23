@@ -1,0 +1,33 @@
+.box {
+  min-inline-size: 0;
+  border: 1px dashed var(--tp-color-border-input);
+  border-radius: var(--tp-radius-card);
+  padding: var(--tp-space-4);
+  text-align: center;
+  color: var(--tp-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.box[data-invalid="true"] {
+  border-color: var(--tp-color-status-danger-fg);
+}
+
+.action {
+  composes: button secondary from "../button/button.module.css";
+  white-space: normal;
+  margin: var(--tp-space-1);
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--tp-space-2);
+  padding-block: var(--tp-space-2);
+}
+
+.box img {
+  object-fit: cover;
+  border-radius: var(--tp-radius-control);
+}

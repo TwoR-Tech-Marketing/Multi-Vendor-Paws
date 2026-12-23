@@ -63,7 +63,7 @@ export function PortalSelect({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+  const selected = options.find((option) => option.value === value);
 
   const close = useCallback(() => setIsOpen(false), []);
 
@@ -159,7 +159,7 @@ export function PortalSelect({
               className={`${styles.radio} ${isSelected ? styles.radioSelected : ""}`}
               aria-hidden
             />
-            <span className={styles.optionLabel}>{option.label}</span>
+            <span className={styles.optionLabel}>{option.label}{option.state && <small className={styles.state}>{option.state}</small>}</span>
           </button>
         );
       })}
@@ -180,7 +180,7 @@ export function PortalSelect({
         aria-controls={listboxId}
         aria-label={ariaLabel}
       >
-        {selectedLabel}
+        {selected?.label}{selected?.state && <small className={styles.state}>{selected.state}</small>}
       </button>
 
       <span

@@ -1,8 +1,10 @@
+import { useSetupProgress } from "@/features/vendor/presentation/useSetupProgress";
 import { useEffect, useState } from "react";
 import { useStrings } from "@/shared/preferences/PreferencesContext";
 import { hotelError } from "./hotel-copy";
 
 export function useHotelData<T>(load: () => Promise<T>) {
+  const { refresh: refreshSetup } = useSetupProgress();
   const [data, setData] = useState<T>();
   const [failure, setFailure] = useState<unknown>();
   const [version, setVersion] = useState(0);
@@ -36,6 +38,7 @@ export function useHotelData<T>(load: () => Promise<T>) {
     setSaving(true);
     try {
       await write();
+      refreshSetup();
       done?.();
       setSaved(true);
       reload();

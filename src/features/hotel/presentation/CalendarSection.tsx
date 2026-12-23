@@ -1,5 +1,6 @@
 "use client";
 
+import { useServiceLink } from "@/features/vendor/presentation/useServiceLink";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Routes } from "@/constants/routes";
@@ -15,6 +16,7 @@ import { NightGrid } from "./NightGrid";
 import { NightForm, type Selection } from "./NightForm";
 
 export function CalendarSection({ branchId }: { branchId: string }) {
+  const serviceLink = useServiceLink();
   const [today] = useState(() => cairoTodayIso(Date.now()));
   const [from, setFrom] = useState(() => weekStart(today));
   const [selection, setSelection] = useState<Selection>({ date: today });
@@ -36,7 +38,7 @@ export function CalendarSection({ branchId }: { branchId: string }) {
   return <section className={s.panel}>
     <div className={s.panelHeader}>
       <h2 className={s.panelTitle}>{formatMonthTitle(monthOf(from), locale)}</h2>
-      <Link href={Routes.vendor.stayUnits(branchId)} className={s.linkButton}>{t.setup.title}</Link>
+      <Link href={serviceLink(Routes.vendor.stayUnits(branchId))} className={s.linkButton}>{t.setup.title}</Link>
     </div>
     {!units.length ? <p className={s.hint}>{vendorTypes.errors.hotel_missing_units}</p> : <>
       <div className={s.actions}>

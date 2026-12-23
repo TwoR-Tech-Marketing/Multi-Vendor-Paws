@@ -12,6 +12,7 @@ const status = z.enum(["approved", "pending", "rejected", "suspended"]);
 const summary = z.object({
   status,
   effective: z.enum(["approved", "pending", "rejected", "hidden", "view_only", "banned"]),
+  missing: z.array(z.string()).optional(),
   ready: z.boolean(),
   reason: z.string().nullable(),
   expiresAt: z.iso.datetime().nullable(),
@@ -61,7 +62,7 @@ export function canOpen(s: TypeSession, selected: unknown, screen: VendorScreenK
     )
   )
     return false;
-  if (screen === "settings") return s.accountStatus === "active";
+  if (screen === "settings") return s.accountStatus === "active" && row.status === "approved";
   if (s.accountStatus === "suspended" || row.status === "suspended") {
     if (row.status !== "approved" && row.status !== "suspended") return false;
     return (
@@ -72,8 +73,7 @@ export function canOpen(s: TypeSession, selected: unknown, screen: VendorScreenK
   }
   if (row.status === "pending" && row.effective === "pending") {
     return (
-      (screen === "branches" || screen === "availability") &&
-      config.supportsHomeVisit &&
+      ["documents", "branches", "availability", "stayUnits", "stayCalendar", "coverage"].includes(screen) &&
       row.actions.includes("onboarding")
     );
   }
@@ -94,6 +94,6 @@ export function defaultSection(s: TypeSession): VendorType {
   return (
     (s.typeStatus[s.primaryType]?.effective === "approved" ? s.primaryType : undefined) ??
     VENDOR_TYPES.find((t) => s.typeStatus[t]?.effective === "approved") ??
-    s.primaryType
+    VENDOR_TYPES.find((t) => canOpen(s, t, "dashboard")) ?? s.primaryType
   );
 }

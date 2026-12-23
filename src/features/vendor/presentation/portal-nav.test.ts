@@ -210,3 +210,13 @@ it.each(["en", "ar"] as const)("labels walker branches as service area in %s", l
   });
   expect(getPortalSidebarNavItems(t, "trainer")[1].label).toBe(t.nav.branches);
 });
+
+it("links pending setup to the selected location and falls back to branch creation", () => {
+  const links = (type: string, branchId?: string) =>
+    getPortalSidebarNavItems(strings, type, true, { branchId }).map(item => item.href);
+  expect(links("store")).toContain(Routes.vendor.coverage);
+  expect(links("clinic", "b")).toContain(Routes.vendor.branchAvailability("b"));
+  expect(links("hotel", "b")).toContain(Routes.vendor.stayUnits("b"));
+  expect(links("hotel", "b")).toContain(Routes.vendor.stayCalendar("b"));
+  expect(links("hotel")).toContain(Routes.vendor.branches);
+});

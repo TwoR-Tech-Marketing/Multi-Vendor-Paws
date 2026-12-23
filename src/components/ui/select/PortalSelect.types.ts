@@ -1,6 +1,7 @@
 export type PortalSelectOption = {
   value: string;
   label: string;
+  state?: string;
 };
 
 export type PortalSelectProps = {

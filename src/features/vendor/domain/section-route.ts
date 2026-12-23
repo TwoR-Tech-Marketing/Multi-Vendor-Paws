@@ -35,6 +35,11 @@ export function sectionScreen(path: string): VendorScreenKey | undefined {
   return sections.find((key) => path === paths[key] || path.startsWith(paths[key] + "/"));
 }
 
+export function firstSectionPage(types: TypeSession, type: VendorType) {
+  const first = sections.find(key => canOpen(types, type, key));
+  return first && paths[first];
+}
+
 export function sectionHref(type: VendorType, path: string = paths.dashboard) {
   return path + "?serviceType=" + encodeURIComponent(type);
 }

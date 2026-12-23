@@ -1,5 +1,7 @@
-export function getStoreInitials(storeName: string): string {
-  const parts = storeName.trim().split(/\s+/).filter(Boolean);
+export function getStoreInitials(storeName: string, ownerName = "", profileName = ""): string {
+  const name = [storeName, profileName, ownerName].map(value => value.trim())
+    .find(value => value && value !== "Your store");
+  const parts = (name ?? "").split(/\s+/).filter(Boolean);
 
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();

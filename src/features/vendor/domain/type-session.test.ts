@@ -2,7 +2,7 @@ import { expect, it, afterEach } from "vitest";
 import { Routes } from "@/constants/routes";
 import { authorizeSection, sectionRequest } from "./section-request";
 import { canOpen, readTypeSession, typeSessionSchema } from "./type-session";
-import { VENDOR_TYPES } from "./vendor-type-config";
+import { VENDOR_TYPES, VENDOR_SCREEN_KEYS } from "./vendor-type-config";
 import { sectionScreen } from "./section-route";
 import { currentSection, sectionPayload, setPreparing, setSection } from "../application/section-scope";
 import { sectionEntries, sectionSummary } from "@/features/financials/domain/section-earnings";
@@ -157,4 +157,15 @@ it.each(VENDOR_TYPES)("checks coupon access for %s", (type) => {
   expect(canOpen(selected(), type, "coupons")).toBe(type !== "doctor");
   expect(canOpen(selected({ ready: false }), type, "coupons")).toBe(false);
   expect(canOpen(selected({ actions: ["setup"] }), type, "coupons")).toBe(false);
+});
+
+it.each(VENDOR_TYPES)("restricts pending %s to its setup pages", type => {
+  const pending = typeSessionSchema.parse({
+    ...session, primaryType: type, typeStatus: { [type]: session.typeStatus.walker },
+  });
+  const allowed = type === "hotel" ? ["branches", "stayUnits", "stayCalendar"]
+    : type === "doctor" ? [] : type === "store" ? ["coverage"] : ["branches", "availability"];
+  expect(VENDOR_SCREEN_KEYS.filter(screen => canOpen(pending, type, screen)))
+    .toEqual(["dashboard", "profile", "documents", ...allowed]);
+  expect(canOpen({ ...pending, servicingOnly: true }, type, "documents")).toBe(false);
 });

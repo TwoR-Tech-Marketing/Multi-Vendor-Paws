@@ -1,5 +1,8 @@
 "use client";
 
+import { PendingBranchesHint } from "@/features/branches/presentation/PendingBranchesHint";
+import { selectNumber } from "./selectNumber";
+import { SetupProgress } from "./SetupProgress";
 import { SectionBoundary } from "./SectionBoundary";
 import { usePortalSession } from "./PortalSessionContext";
 import { usePathname } from "next/navigation";
@@ -43,7 +46,7 @@ export function PortalShell({ children }: PortalShellProps) {
   }, [isDrawerOpen]);
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} onFocusCapture={selectNumber}>
       <a href="#portal-main" className={styles.skipLink}>
         {strings.portal.skipToContent}
       </a>
@@ -53,22 +56,25 @@ export function PortalShell({ children }: PortalShellProps) {
         aria-hidden="true"
       />
 
-      <PortalHeaderActionsProvider>
-        <PortalSidebar isOpen={isDrawerOpen} onClose={closeDrawer} />
+      <SetupProgress>
+        <PortalHeaderActionsProvider>
+          <PortalSidebar isOpen={isDrawerOpen} onClose={closeDrawer} />
 
-        <div className={styles.main}>
-          <PortalTopbar
-            title={pageMeta.title}
-            subtitle={pageMeta.subtitle}
-            showBack={canGoBack}
-            onMenuOpen={openDrawer}
-            isMenuOpen={isDrawerOpen}
-          />
-          <main id="portal-main" className={styles.content} tabIndex={-1}>
-            {types ? <SectionBoundary types={types} pathname={pathname}>{children}</SectionBoundary> : children}
-          </main>
-        </div>
-      </PortalHeaderActionsProvider>
+          <div className={styles.main}>
+            <PortalTopbar
+              title={pageMeta.title}
+              subtitle={pageMeta.subtitle}
+              showBack={canGoBack}
+              onMenuOpen={openDrawer}
+              isMenuOpen={isDrawerOpen}
+            />
+            <main id="portal-main" className={styles.content} tabIndex={-1}>
+              {types && <PendingBranchesHint />}
+              {types ? <SectionBoundary types={types} pathname={pathname}>{children}</SectionBoundary> : children}
+            </main>
+          </div>
+        </PortalHeaderActionsProvider>
+      </SetupProgress>
     </div>
   );
 }
