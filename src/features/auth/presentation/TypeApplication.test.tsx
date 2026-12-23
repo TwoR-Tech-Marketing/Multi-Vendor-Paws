@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { Routes } from "@/constants/routes";
+import { sectionHref } from "@/features/vendor/domain/section-route";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -269,4 +271,39 @@ it.each([
     const [first, second] = vi.mocked(applyForTypes).mock.calls;
     expect(second[0]).not.toEqual(first[0]);
   }
+});
+
+it.each([
+  ["pending", false, [], "setup"],
+  ["approved", true, [], "manage"],
+  ["approved", false, [], "setup"],
+  ["approved", true, ["hours"], "setup"],
+] as const)("labels %s service links by readiness %s and missing %j", async (status, ready, missing, label) => {
+  if (label === "manage") locale = "ar";
+  const clinic = { ...approved, status, effective: status, ready, missing, actions: ["setup", "onboarding"] };
+  const types = typeSessionSchema.parse({ ...session, typeStatus: { clinic } });
+  await act(async () => root.render(<BusinessOverview types={types} />));
+  expect(document.querySelector("article a")?.textContent).toBe(getStrings(locale).sections[label]);
+});
+
+it.each([
+  [[], "coverage", false],
+  [["coverage"], "coverage", true],
+  [["document"], "profile", true],
+  [["unknown"], "coverage", true],
+] as const)("links approved stores to products and the destination for %j", async (missing, target, setup) => {
+  const store = { ...approved, missing };
+  const types = typeSessionSchema.parse({ ...session, primaryType: "store", typeStatus: { store } });
+  await act(async () => root.render(<BusinessOverview types={types} />));
+  const links = Array.from(document.querySelectorAll("article a"));
+  const strings = getStrings(locale);
+  expect(links.map(link => link.textContent)).toEqual([
+    strings.nav.products, setup ? strings.sections.setup : strings.pages.coverage.title,
+    strings.nav.earnings,
+  ]);
+  expect(links[1].getAttribute("href")).toBe(sectionHref("store", Routes.vendor[target]));
+  await act(async () => root.render(<BusinessOverview types={{ ...types, servicingOnly: true }} />));
+  expect(Array.from(document.querySelectorAll("article a"), link => link.textContent)).toEqual([
+    strings.nav.earnings,
+  ]);
 });

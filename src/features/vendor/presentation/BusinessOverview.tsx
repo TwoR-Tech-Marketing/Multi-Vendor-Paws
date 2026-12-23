@@ -9,6 +9,10 @@ import { MainService } from "./MainService";
 import { ServiceCard } from "./ServiceCard";
 import styles from "./BusinessOverview.module.css";
 
+type CardScreen = Extract<VendorScreenKey,
+  "products" | "coverage" | "profile" | "branches" | "stays" | "telehealth" | "earnings"
+>;
+
 type BusinessOverviewProps = {
   types: TypeSession;
   intake?: boolean;
@@ -19,18 +23,29 @@ type BusinessOverviewProps = {
 
 export function BusinessOverview({ types, intake, email, onChanged }: BusinessOverviewProps) {
   const {
-    strings: { sections, nav, hotel },
+    strings: { sections, nav, hotel, pages },
     dir,
   } = usePreferences();
-  const links: Array<[Extract<VendorScreenKey, "branches" | "stays" | "telehealth" | "earnings">, string]> = [
-    ["branches", sections.setup],
-    ["stays", hotel.stays.title],
-    ["telehealth", nav.telehealth],
-    ["earnings", nav.earnings],
-  ];
   const cards = VENDOR_TYPES.flatMap((type: VendorType) => {
     const row = types.typeStatus[type];
     if (!row || row.effective === "banned") return [];
+    const incomplete = !row.ready || !!row.missing?.length;
+    const needsDocuments = row.missing?.includes("document") && canOpen(types, type, "documents");
+    const links: Array<[CardScreen, string]> =
+      type === "store" && row.status === "approved"
+        ? [
+            ["products", nav.products],
+            incomplete
+              ? [needsDocuments ? "profile" : "coverage", sections.setup]
+              : ["coverage", pages.coverage.title],
+            ["earnings", nav.earnings],
+          ]
+        : [
+            ["branches", row.status === "pending" || incomplete ? sections.setup : sections.manage],
+            ["stays", hotel.stays.title],
+            ["telehealth", nav.telehealth],
+            ["earnings", nav.earnings],
+          ];
     const open = links.filter(([screen]) => canOpen(types, type, screen));
     return [
       <ServiceCard

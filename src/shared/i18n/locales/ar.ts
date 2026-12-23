@@ -195,6 +195,7 @@ export const arStrings: AppStrings = {
     existing: "تم رفع الملف",
   },
   sections: {
+    manage: "إدارة",
     picker: {
       pending: "قيد المراجعة",
       rejected: "مرفوض",
@@ -2403,6 +2404,9 @@ export const arStrings: AppStrings = {
     switchLanguage: "English",
   },
   landing: {
+    account: "حسابي",
+    dashboard: "الانتقال إلى لوحة التحكم",
+    signedInHeading: "أدِر نشاطك التجاري",
     brand: "تندر باوز للشركاء",
     languageSwitch: "English",
     switchMode: "التبديل إلى الوضع {mode}",

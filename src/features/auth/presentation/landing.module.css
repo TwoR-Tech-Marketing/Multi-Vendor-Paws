@@ -86,7 +86,7 @@
   text-decoration: none;
 }
 
-.header button {
+.header > button {
   display: grid;
   place-items: center;
   min-inline-size: var(--control-height);
@@ -98,12 +98,12 @@
   cursor: pointer;
 }
 
-.header button:lang(ar) {
+.header > button:lang(ar) {
   font-family: var(--tp-font-arabic);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .header button:hover, .header nav a:hover, .footer a:hover {
+  .header > button:hover, .header nav a:hover, .footer a:hover {
     text-decoration: underline;
     text-underline-offset: var(--space-1);
   }
@@ -264,6 +264,20 @@
   .header {
     padding-inline: var(--space-4);
     gap: var(--space-2);
+  }
+
+  .header:has([aria-haspopup], [aria-busy]) {
+    flex-wrap: nowrap;
+  }
+
+  .header:has([aria-haspopup], [aria-busy]) > a {
+    min-inline-size: 0;
+  }
+
+  .header:has([aria-haspopup], [aria-busy]) > a bdi {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .header > a {
