@@ -24,10 +24,13 @@ service firebase.storage {
     // (storefront), only the owning vendor writes, images under 5 MB.
     match /vendorTypeEvidence/{uid}/{type}/{requirementId}/{version} {
       allow get: if isAccount(uid) || isStorageAdmin();
+      // A normal upload has no metadata field at all, so look for it first.
       allow create: if isAccount(uid) && resource == null
         && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf')
-        && !('firebaseStorageDownloadTokens' in request.resource.metadata)
+        && (!('metadata' in request.resource)
+          || request.resource.metadata == null
+          || !('firebaseStorageDownloadTokens' in request.resource.metadata))
         && firestore.get(/databases/(default)/documents/vendorTypeSlots/$(uid)/types/$(type)/documents/$(requirementId)).data.version == version;
     }
 
