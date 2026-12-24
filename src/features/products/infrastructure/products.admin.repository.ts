@@ -45,6 +45,7 @@ type ProductDoc = {
   lowStockThreshold?: number | null;
   sku?: string | null;
   status: ProductStatus;
+  testHiddenStatus?: ProductStatus;
   isHalo: boolean;
   tags?: string[];
   createdAt?: Timestamp;
@@ -84,7 +85,7 @@ function toProduct(snap: DocumentSnapshot<DocumentData>): Product {
     stock: data.stock,
     lowStockThreshold: data.lowStockThreshold ?? null,
     sku: data.sku ?? null,
-    status: data.status,
+    status: data.testHiddenStatus ?? data.status,
     isHalo: data.isHalo === true,
     tags: data.tags ?? [],
     createdAt: data.createdAt?.toDate() ?? new Date(0),
@@ -263,7 +264,11 @@ export async function updateVendorProduct(
     if (input.lowStockThreshold !== undefined)
       update.lowStockThreshold = input.lowStockThreshold;
     if (input.sku !== undefined) update.sku = input.sku;
-    if (input.status !== undefined) update.status = input.status;
+    const keepHidden = current.testHiddenStatus === "active" && input.status === "active";
+    if (input.status !== undefined && !keepHidden) {
+      update.status = input.status;
+      update.testHiddenStatus = FieldValue.delete();
+    }
     if (input.tags !== undefined) update.tags = input.tags;
 
     tx.update(docRef, update);
@@ -291,6 +296,7 @@ export async function archiveVendorProduct(
 
     tx.update(docRef, {
       status: "archived" satisfies ProductStatus,
+      testHiddenStatus: FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: vendor.actorUid,
     });

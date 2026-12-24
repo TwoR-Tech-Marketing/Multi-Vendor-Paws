@@ -8,13 +8,19 @@ const root = path.resolve(__dirname, "../../../..");
 describe("test account flag rules copy", () => {
   const rules = readFileSync(path.join(root, "firestore.rules"), "utf8");
 
-  it("blocks owner writes of the flag on users", () => {
+  it("blocks owner and admin writes of the flag on users", () => {
     const start = rules.indexOf("match /users/{uid} {");
     expect(start).toBeGreaterThan(0);
-    const body = rules.slice(start, start + 900);
-    expect(body).toContain("allow create: if isAdmin() || (isOwner(uid) && userCreateIsPlain());");
-    expect(body).toContain("allow update: if isAdmin() || (isOwner(uid) && userKeepsPrivileged());");
-    expect(body).toContain("allow delete: if isAdmin();");
+    const body = rules.slice(start, start + 900).replace(/\s+/g, " ");
+    expect(body).toContain(
+      "allow create: if (isAdmin() && !('isTest' in request.resource.data)) " +
+        "|| (isOwner(uid) && userCreateIsPlain());",
+    );
+    expect(body).toContain(
+      "allow update: if (isAdmin() && !request.resource.data.diff(resource.data) .affectedKeys().hasAny(['isTest'])) " +
+        "|| (isOwner(uid) && userKeepsPrivileged());",
+    );
+    expect(body).toContain("allow delete: if isAdmin() && !('isTest' in resource.data);");
     // The helpers list the flag, on create (keys) and on update (affected keys).
     const keeps = rules.slice(rules.indexOf("function userKeepsPrivileged()"));
     expect(keeps.slice(0, keeps.indexOf("\n    }"))).toContain(

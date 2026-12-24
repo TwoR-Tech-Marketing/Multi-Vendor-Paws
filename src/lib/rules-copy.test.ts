@@ -10,12 +10,14 @@ it("matches PANEL vendor root read permissions", () => {
   expect(rules).toContain(
     [
       "    match /vendors/{vendorId} {",
-      "      // Single-type storefronts stay public by id. A converted multi-type root",
+      "      // Test stores require a test buyer. A converted multi-type root",
       "      // is private to its owner and admins; buyers get it from Cloud Functions.",
       "      // Only admins list vendors: no buyer or vendor app queries this collection.",
       "      allow get: if resource == null",
-      "        || resource.data.get('multiTypeEnabled', false) == false",
-      "        || isOwner(vendorId) || isAdmin();",
+      "        || isOwner(vendorId) || isAdmin()",
+      "        || (isSignedIn() && resource.data.get('ownerUid', '') == request.auth.uid)",
+      "        || (resource.data.get('multiTypeEnabled', false) == false",
+      "          && (!resource.data.get('isTest', false) || testBuyer()));",
       "      allow list: if isAdmin();",
     ].join("\n"),
   );
