@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Doc = Record<string, unknown>;
 const store = vi.hoisted(() => ({
+  deleted: Symbol("deleted"),
   docs: new Map<string, Doc>(),
   outside: [] as string[],
 }));
@@ -9,6 +10,7 @@ const store = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("firebase-admin/firestore", () => ({
   FieldValue: {
+    delete: () => store.deleted,
     serverTimestamp: () => ({ toDate: () => new Date(0) }),
     increment: (n: number) => n,
   },
@@ -38,7 +40,16 @@ function snap(path: string) {
 }
 let created = 0;
 function collection(name: string) {
-  return { doc: (id = "new" + ++created) => ref(`${name}/${id}`) };
+  return {
+    doc: (id = "new" + ++created) => ref(`${name}/${id}`),
+    where: (field: string, op: string, value: unknown) => ({
+      get: async () => ({
+        docs: [...store.docs]
+          .filter(([path, data]) => path.startsWith(`${name}/`) && op === "==" && data[field] === value)
+          .map(([path]) => snap(path)),
+      }),
+    }),
+  };
 }
 
 vi.mock("@/lib/firebase-admin", () => ({
@@ -47,7 +58,13 @@ vi.mock("@/lib/firebase-admin", () => ({
     runTransaction: async (run: (tx: unknown) => Promise<unknown>) => {
       const writes: Array<() => void> = [];
       const queue = (target: { path: string }, data: Doc) =>
-        writes.push(() => store.docs.set(target.path, { ...store.docs.get(target.path), ...data }));
+        writes.push(() => {
+          const next = { ...store.docs.get(target.path), ...data };
+          for (const key of Object.keys(data)) {
+            if (data[key] === store.deleted) delete next[key];
+          }
+          store.docs.set(target.path, next);
+        });
       const result = await run({
         get: async (target: { path: string }) => snap(target.path),
         set: queue,
@@ -64,6 +81,7 @@ import {
   adjustVendorProductStock,
   archiveVendorProduct,
   createVendorProduct,
+  listVendorProducts,
   updateVendorProduct,
 } from "./products.admin.repository";
 
@@ -132,4 +150,37 @@ describe("product writes", () => {
       expect(store.outside).toEqual([]);
     },
   );
+});
+
+describe("hidden products", () => {
+  const hidden = { status: "inactive", testHiddenStatus: "active" };
+
+  beforeEach(() => {
+    vendor();
+    store.docs.set("products/p1", { ...before, ...hidden });
+  });
+
+  it("filters by the vendor status", async () => {
+    const active = await listVendorProducts("v1", { status: "active" });
+    expect(active.items).toMatchObject([{ productId: "p1", status: "active" }]);
+    expect((await listVendorProducts("v1", { status: "inactive" })).items).toEqual([]);
+  });
+
+  it.each(["active", undefined] as const)("preserves visibility when saving status %s", async (status) => {
+    const saved = await updateVendorProduct(context, "p1", { name: "New", status }, undefined);
+    expect(saved).toMatchObject({ name: "New", status: "active" });
+    expect(store.docs.get("products/p1")).toMatchObject(hidden);
+  });
+
+  it.each(["inactive", "out_of_stock"] as const)("clears the override on %s", async (status) => {
+    const saved = await updateVendorProduct(context, "p1", { status }, undefined);
+    expect(saved?.status).toBe(status);
+    expect(store.docs.get("products/p1")).not.toHaveProperty("testHiddenStatus");
+  });
+
+  it("clears the override on archive", async () => {
+    await writes.archive();
+    expect(store.docs.get("products/p1")).toMatchObject({ status: "archived" });
+    expect(store.docs.get("products/p1")).not.toHaveProperty("testHiddenStatus");
+  });
 });
